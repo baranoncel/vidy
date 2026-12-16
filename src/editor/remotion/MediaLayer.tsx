@@ -1,0 +1,87 @@
+import type { CSSProperties } from "react";
+import { AbsoluteFill, Html5Audio, Html5Video, Img, OffthreadVideo, useCurrentFrame, useRemotionEnvironment } from "remotion";
+import type { Asset, MediaItem, Track } from "../model/schema";
+import { msToFrames } from "../model/time";
+import { mediaGain, transitionMotion } from "./animation";
+import { cropClipPath, filterCss, mediaBox, transformCss, type Size } from "./layout";
+
+interface MediaLayerProps {
+  item: MediaItem;
+  asset: Asset;
+  track: Track;
+  fps: number;
+  canvas: Size;
+}
+
+/** Must render inside a <Sequence> that starts at the item's start. */
+export function MediaLayer({ item, asset, track, fps, canvas }: MediaLayerProps) {
+  const frame = useCurrentFrame();
+  const { isRendering } = useRemotionEnvironment();
+  const muted = item.muted || track.muted || asset.hasAudio === false;
+  const localMs = (frame * 1000) / fps;
+  // HTMLMediaElement volume is capped at 1; only the server render can amplify.
+  // Gain is computed from this Sequence's own frame (not a volume callback) so
+  // fades follow the item's timeline position whatever trimBefore or speed is.
+  const volume = Math.min(isRendering ? 2 : 1, mediaGain(item, localMs));
+  const trimFrames = asset.kind === "image" ? 0 : msToFrames(item.trimStart, fps);
+  // Pass the key only when set: Html5Audio spreads an explicit undefined onto the <audio> tag.
+  const trim = trimFrames > 0 ? { trimBefore: trimFrames } : {};
+
+  if (track.kind === "audio" || asset.kind === "audio") {
+    return (
+      <Html5Audio
+        src={asset.src}
+        {...trim}
+        playbackRate={item.speed}
+        volume={volume}
+        muted={muted}
+        allowAmplificationDuringRender
+      />
+    );
+  }
+
+  const motion = transitionMotion(item.transitionIn, localMs);
+  const box = mediaBox(canvas, { width: asset.width, height: asset.height }, item.fit);
+  const fill: CSSProperties = { width: "100%", height: "100%", objectFit: item.fit, display: "block" };
+  const outer: CSSProperties = {
+    alignItems: "center",
+    justifyContent: "center",
+    opacity: item.opacity * motion.opacity,
+    clipPath: motion.wipe > 0 ? `inset(0 ${motion.wipe * 100}% 0 0)` : undefined,
+  };
+  const inner: CSSProperties = {
+    width: box.width,
+    height: box.height,
+    flexShrink: 0,
+    overflow: "hidden",
+    transform: transformCss(item.transform, canvas, { dx: motion.offsetX * canvas.width, scale: motion.scale }),
+    clipPath: cropClipPath(item.transform.crop),
+    filter: filterCss(item.filters),
+  };
+
+  let element;
+  if (asset.kind === "image") {
+    element = <Img src={asset.src} style={fill} />;
+  } else if (isRendering) {
+    element = (
+      <OffthreadVideo
+        src={asset.src}
+        {...trim}
+        playbackRate={item.speed}
+        volume={volume}
+        muted={muted}
+        style={fill}
+      />
+    );
+  } else {
+    element = (
+      <Html5Video src={asset.src} {...trim} playbackRate={item.speed} volume={volume} muted={muted} style={fill} />
+    );
+  }
+
+  return (
+    <AbsoluteFill style={outer}>
+      <div style={inner}>{element}</div>
+    </AbsoluteFill>
+  );
+}
