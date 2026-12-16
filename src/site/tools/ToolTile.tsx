@@ -66,13 +66,13 @@ function coverFor(tool: ToolPage): string | null {
 }
 
 /** A tool link with a real result as its picture, or a bold category mark for tools without one. */
-export function ToolTile({ tool }: { tool: ToolPage }) {
+export function ToolTile({ tool, compact = false }: { tool: ToolPage; compact?: boolean }) {
   const cover = coverFor(tool);
   const Icon = SLUG_ICON[tool.slug] ?? CATEGORY_ICON[tool.category];
   const free = tool.runner.kind === "browser";
   return (
     <Link href={`/tools/${tool.slug}`} className="group grid h-full content-start gap-3 rounded-panel focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-panel border border-line bg-surface-2">
+      <div className={`relative ${compact ? "aspect-[16/10]" : "aspect-[4/3]"} overflow-hidden rounded-panel border border-line bg-surface-2`}>
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- CDN media, sized by the tile
           <img src={cover} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />

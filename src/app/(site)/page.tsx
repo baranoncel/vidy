@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SHOWCASE, showcaseItem, showcaseMedia, showcaseModelLabel } from "@/content/showcase";
 import { liveToolsByCategory } from "@/content/tools";
@@ -14,6 +14,7 @@ import { FaqList } from "@/site/FaqList";
 import { LoopVideo } from "@/site/media/LoopVideo";
 import { ShowcaseCard } from "@/site/showcase/ShowcaseCard";
 import { showcaseLd } from "@/site/showcase/showcase-ld";
+import { ToolTile } from "@/site/tools/ToolTile";
 import { Button } from "@/ui/button";
 
 const PAGE = STATIC_PAGES.find((p) => p.path === "/")!;
@@ -163,33 +164,36 @@ function Models({ rows }: { rows: { tool: string; href: string; prices: ModelPri
 function ToolIndex() {
   const groups = liveToolsByCategory();
   if (!groups.length) return null;
+  const total = groups.reduce((n, g) => n + g.tools.length, 0);
   return (
-    <section aria-labelledby="tools-heading" className="page grid gap-10 py-[var(--space-section)]">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 id="tools-heading" className="h2">
-          Every tool
-        </h2>
+    <section aria-labelledby="tools-heading" className="page grid gap-14 py-[var(--space-section)]">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div className="grid max-w-2xl gap-3">
+          <p className="eyebrow">{total} tools</p>
+          <h2 id="tools-heading" className="h2">
+            Everything for video, in one place
+          </h2>
+          <p className="lead">Generate, edit, caption, convert and compress. The AI tools run on the newest models; the converters run free in your browser.</p>
+        </div>
         <Link href="/tools" className="text-sm font-medium underline decoration-line-strong underline-offset-4 hover:decoration-ink">
           See all tools
         </Link>
       </div>
-      <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-        {groups.map(({ category, tools }) => (
-          <div key={category.id} className="grid content-start gap-3">
-            <h3 className="font-semibold">{category.name}</h3>
-            <ul className="grid gap-1 border-t border-line pt-3">
-              {tools.map((t) => (
-                <li key={t.slug}>
-                  <Link href={`/tools/${t.slug}`} className="group flex items-center justify-between py-1.5 text-[15px] text-ink-2 hover:text-ink">
-                    {t.name}
-                    <ArrowUpRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+      {groups.map(({ category, tools }) => (
+        <div key={category.id} className="grid gap-6 border-t border-line pt-8 lg:grid-cols-[15rem_1fr] lg:gap-10">
+          <div className="grid content-start gap-2">
+            <h3 className="h3">{category.name}</h3>
+            <p className="text-sm text-ink-3">{category.blurb}</p>
           </div>
-        ))}
-      </div>
+          <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
+            {tools.map((t) => (
+              <li key={t.slug}>
+                <ToolTile tool={t} compact />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }
