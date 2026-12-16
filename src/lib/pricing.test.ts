@@ -1,13 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { estimateCoins, estimateFalUsd, falUsdToCoins } from "./pricing";
+import { estimateCoins, estimateFalUsd, falUsdToCoins, userUsdFor } from "./pricing";
 
 describe("falUsdToCoins", () => {
-  it("multiplies by 3 then by 1000 and ceils", () => {
-    expect(falUsdToCoins(0.07 * 5)).toBe(1050); // Kling 2.5 Turbo Pro, 5s
-    expect(falUsdToCoins(0.05 * 5)).toBe(750); // Wan 2.5, 5s
-    // 0.4 * 8 carries float noise; it is still exactly 3x fal's cost, so no extra coin.
-    expect(falUsdToCoins(0.4 * 8)).toBe(9600); // Veo 3.1, 8s
-    expect(falUsdToCoins(0.06)).toBe(180); // Flux 1.1 Pro Ultra, 1 image
+  it("charges 2.5x for the first $1 of fal cost and 2x above it", () => {
+    expect(falUsdToCoins(0.07 * 5)).toBe(875); // $0.35 at 2.5x
+    expect(falUsdToCoins(0.05 * 5)).toBe(625); // $0.25 at 2.5x
+    expect(falUsdToCoins(0.06)).toBe(150); // one $0.06 image
+    expect(falUsdToCoins(1)).toBe(2500);
+    // $3.20: $1 at 2.5x plus $2.20 at 2x; float noise in 0.4 * 8 adds no coin.
+    expect(falUsdToCoins(0.4 * 8)).toBe(6900);
+  });
+
+  it("stays between 2x and 2.5x and never charges less for a dearer run", () => {
+    let last = 0;
+    for (let cents = 1; cents <= 2000; cents++) {
+      const usd = cents / 100;
+      const ratio = userUsdFor(usd) / usd;
+      expect(ratio).toBeGreaterThanOrEqual(2 - 1e-9);
+      expect(ratio).toBeLessThanOrEqual(2.5 + 1e-9);
+      expect(userUsdFor(usd)).toBeGreaterThan(last);
+      last = userUsdFor(usd);
+    }
   });
 
   it("returns 0 for non-positive inputs", () => {
@@ -16,7 +29,7 @@ describe("falUsdToCoins", () => {
   });
 
   it("ceils sub-cent values to at least 1 coin", () => {
-    expect(falUsdToCoins(0.0001)).toBe(1); // 0.0001 * 3 * 1000 = 0.3 → ceil 1
+    expect(falUsdToCoins(0.0001)).toBe(1); // 0.0001 * 2.5 * 1000 = 0.25 → ceil 1
   });
 });
 
@@ -43,22 +56,22 @@ describe("estimateFalUsd", () => {
 
 describe("estimateCoins", () => {
   it("composes estimateFalUsd and falUsdToCoins", () => {
-    expect(estimateCoins("per_second", 0.07, { durationSeconds: 5 })).toBe(1050);
-    expect(estimateCoins("per_image", 0.06, { numImages: 1 })).toBe(180);
-    expect(estimateCoins("per_minute", 3, { durationSeconds: 60 })).toBe(9000);
+    expect(estimateCoins("per_second", 0.07, { durationSeconds: 5 })).toBe(875);
+    expect(estimateCoins("per_image", 0.06, { numImages: 1 })).toBe(150);
+    expect(estimateCoins("per_minute", 3, { durationSeconds: 60 })).toBe(6500);
   });
 });
 
 describe("falUsdToCoins rounding", () => {
   it("does not add a coin for floating-point noise", () => {
-    expect(0.1 * 8 * 1.5 * 3 * 1000).toBeGreaterThan(3600); // the noise this guards against
-    expect(falUsdToCoins(0.1 * 8 * 1.5)).toBe(3600);
-    expect(falUsdToCoins((0.1 * 60) / 60 * 1)).toBe(300);
+    expect((0.1 * 8 * 1.5 - 1) * 2 * 1000).toBeGreaterThan(400); // the noise this guards against
+    expect(falUsdToCoins(0.1 * 8 * 1.5)).toBe(2900);
+    expect(falUsdToCoins((0.1 * 60) / 60 * 1)).toBe(250);
   });
   it("still rounds a real fraction of a coin up", () => {
     expect(falUsdToCoins(0.0000004)).toBe(1);
-    expect(falUsdToCoins(0.0398)).toBe(120);
-    expect(falUsdToCoins(0.03 * (3.7 / 60))).toBe(6);
+    expect(falUsdToCoins(0.0398)).toBe(100); // 99.5 → 100
+    expect(falUsdToCoins(0.03 * (3.7 / 60))).toBe(5); // 4.625 → 5
   });
   it("charges nothing for zero, negative or NaN", () => {
     expect(falUsdToCoins(0)).toBe(0);

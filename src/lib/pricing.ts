@@ -1,18 +1,30 @@
 /**
  * Computational Coins pricing.
- * 1 coin = $0.001 user-paid. Markup = 3× over fal raw cost.
+ * 1 coin = $0.001 user-paid. Markup over fal's raw cost is tiered and stays
+ * between 2x and 2.5x: the first $1 of a run at 2.5x, the rest at 2x, so cheap
+ * runs keep their margin, long videos get closer to cost, and a dearer run
+ * never costs fewer coins than a cheaper one.
  * Always ceil so we never lose money on rounding.
  */
 
 export const COIN_PER_USD = 1000;
-export const FAL_MARKUP = 3;
+export const FAL_MARKUP_BASE = 2.5;
+export const FAL_MARKUP_ABOVE = 2;
+/** fal cost per run, in USD, charged at the base markup. */
+export const FAL_MARKUP_BASE_USD = 1;
+
+/** What the user pays in USD for a run that costs fal `falUsd`. */
+export function userUsdFor(falUsd: number): number {
+  const base = Math.min(falUsd, FAL_MARKUP_BASE_USD);
+  return base * FAL_MARKUP_BASE + Math.max(falUsd - FAL_MARKUP_BASE_USD, 0) * FAL_MARKUP_ABOVE;
+}
 
 /** Digits kept before rounding up, so float noise (3600.0000000000005) never adds a coin. */
 const COIN_PRECISION = 6;
 
 export function falUsdToCoins(falUsd: number): number {
   if (!(falUsd > 0)) return 0;
-  return Math.ceil(Number((falUsd * FAL_MARKUP * COIN_PER_USD).toFixed(COIN_PRECISION)));
+  return Math.ceil(Number((userUsdFor(falUsd) * COIN_PER_USD).toFixed(COIN_PRECISION)));
 }
 
 export function coinsToUsd(coins: number): number {
