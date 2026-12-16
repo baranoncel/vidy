@@ -17,9 +17,17 @@ interface PriceExample {
 const minuteOf = (field: string, kind: "audio" | "video"): Partial<Measured> => ({ mediaSeconds: { [field]: 60 }, mediaKinds: { [field]: kind } });
 const clipSeconds = (model: ToolModel) => Number(String(defaultValues(model).duration ?? "").replace("s", ""));
 
+/** "for a 5 s 1080p clip with sound": the length and quality the quote uses, and sound only where the model makes it. */
+function clipBasis(model: ToolModel): string {
+  const quality = model.fields.find((f) => f.kind === "select" && f.name === "resolution");
+  const qualityLabel = quality?.kind === "select" ? quality.options.find((o) => o.value === quality.default)?.label : undefined;
+  const sound = model.fields.some((f) => f.name === "audio") ? " with sound" : "";
+  return `for a ${clipSeconds(model)} s ${qualityLabel ? `${qualityLabel} ` : ""}clip${sound}`;
+}
+
 const PRICE_EXAMPLES: Record<string, PriceExample> = {
-  "text-to-video": { basis: (m) => `for a ${clipSeconds(m)} s clip with sound`, values: { audio: true } },
-  "image-to-video": { basis: (m) => `for a ${clipSeconds(m)} s clip with sound`, values: { audio: true } },
+  "text-to-video": { basis: clipBasis, values: { audio: true } },
+  "image-to-video": { basis: clipBasis, values: { audio: true } },
   "ai-image-generator": { basis: "per image", values: { count: 1 } },
   "ai-image-editor": { basis: "per image" },
   "text-to-speech": { basis: "per 1,000 characters", values: { text: "x".repeat(1000) } },

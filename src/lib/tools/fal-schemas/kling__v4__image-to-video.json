@@ -1,0 +1,259 @@
+{
+  "endpoint": "kling/v4/image-to-video",
+  "input": {
+    "properties": {
+      "hdr": {
+        "type": "boolean",
+        "title": "Hdr",
+        "description": "Whether to output 10-bit HDR instead of SDR. Supported at 1080p and 4k only, and billed on top of the base rate.",
+        "default": false
+      },
+      "end_image_url": {
+        "anyOf": [
+          {
+            "limit_description": "Max file size: 30.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s",
+            "type": "string",
+            "x-fal": {
+              "timeout": 20,
+              "min_height": 300,
+              "max_file_size": 31457280,
+              "min_aspect_ratio": 0.4,
+              "max_aspect_ratio": 2.5,
+              "min_width": 300
+            },
+            "ui": {
+              "field": "image"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          "https://v3b.fal.media/files/b/tiger/BwHi22qoQnqaTNMMhe533.png"
+        ],
+        "title": "End Image Url",
+        "description": "Image to use as the last frame of the video."
+      },
+      "duration": {
+        "type": "integer",
+        "minimum": 3,
+        "maximum": 30,
+        "title": "Duration",
+        "description": "Video duration in seconds (3-30).",
+        "default": 5
+      },
+      "start_image_url": {
+        "type": "string",
+        "examples": [
+          "https://v3b.fal.media/files/b/rabbit/NaslJIC7F2WodS6DFZRRJ.png"
+        ],
+        "x-fal": {
+          "timeout": 20,
+          "min_height": 300,
+          "max_file_size": 31457280,
+          "min_aspect_ratio": 0.4,
+          "max_aspect_ratio": 2.5,
+          "min_width": 300
+        },
+        "title": "Start Image Url",
+        "description": "Image to use as the first frame of the video.\n\nMax file size: 30.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s"
+      },
+      "resolution": {
+        "default": "1080p",
+        "type": "string",
+        "enum": [
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "title": "Resolution",
+        "description": "Output resolution."
+      },
+      "middle_image_urls": {
+        "anyOf": [
+          {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "limit_description": "Max file size: 30.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s",
+              "type": "string",
+              "_fal_ui_field": "image",
+              "x-fal": {
+                "timeout": 20,
+                "min_height": 300,
+                "max_file_size": 31457280,
+                "min_aspect_ratio": 0.4,
+                "max_aspect_ratio": 2.5,
+                "min_width": 300
+              },
+              "ui": {
+                "field": "image"
+              }
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          null
+        ],
+        "title": "Middle Image Urls",
+        "description": "Ordered keyframes between the first and last frames (max 8)."
+      },
+      "prompt": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 26000
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          "A detective in a black trench coat stands on a rooftop in the rain, looking through a telescope at the street below."
+        ],
+        "title": "Prompt",
+        "description": "Optional text prompt. Leave empty (and omit multi_prompt) to animate the frames without one."
+      },
+      "multi_prompt": {
+        "anyOf": [
+          {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/KlingV4Shot"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          null
+        ],
+        "title": "Multi Prompt",
+        "description": "Per-shot prompts for multi-shot generation. The video duration is the sum of the shot durations."
+      }
+    },
+    "required": [
+      "start_image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "examples": [
+          {
+            "file_name": "output.mp4",
+            "url": "https://v3b.fal.media/files/b/0aac4496/HjUbnyfTPVcavQNpRh1QJ_clip_image.mp4",
+            "file_size": 2953131,
+            "content_type": "video/mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/File",
+        "description": "The generated video."
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "KlingV4Shot": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "title": "Duration",
+          "description": "Shot duration in seconds.",
+          "default": 5
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "The prompt for this shot.",
+          "title": "Prompt"
+        }
+      },
+      "x-fal-order-properties": [
+        "prompt",
+        "duration"
+      ],
+      "required": [
+        "prompt"
+      ],
+      "title": "KlingV4Shot"
+    },
+    "File": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    }
+  }
+}

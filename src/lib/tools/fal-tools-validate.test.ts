@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { FAL_TOOLS, validateValues } from "./fal-tools";
+import { FAL_TOOLS, getToolModel, validateValues } from "./fal-tools";
 
-const kling = FAL_TOOLS["text-to-video"].models[0];
-const edit = FAL_TOOLS["ai-image-editor"].models[0];
+const kling = getToolModel(FAL_TOOLS["text-to-video"], "kling/v4/text-to-video");
+const edit = getToolModel(FAL_TOOLS["ai-image-editor"], "fal-ai/nano-banana/edit");
 
 describe("validateValues", () => {
   it("accepts a complete form and fills defaults", () => {
     const { values, errors } = validateValues(kling, { prompt: "  a cat  " });
     expect(errors).toEqual({});
-    expect(values).toEqual({ prompt: "a cat", duration: "5", aspect: "16:9", audio: true });
+    expect(values).toEqual({ prompt: "a cat", duration: "5", aspect: "16:9", resolution: "1080p" });
   });
 
   it("requires the prompt", () => {

@@ -49,7 +49,8 @@ export type FalUnit =
   | "per_template"
   | "per_voice"
   | "per_mask"
-  | "per_unit";
+  | "per_unit"
+  | "per_usd";
 
 export type EstimateParams = {
   durationSeconds?: number;
@@ -59,6 +60,8 @@ export type EstimateParams = {
   audioSeconds?: number;
   computeSeconds?: number; // best-effort estimate; default 5s
   trainingSteps?: number;
+  /** For per_usd models: fal's cost in dollars, computed by the tool from fal's documented price table. */
+  usd?: number;
 };
 
 export function estimateFalUsd(
@@ -109,6 +112,10 @@ export function estimateFalUsd(
       return unitPriceUsd;
     case "per_step":
       return unitPriceUsd * trainingSteps;
+    case "per_usd":
+      // Never default: a missing amount would charge nothing.
+      if (typeof params.usd !== "number" || !Number.isFinite(params.usd)) throw new Error("per_usd estimate needs a usd amount");
+      return unitPriceUsd * params.usd;
     default: {
       const _exhaustive: never = unit;
       void _exhaustive;

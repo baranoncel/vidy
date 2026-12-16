@@ -229,7 +229,7 @@ model FalModel {
   category          String                  // video|image|audio|lipsync|upscale|3d|avatar|vision|tts|stt|training|text|effects
   displayName       String   @map("display_name")
   description       String?
-  unit              String                  // per_second|per_video|per_megapixel|per_image|per_1k_chars|per_minute|per_compute_second|per_request|per_generation|per_step|per_training_run|per_audio_second|per_video_second|per_5_second_video|per_4_second_video|per_10_seconds|per_template|per_voice|per_mask|per_unit
+  unit              String                  // per_second|per_video|per_megapixel|per_image|per_1k_chars|per_minute|per_compute_second|per_request|per_generation|per_step|per_training_run|per_audio_second|per_video_second|per_5_second_video|per_4_second_video|per_10_seconds|per_template|per_voice|per_mask|per_unit|per_usd
   unitPriceUsd      Float    @map("unit_price_usd")
   capabilities      Json                    // {textToVideo, imageToVideo, hasAudio, maxResolution, durationOpts, aspectRatios, supportsLora, ...}
   badge             String?                 // premium|fast|new|beta|hot

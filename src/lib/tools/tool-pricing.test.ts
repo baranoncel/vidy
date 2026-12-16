@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { estimateFalUsd } from "../pricing";
-import { FAL_TOOLS, getToolModel, topazImageTiles, topazVideoRate, type Measured } from "./fal-tools";
+import { FAL_TOOLS, getToolModel, topazImageTiles, topazVideoRate, type Measured, type Values } from "./fal-tools";
 
 const frame = (width: number, height: number, fps: number | null = null) => ({ width, height, fps });
 const measured = (field: string, kind: "image" | "video", f: ReturnType<typeof frame>, seconds = 0): Measured => ({
@@ -82,17 +82,23 @@ describe("upscaler input limits", () => {
 
 describe("audio and per-minute pricing matches fal's model pages", () => {
   const none: Measured = { mediaSeconds: {}, mediaKinds: {} };
-  const usd = (toolId: string, slug: string, unit: Parameters<typeof estimateFalUsd>[0], price: number, values: Record<string, string | boolean>) =>
+  const usd = (toolId: string, slug: string, unit: Parameters<typeof estimateFalUsd>[0], price: number, values: Values) =>
     estimateFalUsd(unit, price, getToolModel(FAL_TOOLS[toolId], slug).estimate(values, none));
 
-  it("Kling v3 Pro: 5 s silent costs 5 x $0.112", () => {
-    expect(usd("text-to-video", "fal-ai/kling-video/v3/pro/text-to-video", "per_second", 0.112, { duration: "5", audio: false })).toBeCloseTo(0.56);
+  it("Kling 4.0: 10 s at 4K costs 10 x $0.549", () => {
+    expect(usd("text-to-video", "kling/v4/text-to-video", "per_usd", 1, { duration: "10", resolution: "4k" })).toBeCloseTo(5.49);
   });
-  it("Kling v3 Pro: 5 s with audio costs 5 x $0.168", () => {
-    expect(usd("text-to-video", "fal-ai/kling-video/v3/pro/text-to-video", "per_second", 0.112, { duration: "5", audio: true })).toBeCloseTo(0.84);
+  it("Seedance 2.5 image to video: 5 s at 1080p costs 5 x $1.164", () => {
+    expect(usd("image-to-video", "bytedance/seedance-2.5/image-to-video", "per_usd", 1, { duration: "5", resolution: "1080p" })).toBeCloseTo(5.82);
   });
-  it("Kling v3 Pro image to video bills audio the same way", () => {
-    expect(usd("image-to-video", "fal-ai/kling-video/v3/pro/image-to-video", "per_second", 0.112, { duration: "10", audio: true })).toBeCloseTo(1.68);
+  it("FLUX 3.1 Video: 10 s at 4K costs 10 x $0.41", () => {
+    expect(usd("text-to-video", "blackforestlabs/flux-3.1/text-to-video", "per_usd", 1, { duration: "10", resolution: "2160p" })).toBeCloseTo(4.1);
+  });
+  it("an unknown quality prices at the most expensive tier, never zero", () => {
+    expect(usd("text-to-video", "minimax/h3/text-to-video", "per_usd", 1, { duration: "5", resolution: "8K" })).toBeCloseTo(0.8);
+  });
+  it("Seedream 5.5: 3 images at 2K cost 3 x $0.0525", () => {
+    expect(usd("ai-image-generator", "bytedance/seedream/v5.5/text-to-image", "per_usd", 1, { count: 3, quality: "high" })).toBeCloseTo(0.1575);
   });
   it("Veo 3.1 Fast: 8 s with audio costs 8 x $0.15", () => {
     expect(usd("text-to-video", "fal-ai/veo3.1/fast", "per_second", 0.1, { duration: "8s", audio: true })).toBeCloseTo(1.2);

@@ -10,8 +10,13 @@ const { FAL_TOOLS } = await import("./tools/fal-tools");
 
 // Prices as fal documents them (2026-12-16); coins are 3x fal's cost at $0.001 each.
 const PRICES: Record<string, [string, number]> = {
-  "fal-ai/kling-video/v3/pro/text-to-video": ["per_second", 0.112],
-  "fal-ai/kling-video/v3/pro/image-to-video": ["per_second", 0.112],
+  "kling/v4/text-to-video": ["per_usd", 1],
+  "bytedance/seedance-2.5/flash/text-to-video": ["per_usd", 1],
+  "minimax/h3/text-to-video": ["per_usd", 1],
+  "xai/grok-imagine-video/v1.5/image-to-video": ["per_usd", 1],
+  "blackforestlabs/flux-3.1/text-to-image": ["per_usd", 1],
+  "bytedance/seedream/v5.5/edit": ["per_usd", 1],
+  "bria/rmbg-3": ["per_usd", 1],
   "fal-ai/veo3.1/fast": ["per_second", 0.1],
   "fal-ai/veo3.1/fast/image-to-video": ["per_second", 0.1],
   "fal-ai/nano-banana": ["per_image", 0.0398],
@@ -35,8 +40,24 @@ beforeEach(() => {
 const priceOf = async (toolId: string, slug: string) => (await falToolPrices(toolId)).find((p) => p.slug === slug);
 
 describe("tool page prices", () => {
-  it("quotes Kling with sound: 5 s x $0.168 x 3", async () => {
-    expect(await priceOf("text-to-video", "fal-ai/kling-video/v3/pro/text-to-video")).toMatchObject({ coins: 2520, basis: "for a 5 s clip with sound" });
+  it("quotes Kling 4.0 at its default 1080p, without claiming sound: 5 s x $0.235 x 3", async () => {
+    expect(await priceOf("text-to-video", "kling/v4/text-to-video")).toMatchObject({ coins: 3525, basis: "for a 5 s 1080p clip" });
+  });
+  it("quotes Seedance 2.5 Flash at 720p with sound: 5 s x $0.3024 x 3", async () => {
+    expect(await priceOf("text-to-video", "bytedance/seedance-2.5/flash/text-to-video")).toMatchObject({ coins: 4536, basis: "for a 5 s 720p clip with sound" });
+  });
+  it("quotes MiniMax H3 at its default 2K: 5 s x $0.13 x 3", async () => {
+    expect(await priceOf("text-to-video", "minimax/h3/text-to-video")).toMatchObject({ coins: 1950, basis: "for a 5 s 2K clip" });
+  });
+  it("adds Grok's $0.01 input-image fee: (6 s x $0.14 + $0.01) x 3", async () => {
+    expect(await priceOf("image-to-video", "xai/grok-imagine-video/v1.5/image-to-video")).toMatchObject({ coins: 2550, basis: "for a 6 s 720p clip with sound" });
+  });
+  it("quotes FLUX 3.1 at 1K and Seedream edit with one input image", async () => {
+    expect(await priceOf("ai-image-generator", "blackforestlabs/flux-3.1/text-to-image")).toMatchObject({ coins: 90, basis: "per image" });
+    expect(await priceOf("ai-image-editor", "bytedance/seedream/v5.5/edit")).toMatchObject({ coins: 126, basis: "per image" });
+  });
+  it("quotes Bria RMBG 3.0 at $0.018 x 3", async () => {
+    expect(await priceOf("background-remover", "bria/rmbg-3")).toMatchObject({ coins: 54 });
   });
   it("quotes Veo at its own default length, with sound: 8 s x $0.15 x 3", async () => {
     expect(await priceOf("text-to-video", "fal-ai/veo3.1/fast")).toMatchObject({ coins: 3600, basis: "for a 8 s clip with sound" });

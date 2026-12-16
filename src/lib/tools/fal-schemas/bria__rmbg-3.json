@@ -1,0 +1,149 @@
+{
+  "endpoint": "bria/rmbg-3",
+  "input": {
+    "properties": {
+      "image_url": {
+        "type": "string",
+        "examples": [
+          "https://labs-assets.bria.ai/fal-examples/rmbg-3/crochet/input.png",
+          "https://labs-assets.bria.ai/fal-examples/rmbg-3/scarf/input.png",
+          "https://labs-assets.bria.ai/fal-examples/rmbg-3/dandelion/input.png"
+        ],
+        "title": "Image Url",
+        "description": "Input image to remove the background from (file or URL)."
+      },
+      "prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt",
+        "description": "Optional. Plain words for how to change the default cutout of the photo's obvious subject: add something ('the person with the mat and the plant'), drop something ('the woman at her desk without the lamp') or narrow it ('only the chair'). Everything kept is the original pixels with a new alpha channel. Leave it empty for the plain cutout of the obvious subject."
+      },
+      "sync_mode": {
+        "type": "boolean",
+        "default": false,
+        "title": "Sync Mode",
+        "description": "If true, returns the image directly in the response (increases latency)."
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "image": {
+        "$ref": "#/components/schemas/Image",
+        "description": "The input image with its background removed: a PNG with an alpha channel."
+      }
+    },
+    "required": [
+      "image"
+    ]
+  },
+  "schemas": {
+    "Image": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "description": "Represents an image file.",
+      "required": [
+        "url"
+      ],
+      "type": "object",
+      "title": "Image",
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            1024
+          ],
+          "title": "Height",
+          "description": "The height of the image in pixels."
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            1024
+          ],
+          "title": "Width",
+          "description": "The width of the image in pixels."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,273 @@
+{
+  "endpoint": "xai/grok-imagine-video/v1.5/image-to-video",
+  "input": {
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Text description of desired changes or motion in the video.",
+        "maxLength": 4096,
+        "examples": [
+          "Medieval knight in ornate armor walking through a mystical forest, bioluminescent plants pulsing with light, ancient stone ruins overgrown with glowing vines, over-the-shoulder camera, dark fantasy aesthetic, volumetric fog and Lumen lighting"
+        ]
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker"
+      },
+      "end_image_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "URL of an image to pin as the exact last frame. Supported on Grok Imagine Video 1.5 (not Lite). Billed as an additional input image.",
+        "title": "End Image URL"
+      },
+      "resolution": {
+        "type": "string",
+        "default": "720p",
+        "enum": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "description": "Resolution of the output video.",
+        "title": "Resolution"
+      },
+      "duration": {
+        "type": "integer",
+        "minimum": 1,
+        "default": 6,
+        "description": "Video duration in seconds.",
+        "title": "Duration",
+        "maximum": 15
+      },
+      "keyframes": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/XAIVideoKeyframe"
+            },
+            "maxItems": 4
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Up to 4 images pinned at exact times strictly inside the clip. Supported on Grok Imagine Video 1.5 (not Lite). Each is billed as an additional input image.",
+        "title": "Keyframes"
+      },
+      "generate_audio": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Whether to generate audio. When unset, xAI's default applies (audio included).",
+        "title": "Generate Audio"
+      },
+      "image_url": {
+        "type": "string",
+        "description": "URL of the input image for video generation.",
+        "title": "Image URL",
+        "examples": [
+          "https://v3b.fal.media/files/b/0a8b90e0/BFLE9VDlZqsryU-UA3BoD_image_004.png"
+        ]
+      }
+    },
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/VideoFile",
+        "description": "The generated video.",
+        "examples": [
+          {
+            "content_type": "video/mp4",
+            "file_name": "0Ci1dviuSnEyUZzBUq-_5_nu7MrAAa.mp4",
+            "url": "https://v3b.fal.media/files/b/0a8b90e0/0Ci1dviuSnEyUZzBUq-_5_nu7MrAAa.mp4",
+            "duration": 6.041667,
+            "height": 720,
+            "fps": 24,
+            "num_frames": 145,
+            "width": 1280
+          }
+        ]
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "XAIVideoKeyframe": {
+      "type": "object",
+      "properties": {
+        "timestamp": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Time in seconds at which the image is pinned. Must be strictly between 0 and the video duration.",
+          "title": "Timestamp"
+        },
+        "image_url": {
+          "type": "string",
+          "description": "URL of the image to pin at `timestamp`.",
+          "title": "Image URL"
+        }
+      },
+      "required": [
+        "image_url",
+        "timestamp"
+      ],
+      "x-fal-order-properties": [
+        "image_url",
+        "timestamp"
+      ],
+      "title": "XAIVideoKeyframe"
+    },
+    "VideoFile": {
+      "type": "object",
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The duration of the video",
+          "title": "Duration"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The height of the video",
+          "title": "Height"
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The FPS of the video",
+          "title": "Fps"
+        },
+        "num_frames": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of frames in the video",
+          "title": "Num Frames"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The width of the video",
+          "title": "Width"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "VideoFile",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height",
+        "fps",
+        "duration",
+        "num_frames"
+      ]
+    }
+  }
+}

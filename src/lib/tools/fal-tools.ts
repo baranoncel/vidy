@@ -6,6 +6,9 @@
  * mistyped parameter fails CI instead of failing for a user.
  */
 import type { EstimateParams } from "../pricing";
+import { b, list, media, n, opts, prompt, s, seconds } from "./field-helpers";
+import { BACKGROUND_REMOVAL_MODELS, IMAGE_EDIT_MODELS, IMAGE_GENERATION_MODELS } from "./models/image";
+import { IMAGE_TO_VIDEO_MODELS, TEXT_TO_VIDEO_MODELS } from "./models/video";
 
 export type MediaKind = "image" | "video" | "audio";
 export type ToolOutput = "video" | "image" | "audio" | "transcript";
@@ -65,35 +68,6 @@ export interface FalTool {
   models: ToolModel[];
 }
 
-/* Field helpers ----------------------------------------------------------- */
-
-const prompt = (o: Partial<Extract<ToolField, { kind: "prompt" }>> = {}): ToolField => ({
-  kind: "prompt",
-  name: "prompt",
-  label: "Prompt",
-  maxLength: 2500,
-  required: true,
-  rows: 4,
-  ...o,
-});
-
-const media = (name: string, label: string, accept: MediaKind[], o: Partial<Extract<ToolField, { kind: "media" }>> = {}): ToolField => ({
-  kind: "media",
-  name,
-  label,
-  accept,
-  required: true,
-  ...o,
-});
-
-const opts = (values: readonly string[], label: (v: string) => string = (v) => v) => values.map((value) => ({ value, label: label(value) }));
-
-const s = (v: FieldValue | undefined, d = ""): string => (typeof v === "string" ? v : d);
-const n = (v: FieldValue | undefined, d: number): number => (typeof v === "number" && Number.isFinite(v) ? v : d);
-const b = (v: FieldValue | undefined, d: boolean): boolean => (typeof v === "boolean" ? v : d);
-const list = (v: FieldValue | undefined): string[] => (Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []);
-const seconds = (m: Measured, field: string): number => m.mediaSeconds[field] ?? 0;
-
 /* Audio pricing (fal.ai/models/<slug>, checked 2026-12-16) ----------------
  * Kling v3 Pro: $0.112/s silent, $0.168/s with audio. Veo 3.1 Fast (720p):
  * $0.10/s silent, $0.15/s with audio. Both are stored at the silent rate and
@@ -132,7 +106,6 @@ const SCRIBE_FORMATS = /\.(mp3|wav|m4a|ogg|flac|aac)$/i;
 
 /* Shared option sets ------------------------------------------------------ */
 
-const KLING_DURATIONS = ["3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"] as const;
 const VEO_DURATIONS = ["4s", "6s", "8s"] as const;
 const NANO_ASPECTS = ["1:1", "16:9", "9:16", "4:5", "3:4", "4:3", "3:2", "2:3", "21:9"] as const;
 const ELEVEN_VOICES = [
@@ -140,7 +113,6 @@ const ELEVEN_VOICES = [
   "Alice", "Matilda", "Will", "Jessica", "Eric", "Chris", "Brian", "Daniel", "Lily", "Bill",
 ] as const;
 
-const klingDuration: ToolField = { kind: "select", name: "duration", label: "Length", options: opts(KLING_DURATIONS, (v) => `${v} s`), default: "5" };
 const audioToggle: ToolField = { kind: "toggle", name: "audio", label: "Generate sound", default: true, hint: "Adds matching ambient sound and dialogue." };
 
 /* Tools ------------------------------------------------------------------- */
@@ -152,24 +124,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     noun: "video",
     action: "Generate video",
     models: [
-      {
-        slug: "fal-ai/kling-video/v3/pro/text-to-video",
-        label: "Kling 3 Pro",
-        note: "Strong motion and camera control, 3 to 15 seconds.",
-        fields: [
-          prompt({ placeholder: "A slow dolly shot through a rain-soaked neon street at night, reflections on the asphalt" }),
-          klingDuration,
-          { kind: "select", name: "aspect", label: "Shape", options: opts(["16:9", "9:16", "1:1"]), default: "16:9" },
-          audioToggle,
-        ],
-        build: (v) => ({
-          prompt: s(v.prompt),
-          duration: s(v.duration, "5"),
-          aspect_ratio: s(v.aspect, "16:9"),
-          generate_audio: b(v.audio, true),
-        }),
-        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "5")) * withAudio(v) }),
-      },
+      ...TEXT_TO_VIDEO_MODELS.slice(0, 2),
       {
         slug: "fal-ai/veo3.1/fast",
         label: "Veo 3.1 Fast",
@@ -189,6 +144,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
         }),
         estimate: (v) => ({ durationSeconds: Number(s(v.duration, "8s").replace("s", "")) * withAudio(v) }),
       },
+      ...TEXT_TO_VIDEO_MODELS.slice(2),
     ],
   },
 
@@ -198,24 +154,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     noun: "video",
     action: "Animate image",
     models: [
-      {
-        slug: "fal-ai/kling-video/v3/pro/image-to-video",
-        label: "Kling 3 Pro",
-        note: "Keeps the subject faithful to your image.",
-        fields: [
-          media("image", "Starting image", ["image"]),
-          prompt({ required: false, label: "Motion (optional)", placeholder: "The camera slowly pushes in as her hair moves in the wind" }),
-          klingDuration,
-          audioToggle,
-        ],
-        build: (v) => ({
-          start_image_url: s(v.image),
-          ...(s(v.prompt) ? { prompt: s(v.prompt) } : {}),
-          duration: s(v.duration, "5"),
-          generate_audio: b(v.audio, true),
-        }),
-        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "5")) * withAudio(v) }),
-      },
+      ...IMAGE_TO_VIDEO_MODELS.slice(0, 2),
       {
         slug: "fal-ai/veo3.1/fast/image-to-video",
         label: "Veo 3.1 Fast",
@@ -235,6 +174,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
         }),
         estimate: (v) => ({ durationSeconds: Number(s(v.duration, "8s").replace("s", "")) * withAudio(v) }),
       },
+      ...IMAGE_TO_VIDEO_MODELS.slice(2),
     ],
   },
 
@@ -244,6 +184,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     noun: "image",
     action: "Generate image",
     models: [
+      ...IMAGE_GENERATION_MODELS,
       {
         slug: "fal-ai/nano-banana",
         label: "Nano Banana",
@@ -251,18 +192,6 @@ export const FAL_TOOLS: Record<string, FalTool> = {
         fields: [
           prompt({ placeholder: "A product photo of a matte black water bottle on wet slate, soft studio light" }),
           { kind: "select", name: "aspect", label: "Shape", options: opts(NANO_ASPECTS), default: "1:1" },
-          { kind: "number", name: "count", label: "Images", min: 1, max: 4, step: 1, default: 1 },
-        ],
-        build: (v) => ({ prompt: s(v.prompt), aspect_ratio: s(v.aspect, "1:1"), num_images: n(v.count, 1), output_format: "png" }),
-        estimate: (v) => ({ numImages: n(v.count, 1) }),
-      },
-      {
-        slug: "fal-ai/flux-pro/v1.1-ultra",
-        label: "FLUX 1.1 Pro Ultra",
-        note: "Photoreal detail up to 4 megapixels.",
-        fields: [
-          prompt({ placeholder: "Editorial portrait of an elderly fisherman, overcast light, 85mm, film grain" }),
-          { kind: "select", name: "aspect", label: "Shape", options: opts(["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9"]), default: "1:1" },
           { kind: "number", name: "count", label: "Images", min: 1, max: 4, step: 1, default: 1 },
         ],
         build: (v) => ({ prompt: s(v.prompt), aspect_ratio: s(v.aspect, "1:1"), num_images: n(v.count, 1), output_format: "png" }),
@@ -277,6 +206,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     noun: "image",
     action: "Edit image",
     models: [
+      ...IMAGE_EDIT_MODELS,
       {
         slug: "fal-ai/nano-banana/edit",
         label: "Nano Banana Edit",
@@ -286,14 +216,6 @@ export const FAL_TOOLS: Record<string, FalTool> = {
           prompt({ label: "What to change", placeholder: "Replace the background with a sunlit beach and keep the person unchanged" }),
         ],
         build: (v) => ({ prompt: s(v.prompt), image_urls: list(v.images), num_images: 1, output_format: "png" }),
-        estimate: () => ({ numImages: 1 }),
-      },
-      {
-        slug: "fal-ai/flux-pro/kontext",
-        label: "FLUX Kontext Pro",
-        note: "Precise local edits on a single image.",
-        fields: [media("image", "Image to edit", ["image"]), prompt({ label: "What to change", placeholder: "Make the jacket red" })],
-        build: (v) => ({ prompt: s(v.prompt), image_url: s(v.image), num_images: 1, output_format: "png" }),
         estimate: () => ({ numImages: 1 }),
       },
     ],
@@ -477,6 +399,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     noun: "image",
     action: "Remove background",
     models: [
+      ...BACKGROUND_REMOVAL_MODELS,
       {
         slug: "fal-ai/bria/background/remove",
         label: "Bria RMBG 2.0",

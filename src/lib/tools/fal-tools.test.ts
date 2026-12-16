@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { FAL_TOOLS, defaultValues, type Measured, type ToolModel, type Values } from "./fal-tools";
+import { FAL_TOOLS, defaultValues, getToolModel, type Measured, type ToolModel, type Values } from "./fal-tools";
 
 type JsonSchema = {
   type?: string;
@@ -128,7 +128,8 @@ describe("clean-audio", () => {
 });
 
 describe("the contract validator itself", () => {
-  const kling = FAL_TOOLS["image-to-video"].models[0];
+  const kling = getToolModel(FAL_TOOLS["image-to-video"], "kling/v4/image-to-video");
+  const seedance = getToolModel(FAL_TOOLS["image-to-video"], "bytedance/seedance-2.5/image-to-video");
   const measured: Measured = { mediaSeconds: {}, mediaKinds: {} };
   const withBuild = (build: ToolModel["build"]): ToolModel => ({ ...kling, build });
 
@@ -139,7 +140,7 @@ describe("the contract validator itself", () => {
   });
 
   it("rejects a numeric duration where fal wants an enum string", () => {
-    const errors = validate(withBuild(() => ({ start_image_url: "https://x/a.png", duration: 5 })), {}, measured);
+    const errors = validate({ ...seedance, build: () => ({ image_url: "https://x/a.png", duration: 5 }) }, {}, measured);
     expect(errors.join()).toMatch(/duration/);
   });
 
