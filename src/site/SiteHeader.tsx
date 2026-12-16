@@ -12,6 +12,7 @@ export function SiteHeader() {
   const primary: NavLink[] = [
     ...agents.map((a) => ({ href: a.href, label: a.label })),
     { href: "/tools", label: "All tools" },
+    { href: "/templates", label: "Templates" },
     { href: "/pricing", label: "Pricing" },
   ];
   return (
@@ -27,6 +28,9 @@ export function SiteHeader() {
               {a.label.replace(" agent", "")}
             </Link>
           ))}
+          <Link href="/templates" className="inline-flex h-9 items-center rounded-control px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink">
+            Templates
+          </Link>
           <Link href="/pricing" className="inline-flex h-9 items-center rounded-control px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink">
             Pricing
           </Link>

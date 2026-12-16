@@ -1,3 +1,4 @@
+import { TEMPLATES, templateTitle } from "@/content/templates";
 import { LIVE_TOOLS } from "@/content/tools";
 
 export interface PublicPage {
@@ -30,8 +31,15 @@ export const STATIC_PAGES: PublicPage[] = [
   {
     path: "/tools",
     title: "AI Video Tools",
-    description: "Every Vidy tool in one place: AI video and image generation, voiceovers, music, transcription, background removal and more, each with a fair coin price.",
+    description: "Every Vidy tool in one place: AI text to video, image to video, image generation and editing, background removal and transcription, each priced in coins.",
     priority: 0.9,
+    changeFrequency: "weekly",
+  },
+  {
+    path: "/templates",
+    title: "AI Video and Image Templates",
+    description: "AI video and image templates with the exact prompt, model and settings behind each real result. Open one in Vidy and make it your own.",
+    priority: 0.85,
     changeFrequency: "weekly",
   },
   { path: "/terms", title: "Terms of Service", description: "The terms that apply when you use Vidy, including accounts, coins, subscriptions, acceptable use and content ownership.", priority: 0.2, changeFrequency: "yearly" },
@@ -49,6 +57,16 @@ export function toolPages(): PublicPage[] {
   }));
 }
 
+export function templatePages(): PublicPage[] {
+  return TEMPLATES.map((t) => ({
+    path: `/templates/${t.slug}`,
+    title: templateTitle(t),
+    description: t.description,
+    priority: 0.7,
+    changeFrequency: "monthly",
+  }));
+}
+
 export function allPublicPages(): PublicPage[] {
-  return [...STATIC_PAGES, ...toolPages()];
+  return [...STATIC_PAGES, ...toolPages(), ...templatePages()];
 }

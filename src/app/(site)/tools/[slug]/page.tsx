@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { showcaseFor, showcaseItem, showcaseMedia, type ShowcaseItem } from "@/content/showcase";
+import { templatesForTool } from "@/content/templates";
 import { LIVE_TOOLS, TOOL_CATEGORIES, getLiveTool, relatedLiveTools, type ToolPage } from "@/content/tools";
 import { howToLd, pageMetadata, url } from "@/lib/seo";
 import { falToolPrices, falToolRawPrices } from "@/lib/tool-prices";
@@ -13,6 +14,7 @@ import { PromptComposer } from "@/site/composer/PromptComposer";
 import { FaqList } from "@/site/FaqList";
 import { LoopVideo } from "@/site/media/LoopVideo";
 import { ShowcaseCard } from "@/site/showcase/ShowcaseCard";
+import { TemplateCard } from "@/site/templates/TemplateCard";
 import { showcaseLd } from "@/site/showcase/showcase-ld";
 import { appHrefFor } from "@/site/tools/app-href";
 import { Button } from "@/ui/button";
@@ -72,6 +74,7 @@ export default async function ToolPageView({ params }: Params) {
   const falId = tool.runner.kind === "fal" ? tool.runner.toolId : null;
   const [prices, rawPrices] = falId ? await Promise.all([falToolPrices(falId), falToolRawPrices(falId)]) : [[], []];
   const examples = falId ? showcaseFor(falId) : [];
+  const templates = falId ? templatesForTool(falId) : [];
   const composerTool = promptTool(tool);
   const related = relatedLiveTools(tool);
   const href = appHrefFor(tool);
@@ -142,6 +145,31 @@ export default async function ToolPageView({ params }: Params) {
             {examples.map((item) => (
               <ShowcaseCard key={item.id} item={item} captioned />
             ))}
+          </div>
+        </section>
+      ) : null}
+
+      {templates.length ? (
+        <section aria-labelledby="templates-heading" className="stage">
+          <div className="page grid gap-8 py-[var(--space-section)]">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="grid max-w-2xl gap-3">
+                <h2 id="templates-heading" className="h2 text-white">
+                  {tool.name} templates
+                </h2>
+                <p className="lead">Ready-made prompts and settings with the result they made. Open one and change only what you need.</p>
+              </div>
+              <Link href={`/templates#${falId}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-white/70 hover:text-white">
+                All templates <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
+            <ul className="columns-1 gap-6 sm:columns-2 lg:columns-3 [&>li]:mb-10 [&>li]:break-inside-avoid">
+              {templates.slice(0, 6).map((t) => (
+                <li key={t.slug}>
+                  <TemplateCard template={t} tone="dark" />
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       ) : null}

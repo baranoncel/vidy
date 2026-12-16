@@ -1,5 +1,6 @@
 import { FAL_TOOLS, getToolModel } from "@/lib/tools/fal-tools";
 import { prefillQuery } from "@/lib/tools/prefill";
+import { TEMPLATE_MEDIA } from "./template-media";
 
 /**
  * Real generations made with vidy's own tools (2026-12-16), published to the
@@ -27,6 +28,8 @@ export interface ShowcaseItem {
   settings: Settings;
   /** The showcase image this run started from (image to video, edits, cut-outs). */
   from?: string;
+  /** All input images, in order, when there is more than one. */
+  inputs?: string[];
   width: number;
   height: number;
   seconds?: number;
@@ -254,8 +257,11 @@ export const SHOWCASE: ShowcaseItem[] = [
   },
 ];
 
+/** Every published item: the curated showcase plus template previews and their inputs. */
+export const ALL_MEDIA: ShowcaseItem[] = [...SHOWCASE, ...TEMPLATE_MEDIA];
+
 export function showcaseItem(id: string): ShowcaseItem {
-  const item = SHOWCASE.find((s) => s.id === id);
+  const item = ALL_MEDIA.find((s) => s.id === id);
   if (!item) throw new Error(`unknown showcase item ${id}`);
   return item;
 }

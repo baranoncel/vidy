@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FAL_TOOLS, getToolModel, validateValues } from "@/lib/tools/fal-tools";
 import { LIVE_TOOLS } from "./tools";
-import { SHOWCASE, showcaseHref } from "./showcase";
+import { ALL_MEDIA as SHOWCASE, showcaseHref } from "./showcase";
 
 describe("showcase", () => {
   it("has unique ids", () => {
@@ -24,6 +24,8 @@ describe("showcase", () => {
     for (const item of SHOWCASE) {
       expect(live.has(item.toolSlug), item.id).toBe(true);
       if (item.from) expect(SHOWCASE.find((s) => s.id === item.from)?.kind, item.id).toBe("image");
+      for (const input of item.inputs ?? []) expect(SHOWCASE.find((s) => s.id === input)?.kind, item.id).toBe("image");
+      if (item.inputs) expect(item.inputs[0], item.id).toBe(item.from);
     }
   });
 

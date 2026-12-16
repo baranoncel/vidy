@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { showcaseMedia, showcaseModelLabel } from "@/content/showcase";
+import { templatePreview, type Template } from "@/content/templates";
+import { getFalTool } from "@/lib/tools/fal-tools";
+import { LoopVideo } from "@/site/media/LoopVideo";
+
+const TOOL_NAMES: Record<string, string> = {
+  "text-to-video": "Text to video",
+  "image-to-video": "Image to video",
+  "ai-image-generator": "Image",
+  "ai-image-editor": "Image edit",
+};
+
+/** A template in a grid: its real result, name, one line and the model it uses. */
+export function TemplateCard({ template, tone = "light" }: { template: Template; tone?: "light" | "dark" }) {
+  const item = templatePreview(template);
+  const media = showcaseMedia(item);
+  const kind = TOOL_NAMES[item.toolId] ?? getFalTool(item.toolId)?.noun ?? "";
+  return (
+    <Link href={`/templates/${template.slug}`} className="group grid content-start gap-3 rounded-media outline-offset-4">
+      <div className="relative overflow-hidden rounded-media bg-[#111] shadow-1 transition-shadow group-hover:shadow-3">
+        <div className="transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-[1.03]">
+          {media.video ? (
+            <LoopVideo src={media.preview} poster={media.poster!} width={item.width} height={item.height} label={template.name} />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
+            <img src={media.thumb} width={item.width} height={item.height} alt={template.name} loading="lazy" decoding="async" className="block h-auto w-full" />
+          )}
+        </div>
+        <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-medium text-white backdrop-blur-md">{kind}</span>
+      </div>
+      <div className="grid gap-0.5">
+        <span className={tone === "dark" ? "font-semibold text-white" : "font-semibold"}>{template.name}</span>
+        <span className={tone === "dark" ? "text-[13px] text-white/60" : "text-[13px] text-ink-3"}>
+          {template.summary} <span className="whitespace-nowrap">{showcaseModelLabel(item)}.</span>
+        </span>
+      </div>
+    </Link>
+  );
+}
