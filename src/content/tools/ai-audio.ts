@@ -60,7 +60,7 @@ export const AI_AUDIO_TOOLS: ToolPage[] = [
     faq: [
       { q: "How long can a track be?", a: "From 10 seconds to 3 minutes per generation." },
       { q: "Can it write lyrics?", a: "Yes. Turn off Instrumental only and describe the song, including the theme of the lyrics." },
-      { q: "How is it priced?", a: "By the length of the track. The cost in coins is shown before you generate." },
+      { q: "How is it priced?", a: "By the length of the track. The cost in computational credits is shown before you generate." },
     ],
     related: ["sound-effects-generator", "text-to-speech", "text-to-video"],
   },

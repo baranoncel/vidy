@@ -26,7 +26,7 @@ export const AI_VIDEO_TOOLS: ToolPage[] = [
       { title: "Works with AI voices", text: "Pair it with text to speech for presenters, explainers and ads without a camera." },
     ],
     faq: [
-      { q: "How is the price calculated?", a: "By the length of the audio. The cost in coins is shown before you start and is based on the measured duration of your file." },
+      { q: "How is the price calculated?", a: "By the length of the audio. The cost in computational credits is shown before you start and is based on the measured duration of your file." },
       { q: "What kind of photo works best?", a: "A sharp, well-lit portrait facing the camera, with the whole face visible and nothing covering the mouth." },
       { q: "Can I use a photo of someone else?", a: "Only if you have their permission and the rights to the image. Using someone's likeness to deceive is not allowed." },
       { q: "Can I use it for presenters and explainers?", a: "Yes. Write the script with text to speech, animate a presenter photo here, then add captions and B-roll in the editor." },
@@ -60,7 +60,7 @@ export const AI_VIDEO_TOOLS: ToolPage[] = [
     faq: [
       { q: "Does the face need to be visible the whole time?", a: "The best results come from clips where the face is clearly visible and roughly facing the camera. Turned heads and covered mouths reduce quality." },
       { q: "What if my audio is longer than the video?", a: "Pick Loop the video or Play back and forth so the video lasts as long as the audio, or Cut to the shorter one to stop when either ends." },
-      { q: "How is the price calculated?", a: "By the length of the new audio, measured from your file. The cost in coins is shown before you start." },
+      { q: "How is the price calculated?", a: "By the length of the new audio, measured from your file. The cost in computational credits is shown before you start." },
     ],
     related: ["talking-avatar", "text-to-speech", "clean-audio", "transcribe"],
   },
@@ -80,7 +80,7 @@ export const AI_VIDEO_TOOLS: ToolPage[] = [
     ],
     steps: [
       { name: "Upload the video", text: "MP4, MOV or WebM, up to 30 minutes." },
-      { name: "Check the cost", text: "Vidy measures the length and shows the price in coins before anything runs." },
+      { name: "Check the cost", text: "Vidy measures the length and shows the price in computational credits before anything runs." },
       { name: "Upscale and download", text: "Get the upscaled MP4, or open it in the editor." },
     ],
     highlights: [
@@ -91,7 +91,7 @@ export const AI_VIDEO_TOOLS: ToolPage[] = [
     faq: [
       { q: "How much bigger does the video get?", a: "Two times in each direction. A 720p clip becomes 1440p, and a 1080p clip becomes 4K (3840x2160)." },
       { q: "Will it fix a blurry video?", a: "It recovers detail lost to compression and low resolution. Heavy motion blur or out-of-focus footage improves less." },
-      { q: "How is the price calculated?", a: "Per second of video, measured from your upload. The cost in coins is shown before you start, and failed runs are refunded." },
+      { q: "How is the price calculated?", a: "Per second of video, measured from your upload. The cost in computational credits is shown before you start, and failed runs are refunded." },
     ],
     related: ["image-upscaler", "video-background-remover", "text-to-video"],
   },

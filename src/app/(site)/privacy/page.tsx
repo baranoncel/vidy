@@ -40,7 +40,7 @@ export default function PrivacyPage() {
             <li>IP address and approximate location</li>
             <li>Browser and device information</li>
             <li>Pages visited, features used, and time spent</li>
-            <li>Job metadata: prompts, model selected, parameters, and coin usage</li>
+            <li>Job metadata: prompts, model selected, parameters, and computational credit usage</li>
             <li>Error and diagnostic logs</li>
           </ul>
           <h3 className="mt-3 font-medium">2.3 Cookies and Tracking</h3>

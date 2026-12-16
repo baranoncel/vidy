@@ -27,7 +27,7 @@ export function AccountMenu({ name, email, image }: { name: string | null; email
         <MenuSeparator />
         <MenuItem asChild>
           <Link href="/app/billing">
-            <Settings /> Plan and coins
+            <Settings /> Plan and computational credits
           </Link>
         </MenuItem>
         <MenuItem

@@ -9,7 +9,7 @@ export const dynamic = "force-static";
 export function GET() {
   const lines: string[] = [`# ${SITE.name}`, "", `> ${SITE.description}`, ""];
   lines.push(
-    "Vidy is a browser-based AI media studio. It generates video and images from a prompt or an image with current models (Kling 4.0, Seedance 2.5, MiniMax H3, Grok Imagine 1.5, Veo 3.1 Fast, FLUX 3.1, Seedream 5.5, Nano Banana), and has tools for background removal and transcription. Templates pair real results with the exact prompt, model and settings that made them. Every run shows its price in coins before it starts (1 coin = $0.001) and failed runs are refunded. Subscriptions add a monthly coin allowance.",
+    "Vidy is a browser-based AI media studio. It generates video and images from a prompt or an image with current models (Kling 4.0, Seedance 2.5, MiniMax H3, Grok Imagine 1.5, Veo 3.1 Fast, FLUX 3.1, Seedream 5.5, Nano Banana), and has tools for background removal and transcription. Templates pair real results with the exact prompt, model and settings that made them. Every run shows its price in computational credits before it starts (1 computational credit = $0.001) and failed runs are refunded. Subscriptions add a monthly allowance of computational credits.",
     "",
     "## Pages",
     "",

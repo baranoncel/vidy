@@ -1,7 +1,7 @@
 /**
  * Plan matrix: the single source of truth for what each subscription tier
- * unlocks. AI features are not gated by plan; they cost coins on every plan.
- * Plans include a monthly coin allowance and top-ups. The editor limits below
+ * unlocks. AI features are not gated by plan; they cost computational credits on every plan.
+ * Plans include a monthly allowance of computational credits and top-ups. The editor limits below
  * (export resolution, watermark, storage, length) apply once the editor ships;
  * public pages must not advertise them before then.
  *
@@ -42,7 +42,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxUploadMb: 500,
     brandKit: false,
     topUps: false,
-    summary: "500 coins when you sign up to try every AI tool and model. No card needed.",
+    summary: "500 computational credits when you sign up to try every AI tool and model. No card needed.",
   },
   starter: {
     id: "starter",
@@ -57,7 +57,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxUploadMb: 2_000,
     brandKit: false,
     topUps: true,
-    summary: "10,000 AI coins every month, about $10 of AI runs, plus top-ups when you need more.",
+    summary: "10,000 computational credits every month, about $10 of AI runs, plus top-ups when you need more.",
   },
   creator: {
     id: "creator",
@@ -72,7 +72,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxUploadMb: 5_000,
     brandKit: true,
     topUps: true,
-    summary: "35,000 AI coins every month for regular video and image work, plus top-ups.",
+    summary: "35,000 computational credits every month for regular video and image work, plus top-ups.",
   },
   studio: {
     id: "studio",
@@ -87,7 +87,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxUploadMb: 10_000,
     brandKit: true,
     topUps: true,
-    summary: "130,000 AI coins every month for heavy video generation, plus top-ups.",
+    summary: "130,000 computational credits every month for heavy video generation, plus top-ups.",
   },
 };
 

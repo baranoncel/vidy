@@ -15,7 +15,7 @@ export default function AppToolsPage() {
     <div className="grid gap-10">
       <header className="grid gap-1.5">
         <h1 className="h2">AI tools</h1>
-        <p className="max-w-2xl text-ink-2">Single-step AI jobs. Each one shows its price in coins before it runs, and failed runs are refunded.</p>
+        <p className="max-w-2xl text-ink-2">Single-step AI jobs. Each one shows its price in computational credits before it runs, and failed runs are refunded.</p>
       </header>
       {groups.length === 0 ? (
         <EmptyState title="No tools yet">AI tools appear here once they are ready.</EmptyState>

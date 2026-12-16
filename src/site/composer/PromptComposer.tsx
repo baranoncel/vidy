@@ -155,7 +155,7 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
             ),
           )}
           <div className="ml-auto flex items-center gap-3">
-            {coins !== null ? <span className={cn("tabular text-[13px]", dark ? "text-white/60" : "text-ink-3")}>{coins.toLocaleString("en-US")} coins</span> : null}
+            {coins !== null ? <span className={cn("tabular text-[13px]", dark ? "text-white/60" : "text-ink-3")}>{coins.toLocaleString("en-US")} computational credits</span> : null}
             <button
               type="submit"
               disabled={!canSubmit}

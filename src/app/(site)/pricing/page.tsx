@@ -20,8 +20,8 @@ const coins = (n: number) => n.toLocaleString("en-US");
 
 /* Only what works today. Editor limits from PLANS join this table when the editor ships. */
 const ROWS: { label: string; value: (p: Plan) => string | boolean }[] = [
-  { label: "AI coins every month", value: (p) => (p.monthlyCoins ? coins(p.monthlyCoins) : "500 to start") },
-  { label: "Buy extra coins", value: (p) => p.topUps },
+  { label: "Computational credits every month", value: (p) => (p.monthlyCoins ? coins(p.monthlyCoins) : "500 to start") },
+  { label: "Buy extra computational credits", value: (p) => p.topUps },
   { label: "Every AI tool and model", value: () => true },
   { label: "Templates", value: () => true },
   { label: "Price shown before every run", value: () => true },
@@ -30,12 +30,12 @@ const ROWS: { label: string; value: (p: Plan) => string | boolean }[] = [
 ];
 
 const FAQ = [
-  { q: "Can I use Vidy for free?", a: "Yes. You get 500 coins when you sign up, enough to try the AI tools, and every model is available on the Free plan." },
-  { q: "What is the difference between a plan and coins?", a: "Coins pay for AI work such as generating video and images, editing images and transcribing, on every plan. A paid plan adds a monthly coin allowance and lets you buy top-ups." },
-  { q: "What happens to unused coins?", a: "Coins you receive stay in your balance. Monthly plan coins are added at the start of each billing period." },
-  { q: "Do failed AI runs cost coins?", a: "No. If a generation fails or returns nothing, the coins for that run are refunded to your balance automatically." },
-  { q: "Can I cancel any time?", a: "Yes. Cancel from the billing page in your account and your plan stays active until the end of the period you paid for. Coins you already received stay in your balance." },
-  { q: "Who can buy extra coins?", a: "Top-ups are available on any paid plan, for when you need more AI work in a month than your plan includes." },
+  { q: "Can I use Vidy for free?", a: "Yes. You get 500 computational credits when you sign up, enough to try the AI tools, and every model is available on the Free plan." },
+  { q: "What is the difference between a plan and computational credits?", a: "Computational credits pay for AI work such as generating video and images, editing images and transcribing, on every plan. A paid plan adds a monthly allowance of computational credits and lets you buy top-ups." },
+  { q: "What happens to unused computational credits?", a: "Computational credits you receive stay in your balance. Monthly plan computational credits are added at the start of each billing period." },
+  { q: "Do failed AI runs cost computational credits?", a: "No. If a generation fails or returns nothing, the computational credits for that run are refunded to your balance automatically." },
+  { q: "Can I cancel any time?", a: "Yes. Cancel from the billing page in your account and your plan stays active until the end of the period you paid for. Computational credits you already received stay in your balance." },
+  { q: "Who can buy extra computational credits?", a: "Top-ups are available on any paid plan, for when you need more AI work in a month than your plan includes." },
 ];
 
 function PlanCard({ plan, featured }: { plan: Plan; featured: boolean }) {
@@ -66,7 +66,7 @@ function PlanCard({ plan, featured }: { plan: Plan; featured: boolean }) {
         </Button>
       )}
       <ul className="grid gap-2.5 text-sm">
-        <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{plan.monthlyCoins ? `${coins(plan.monthlyCoins)} coins a month` : "500 coins when you sign up"}</li>
+        <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{plan.monthlyCoins ? `${coins(plan.monthlyCoins)} computational credits a month` : "500 computational credits when you sign up"}</li>
         <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />Every AI tool and model</li>
         <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{plan.topUps ? "Top-ups when you need more" : "Price shown before every run"}</li>
       </ul>
@@ -93,7 +93,7 @@ export default async function PricingPage() {
           Simple plans. <span className="accent-serif">Fair</span> AI pricing.
         </h1>
         <p className="lead max-w-[56ch]">
-          Coins pay for AI work, and every run shows its price before it starts. Plans add a monthly coin allowance at a better rate than top-ups.
+          Computational credits pay for AI work, and every run shows its price before it starts. Plans add a monthly allowance of computational credits at a better rate than top-ups.
         </p>
       </section>
 
@@ -139,14 +139,14 @@ export default async function PricingPage() {
         </div>
       </section>
 
-      <section aria-labelledby="coins-heading" className="page grid gap-10 pt-[var(--space-section)] lg:grid-cols-[1fr_1.4fr]">
+      <section aria-labelledby="credits-heading" className="page grid gap-10 pt-[var(--space-section)] lg:grid-cols-[1fr_1.4fr]">
         <div className="grid content-start gap-4">
-          <h2 id="coins-heading" className="h2">
-            What coins buy
+          <h2 id="credits-heading" className="h2">
+            What computational credits buy
           </h2>
           <p className="leading-relaxed text-ink-2">
-            One coin is worth $0.001. Prices follow what each AI model actually costs to run, so a short image costs a few
-            coins and a long video costs more. These examples use today&apos;s prices.
+            One computational credit is worth $0.001. Prices follow what each AI model actually costs to run, so a short image costs a few
+            computational credits and a long video costs more. These examples use today&apos;s prices.
           </p>
         </div>
         <div className="grid gap-6">
@@ -155,7 +155,7 @@ export default async function PricingPage() {
               {examples.map((e) => (
                 <div key={e.label} className="flex items-baseline justify-between gap-6 px-5 py-4">
                   <dt className="text-ink-2">{e.label}</dt>
-                  <dd className="tabular whitespace-nowrap font-medium">{coins(e.coins)} coins</dd>
+                  <dd className="tabular whitespace-nowrap font-medium">{coins(e.coins)} computational credits</dd>
                 </div>
               ))}
             </dl>
@@ -166,7 +166,7 @@ export default async function PricingPage() {
               <ul className="grid gap-2 sm:grid-cols-3">
                 {topUps.map((t) => (
                   <li key={t.sku} className="grid gap-1 rounded-panel border border-line bg-surface p-4">
-                    <span className="tabular text-lg font-semibold">{coins(t.coinAmount)} coins</span>
+                    <span className="tabular text-lg font-semibold">{coins(t.coinAmount)} computational credits</span>
                     <span className="text-sm text-ink-3">{formatPrice(t.priceUsdCents)} once</span>
                   </li>
                 ))}

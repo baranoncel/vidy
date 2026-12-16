@@ -1,7 +1,8 @@
 /*
  * Vidy design tokens.
  *
- * Direction: editorial light luxury. Warm paper and ink, with one signal
+ * Direction: bold dark studio (default), with a light theme kept for the app.
+ * Earlier direction: editorial light luxury. Warm paper and ink, with one signal
  * colour (the brand chartreuse) reserved for AI and agent actions, the
  * playhead and selection. Signal is used as a FILL with ink text on light
  * surfaces and never as text there; on dark surfaces it may be text.
@@ -88,18 +89,18 @@
 
 .dark,
 .surface-editor {
-  --paper: oklch(15.5% 0.008 260);
-  --surface: oklch(19% 0.009 260);
-  --surface-2: oklch(22.5% 0.01 260);
-  --surface-3: oklch(26.5% 0.011 260);
+  --paper: oklch(12.5% 0.004 285);
+  --surface: oklch(16.5% 0.005 285);
+  --surface-2: oklch(20% 0.006 285);
+  --surface-3: oklch(24.5% 0.007 285);
   --overlay: oklch(8% 0.01 260 / 0.65);
 
-  --line: oklch(28.5% 0.01 260);
-  --line-strong: oklch(37% 0.012 260);
+  --line: oklch(25% 0.006 285);
+  --line-strong: oklch(35% 0.008 285);
 
-  --ink: oklch(96.5% 0.004 95);
-  --ink-2: oklch(81% 0.008 95);
-  --ink-3: oklch(66% 0.01 260);
+  --ink: oklch(97.5% 0.003 95);
+  --ink-2: oklch(80% 0.006 95);
+  --ink-3: oklch(64% 0.008 285);
   --ink-inverse: oklch(17% 0.012 260);
 
   --signal-soft: oklch(32% 0.07 117);

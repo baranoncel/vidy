@@ -43,7 +43,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Do templates cost anything?",
-    a: "Opening and reading a template is free. Running it costs coins like any other run, and the exact price for your settings is shown before you generate. Each template page shows the price for its settings.",
+    a: "Opening and reading a template is free. Running it costs computational credits like any other run, and the exact price for your settings is shown before you generate. Each template page shows the price for its settings.",
   },
   {
     q: "Can I use my own photo?",

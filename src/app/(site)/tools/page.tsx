@@ -27,7 +27,7 @@ export default function ToolsHubPage() {
         </h1>
         <p className="lead max-w-[56ch]">
           Use any tool on its own, or inside a project where the result lands straight on your timeline. AI tools show their
-          coin price before they run.
+          price in computational credits before they run.
         </p>
       </section>
       <div className="page grid gap-16">

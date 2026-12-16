@@ -4,7 +4,7 @@ import { Logo } from "@/ui/logo";
 
 const POINTS = [
   "The full editor, free, with 720p exports",
-  "500 coins to try the AI tools",
+  "500 computational credits to try the AI tools",
   "An editing agent that shows every change it makes",
 ];
 

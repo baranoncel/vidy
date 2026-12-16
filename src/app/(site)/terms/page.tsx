@@ -56,13 +56,13 @@ export default function TermsPage() {
           <h3 className="font-medium">4.1 Plans Available</h3>
           <ul className="list-disc space-y-1 pl-6">
             <li>
-              <strong>Free Plan:</strong> limited Computational Coins for trial use
+              <strong>Free Plan:</strong> limited Computational Credits for trial use
             </li>
             <li>
-              <strong>Credit Bundles:</strong> one-time purchases of Computational Coins
+              <strong>Credit Bundles:</strong> one-time purchases of Computational Credits
             </li>
             <li>
-              <strong>Subscription Plans:</strong> recurring access with included coins
+              <strong>Subscription Plans:</strong> recurring access with included computational credits
             </li>
           </ul>
           <h3 className="mt-3 font-medium">4.2 Payment Terms</h3>
@@ -72,9 +72,9 @@ export default function TermsPage() {
             <li>Prices are in USD unless otherwise stated</li>
             <li>Applicable taxes will be added to stated prices</li>
           </ul>
-          <h3 className="mt-3 font-medium">4.3 Computational Coins</h3>
+          <h3 className="mt-3 font-medium">4.3 Computational Credits</h3>
           <p>
-            Generations consume Computational Coins based on the model and parameters used. Coin
+            Generations consume Computational Credits based on the model and parameters used. Credit
             estimates are shown before each job; final usage may vary based on what the underlying
             model actually executes.
           </p>

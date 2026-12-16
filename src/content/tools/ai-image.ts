@@ -59,7 +59,7 @@ export const AI_IMAGE_TOOLS: ToolPage[] = [
     faq: [
       { q: "What do I get back?", a: "A PNG image of the subject with a transparent background." },
       { q: "Which images can I upload?", a: "PNG, JPG or WebP files." },
-      { q: "How is it priced?", a: "One fixed number of coins per image, shown before you start. If a run fails, the coins are refunded." },
+      { q: "How is it priced?", a: "One fixed number of computational credits per image, shown before you start. If a run fails, the computational credits are refunded." },
     ],
     useCases: [
       { title: "Product listings", text: "Clean cut-outs for marketplaces and online stores." },

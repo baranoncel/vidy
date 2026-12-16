@@ -12,7 +12,7 @@ export function GET() {
     const p = PLANS[id];
     lines.push(`- ${p.name} (${formatPrice(p.priceUsdCents)} a month): ${p.summary}`);
   }
-  lines.push("", "AI tools cost coins on every plan. 1 coin = $0.001. Failed AI runs are refunded automatically.", "");
+  lines.push("", "AI tools cost computational credits on every plan. 1 computational credit = $0.001. Failed AI runs are refunded automatically.", "");
   for (const t of LIVE_TOOLS) {
     lines.push(`## ${t.h1}`, "", `URL: ${url(`/tools/${t.slug}`)}`, "", t.tagline, "", ...t.intro.flatMap((p) => [p, ""]));
     lines.push("### How it works", "", ...t.steps.map((s, i) => `${i + 1}. ${s.name}: ${s.text}`), "");

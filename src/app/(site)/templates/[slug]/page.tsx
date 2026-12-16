@@ -76,7 +76,7 @@ function steps(t: Template, toolName: string, inputs: ShowcaseItem[]) {
     },
     {
       name: "Check the price and generate",
-      text: "The coin price for your settings is shown before you start, and a failed run is refunded.",
+      text: "The price in computational credits for your settings is shown before you start, and a failed run is refunded.",
     },
   ];
 }
@@ -182,7 +182,7 @@ export default async function TemplatePage({ params }: Params) {
               <p className="text-sm text-white/60">
                 {coins !== null ? (
                   <>
-                    <span className="tabular font-medium text-white">{coins.toLocaleString("en-US")} coins</span> for this run
+                    <span className="tabular font-medium text-white">{coins.toLocaleString("en-US")} computational credits</span> for this run
                   </>
                 ) : (
                   "Price shown before you generate"

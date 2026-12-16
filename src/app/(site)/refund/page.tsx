@@ -18,7 +18,7 @@ export default function RefundPage() {
         <p>
           <strong>7-day money-back guarantee.</strong> If you&rsquo;re not satisfied with your initial
           subscription purchase, contact us within 7 days for a full refund, provided you have not
-          consumed a material portion of your Computational Coins.
+          consumed a material portion of your Computational Credits.
         </p>
       </div>
 
@@ -28,7 +28,7 @@ export default function RefundPage() {
           <h3 className="font-medium">1.1 New Subscriptions</h3>
           <ul className="list-disc space-y-1 pl-6">
             <li>Full refund available within 7 days of initial purchase</li>
-            <li>Eligible only if usage has not consumed more than 20% of included Computational Coins</li>
+            <li>Eligible only if usage has not consumed more than 20% of included Computational Credits</li>
             <li>Refunds processed within 5–10 business days to the original payment method</li>
             <li>Access to paid features is revoked upon refund</li>
           </ul>
@@ -40,20 +40,20 @@ export default function RefundPage() {
           </ul>
           <h3 className="mt-3 font-medium">1.3 Non-Refundable Items</h3>
           <ul className="list-disc space-y-1 pl-6">
-            <li>Computational Coins already consumed by completed generations</li>
+            <li>Computational Credits already consumed by completed generations</li>
             <li>Partial-month usage outside the 7-day window</li>
             <li>Add-on / one-time purchases marked as final at checkout</li>
           </ul>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-xl font-semibold">2. Computational Coin Purchases</h2>
+          <h2 className="text-xl font-semibold">2. Computational Credit Purchases</h2>
           <ul className="list-disc space-y-1 pl-6">
-            <li>Coins are consumed per-generation based on the model and parameters used</li>
-            <li>Consumed coins are non-refundable</li>
-            <li>Unused coins from a bundle may be refunded within 14 days of purchase</li>
-            <li>Coins cannot be transferred between accounts</li>
-            <li>Unused coins expire 12 months from the purchase date unless otherwise stated</li>
+            <li>Computational credits are consumed per-generation based on the model and parameters used</li>
+            <li>Consumed computational credits are non-refundable</li>
+            <li>Unused computational credits from a bundle may be refunded within 14 days of purchase</li>
+            <li>Computational credits cannot be transferred between accounts</li>
+            <li>Unused computational credits expire 12 months from the purchase date unless otherwise stated</li>
           </ul>
         </section>
 
@@ -71,7 +71,7 @@ export default function RefundPage() {
             <li>Your account reverts to the free plan</li>
             <li>Existing generations and assets remain accessible</li>
             <li>Paid-tier features become unavailable</li>
-            <li>Any remaining unused coins remain valid until their expiration date</li>
+            <li>Any remaining unused computational credits remain valid until their expiration date</li>
           </ul>
         </section>
 
@@ -102,7 +102,7 @@ export default function RefundPage() {
           <h3 className="font-medium">5.1 Service Issues</h3>
           <p>If a model fails to return output through no fault of yours, we will:</p>
           <ul className="list-disc space-y-1 pl-6">
-            <li>Re-credit the Computational Coins spent on the failed job, or</li>
+            <li>Re-credit the Computational Credits spent on the failed job, or</li>
             <li>Provide a service credit / subscription extension as appropriate</li>
           </ul>
           <h3 className="mt-3 font-medium">5.2 Billing Errors</h3>
@@ -118,7 +118,7 @@ export default function RefundPage() {
           <p>
             Please contact us before initiating a chargeback. Filing a chargeback without first
             requesting a refund may result in immediate account suspension and the loss of remaining
-            Computational Coins.
+            Computational Credits.
           </p>
         </section>
 

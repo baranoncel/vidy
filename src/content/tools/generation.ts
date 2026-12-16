@@ -20,7 +20,7 @@ export const GENERATION_TOOLS: ToolPage[] = [
     intro: [
       "Text to video is AI that turns a written description into a moving video clip. You describe the subject, the action, the camera and the light, and the model renders every frame from that description. Vidy gives you six current video models in one place, so you can match the model to the shot instead of signing up for each one.",
       "Kling 4.0 renders 720p, 1080p or 4K. Seedance 2.5 Flash, Grok Imagine 1.5 and Veo 3.1 Fast can add sound that matches the picture. MiniMax H3 reaches 4K at the lowest price per second, and FLUX 3.1 Video is built for cinematic looks. Clips run from 3 to 15 seconds depending on the model, in landscape 16:9, vertical 9:16 or square 1:1.",
-      "Every run shows its price in coins before it starts, and failed runs are refunded automatically. The finished MP4 is saved to your library for download.",
+      "Every run shows its price in computational credits before it starts, and failed runs are refunded automatically. The finished MP4 is saved to your library for download.",
     ],
     steps: [
       { name: "Describe the shot", text: "Write the subject, what happens, how the camera moves and the light, in one or two sentences." },
@@ -31,7 +31,7 @@ export const GENERATION_TOOLS: ToolPage[] = [
       { title: "Six models, one balance", text: "Kling 4.0, Seedance 2.5 Flash, MiniMax H3, Grok Imagine 1.5, FLUX 3.1 Video and Veo 3.1 Fast, all paid from the same coins." },
       { title: "Up to 4K", text: "Kling 4.0, MiniMax H3 and FLUX 3.1 Video render up to 4K for large screens and crisp crops." },
       { title: "Sound on demand", text: "Seedance 2.5, Grok Imagine 1.5 and Veo 3.1 Fast generate ambient sound and speech with the picture, or stay silent." },
-      { title: "Price before you click", text: "The coin cost depends on model, length and resolution, and it is shown before you generate." },
+      { title: "Price before you click", text: "The cost in computational credits depends on model, length and resolution, and it is shown before you generate." },
     ],
     useCases: [
       { title: "Social video", text: "Vertical 9:16 clips for Reels, TikTok and Shorts, from a one-line idea." },
@@ -44,7 +44,7 @@ export const GENERATION_TOOLS: ToolPage[] = [
       { q: "How long can a generated video be?", a: "Up to 15 seconds in one generation with Kling 4.0, Seedance 2.5 Flash, MiniMax H3 or Grok Imagine 1.5. FLUX 3.1 Video makes 5 or 10 seconds and Veo 3.1 Fast makes 4, 6 or 8 seconds. For a longer video, generate several shots that continue the same scene." },
       { q: "Does the video have sound?", a: "Seedance 2.5 Flash, Grok Imagine 1.5 and Veo 3.1 Fast have a Generate sound switch that adds ambient sound and speech matching the scene. Turn it off for a silent clip." },
       { q: "What resolution are the videos?", a: "Kling 4.0 makes 720p, 1080p or 4K. MiniMax H3 makes 768p, 2K or 4K. FLUX 3.1 Video goes from 720p to 4K, Grok Imagine 1.5 from 480p to 1080p, Seedance 2.5 Flash 480p or 720p, and Veo 3.1 Fast 720p." },
-      { q: "How much does a video cost?", a: "Each model has a price per second that depends on resolution, converted to coins at 1 coin = $0.001. The exact price for your settings is shown before you generate, and a failed run is refunded." },
+      { q: "How much does a video cost?", a: "Each model has a price per second that depends on resolution, converted to computational credits at 1 computational credit = $0.001. The exact price for your settings is shown before you generate, and a failed run is refunded." },
       { q: "How do I write a good video prompt?", a: "Name the subject, the action and the camera move, then the light and style. For example: a slow dolly shot through a rain-soaked neon street at night, reflections on the asphalt, a cyclist with an umbrella passes by. Concrete details work better than long lists of adjectives." },
       { q: "Is there a watermark?", a: "No. Videos you generate have no Vidy watermark on any plan." },
     ],
@@ -87,7 +87,7 @@ export const GENERATION_TOOLS: ToolPage[] = [
       { q: "How long are the clips?", a: "Kling 4.0 makes 3 to 15 seconds, Seedance 2.5 5 to 15, MiniMax H3 5, 10 or 15, Grok Imagine 1.5 6, 10 or 15, and Veo 3.1 Fast 4, 6 or 8 seconds." },
       { q: "Will the video keep the shape of my image?", a: "Yes. The clip follows the aspect ratio of the image you upload, so a vertical photo gives a vertical video." },
       { q: "Can I animate AI images?", a: "Yes. Generate an image with the AI image generator and animate it here. Every example on this page was made that way." },
-      { q: "What happens if a generation fails?", a: "The coins for that run go back to your balance automatically." },
+      { q: "What happens if a generation fails?", a: "The computational credits for that run go back to your balance automatically." },
     ],
     related: ["text-to-video", "ai-image-generator", "ai-image-editor", "background-remover"],
   },
@@ -125,7 +125,7 @@ export const GENERATION_TOOLS: ToolPage[] = [
     faq: [
       { q: "Which image model should I use?", a: "Use FLUX 3.1 for photorealistic portraits, products and landscapes, especially at 2K or 4K. Use Seedream 5.5 for vivid color and several variations at once. Use Nano Banana for images with words in them, mockups and detailed instructions." },
       { q: "What sizes can I make?", a: "FLUX 3.1 makes 1:1, 16:9, 9:16, 4:3, 3:4, 3:2, 2:3 and 21:9 at 1K, 2K or 4K. Seedream 5.5 makes 1:1, 16:9, 9:16, 4:3 and 3:4 at 1.5K or 2K. Nano Banana supports a similar range of shapes." },
-      { q: "How much does an image cost?", a: "Each image has a fixed price in coins that depends on the model and resolution, shown before you generate. Several images cost that price times the number of images." },
+      { q: "How much does an image cost?", a: "Each image has a fixed price in computational credits that depends on the model and resolution, shown before you generate. Several images cost that price times the number of images." },
       { q: "Do images have a watermark?", a: "No. Generated images have no Vidy watermark on any plan." },
       { q: "Can I turn an image into a video?", a: "Yes. Open the image in image to video and describe the motion. The image becomes the first frame of the clip." },
     ],
@@ -166,7 +166,7 @@ export const GENERATION_TOOLS: ToolPage[] = [
       { q: "Can I change only the background?", a: "Yes. Write something like: place the same product on a white marble counter in soft morning light and keep the product exactly the same." },
       { q: "How many images can I combine?", a: "Up to 10 with FLUX 3.1 Edit or Seedream 5.5 Edit, and up to 4 with Nano Banana Edit." },
       { q: "Will it keep faces and products the same?", a: "The models are built to preserve identity and detail. Saying explicitly what must not change gives the best results." },
-      { q: "How much does an edit cost?", a: "A fixed price in coins per result, shown before you generate. With Seedream 5.5 Edit each reference image adds a small amount." },
+      { q: "How much does an edit cost?", a: "A fixed price in computational credits per result, shown before you generate. With Seedream 5.5 Edit each reference image adds a small amount." },
       { q: "What formats can I upload?", a: "PNG, JPG and WebP. Results are saved as PNG." },
     ],
     related: ["ai-image-generator", "background-remover", "image-to-video", "text-to-video"],

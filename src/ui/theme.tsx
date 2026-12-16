@@ -8,9 +8,10 @@ export const THEME_STORAGE_KEY = "vidy-theme";
 
 /**
  * Runs before first paint (inlined in <head>) so a dark-theme user never
- * sees a light flash. Light is the default.
+ * sees a light flash. Dark is the default (the server renders class="dark");
+ * only an explicit light choice removes it.
  */
-export const THEME_BOOT_SCRIPT = `try{if(localStorage.getItem("${THEME_STORAGE_KEY}")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
+export const THEME_BOOT_SCRIPT = `try{if(localStorage.getItem("${THEME_STORAGE_KEY}")==="light")document.documentElement.classList.remove("dark")}catch(e){}`;
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -21,7 +22,7 @@ function subscribe(onChange: () => void) {
 const isDark = () => document.documentElement.classList.contains("dark");
 
 export function ThemeToggle({ className }: { className?: string }) {
-  const dark = useSyncExternalStore(subscribe, isDark, () => false);
+  const dark = useSyncExternalStore(subscribe, isDark, () => true);
   const toggle = () => {
     const next = !isDark();
     document.documentElement.classList.toggle("dark", next);

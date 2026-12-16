@@ -24,14 +24,14 @@ export const STATIC_PAGES: PublicPage[] = [
   {
     path: "/pricing",
     title: "Pricing",
-    description: "Start free with 500 coins, then get monthly AI coins for video and image generation. Starter $9, Creator $29 and Studio $99 a month.",
+    description: "Start free with 500 computational credits, then add a monthly allowance for AI video and images. Starter $9, Creator $29, Studio $99 a month.",
     priority: 0.8,
     changeFrequency: "monthly",
   },
   {
     path: "/tools",
     title: "AI Video Tools",
-    description: "Every Vidy tool in one place: AI text to video, image to video, image generation and editing, background removal and transcription, each priced in coins.",
+    description: "Every Vidy tool in one place: AI text to video, image to video, image generation and editing, background removal and transcription.",
     priority: 0.9,
     changeFrequency: "weekly",
   },
@@ -42,9 +42,9 @@ export const STATIC_PAGES: PublicPage[] = [
     priority: 0.85,
     changeFrequency: "weekly",
   },
-  { path: "/terms", title: "Terms of Service", description: "The terms that apply when you use Vidy, including accounts, coins, subscriptions, acceptable use and content ownership.", priority: 0.2, changeFrequency: "yearly" },
+  { path: "/terms", title: "Terms of Service", description: "The terms that apply when you use Vidy, including accounts, computational credits, subscriptions, acceptable use and content ownership.", priority: 0.2, changeFrequency: "yearly" },
   { path: "/privacy", title: "Privacy Policy", description: "What data Vidy collects, why, how long it is kept, which processors handle it and how to exercise your privacy rights.", priority: 0.2, changeFrequency: "yearly" },
-  { path: "/refund", title: "Refund Policy", description: "When Vidy refunds subscriptions and coin purchases, how automatic refunds for failed AI runs work and how to request one.", priority: 0.2, changeFrequency: "yearly" },
+  { path: "/refund", title: "Refund Policy", description: "When Vidy refunds subscriptions and computational credit purchases, how automatic refunds for failed AI runs work and how to request one.", priority: 0.2, changeFrequency: "yearly" },
 ];
 
 export function toolPages(): PublicPage[] {

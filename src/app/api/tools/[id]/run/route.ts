@@ -31,7 +31,7 @@ export const POST = withErrors(async (req: NextRequest, { params }: { params: Pr
   } catch (err) {
     if (err instanceof ToolInputError) return jsonError(422, err.message, "invalid_input", { fields: err.fieldErrors });
     if (err instanceof InsufficientCoinsError) {
-      return jsonError(402, "Not enough coins for this run.", "insufficient_coins", { required: err.required, balance: err.balance });
+      return jsonError(402, "Not enough computational credits for this run.", "insufficient_coins", { required: err.required, balance: err.balance });
     }
     throw err;
   }

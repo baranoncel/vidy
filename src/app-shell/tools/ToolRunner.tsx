@@ -187,7 +187,7 @@ export function ToolRunner({ toolId, prices, initial }: ToolRunnerProps) {
             <span className="flex items-center gap-2 text-ink-3">
               <Coins className="size-4" aria-hidden="true" /> Cost
             </span>
-            <span className="tabular font-medium">{estimate === null ? "Unavailable" : `${awaitingMedia ? "From " : ""}${estimate.toLocaleString("en-US")} coins`}</span>
+            <span className="tabular font-medium">{estimate === null ? "Unavailable" : `${awaitingMedia ? "From " : ""}${estimate.toLocaleString("en-US")} computational credits`}</span>
           </div>
           <Button type="submit" variant="signal" size="lg" disabled={busy || uploading || estimate === null}>
             {busy ? <Spinner /> : <Sparkles />}
@@ -199,10 +199,10 @@ export function ToolRunner({ toolId, prices, initial }: ToolRunnerProps) {
 
       <section aria-live="polite" aria-label="Result" className="grid content-start gap-4">
         {error?.kind === "coins" ? (
-          <Notice tone="warning" title="Not enough coins">
-            This run needs {error.required.toLocaleString("en-US")} coins and you have {error.balance.toLocaleString("en-US")}.{" "}
+          <Notice tone="warning" title="Not enough computational credits">
+            This run needs {error.required.toLocaleString("en-US")} computational credits and you have {error.balance.toLocaleString("en-US")}.{" "}
             <Link href="/app/billing" className="font-medium underline underline-offset-4">
-              Get more coins
+              Get more computational credits
             </Link>
           </Notice>
         ) : error?.kind === "message" ? (
@@ -222,7 +222,7 @@ export function ToolRunner({ toolId, prices, initial }: ToolRunnerProps) {
           <ResultView output={tool.output} url={job.outputUrl} json={job.outputJson} onAgain={reset} />
         ) : job.status === "failed" ? (
           <Notice tone="danger" title="This run failed">
-            {job.errorMessage ? "The model could not complete the request." : "Something went wrong."} Your coins were refunded.{" "}
+            {job.errorMessage ? "The model could not complete the request." : "Something went wrong."} Your computational credits were refunded.{" "}
             <button type="button" onClick={reset} className="font-medium underline underline-offset-4">
               Try again
             </button>
