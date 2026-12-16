@@ -187,6 +187,8 @@ const assetShape = {
   width: z.number().int().positive().max(16_384).optional(),
   height: z.number().int().positive().max(16_384).optional(),
   hasAudio: z.boolean().optional(),
+  /** A transcription job still running for this asset, so a reload can pick it up again. */
+  transcriptJobId: z.string().min(1).max(64).optional(),
 };
 
 const requireDuration = (a: { kind: string; durationMs?: number }) =>

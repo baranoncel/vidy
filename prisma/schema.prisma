@@ -33,6 +33,7 @@ model User {
   jobs          Job[]
   agentRuns     AgentRun[]
   paymentEvents PaymentEvent[]
+  editorProjects EditorProject[]
 
   @@map("user")
 }
@@ -260,4 +261,22 @@ model PaymentEvent {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("payment_event")
+}
+
+/// A video edit in the AI video editor: the whole timeline as one JSON document
+/// (src/editor/model/schema.ts, ProjectSchema). Saved by the editor and the agent.
+model EditorProject {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  name       String
+  data       Json
+  durationMs Int      @default(0) @map("duration_ms")
+  posterUrl  String?  @map("poster_url")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("editor_project")
 }

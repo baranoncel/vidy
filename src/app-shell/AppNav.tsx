@@ -1,15 +1,16 @@
 "use client";
 
-import { CreditCard, LayoutTemplate, Library, Wand2 } from "lucide-react";
+import { Clapperboard, CreditCard, LayoutTemplate, Library, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 export const APP_NAV = [
+  { href: "/app/editor", label: "AI video editor", icon: Clapperboard },
   { href: "/app/tools", label: "AI tools", icon: Wand2 },
   { href: "/templates", label: "Templates", icon: LayoutTemplate },
   { href: "/app/library", label: "Library", icon: Library },
-  { href: "/app/billing", label: "Plan and coins", icon: CreditCard },
+  { href: "/app/billing", label: "Plan and computational credits", icon: CreditCard },
 ] as const;
 
 export function AppNav({ orientation = "vertical" }: { orientation?: "vertical" | "horizontal" }) {

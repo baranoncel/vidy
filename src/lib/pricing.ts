@@ -27,6 +27,17 @@ export function falUsdToCoins(falUsd: number): number {
   return Math.ceil(Number((userUsdFor(falUsd) * COIN_PER_USD).toFixed(COIN_PRECISION)));
 }
 
+/**
+ * The largest provider cost (fal, OpenAI) that `coins` pays for: the inverse
+ * of userUsdFor, rounded down to a tenth of a cent's worth so it never exceeds.
+ */
+export function providerUsdForCoins(coins: number): number {
+  const userUsd = Math.max(0, coins) / COIN_PER_USD;
+  const baseUser = FAL_MARKUP_BASE_USD * FAL_MARKUP_BASE;
+  const usd = userUsd <= baseUser ? userUsd / FAL_MARKUP_BASE : FAL_MARKUP_BASE_USD + (userUsd - baseUser) / FAL_MARKUP_ABOVE;
+  return Math.floor(usd * 1e6) / 1e6;
+}
+
 export function coinsToUsd(coins: number): number {
   return coins / COIN_PER_USD;
 }

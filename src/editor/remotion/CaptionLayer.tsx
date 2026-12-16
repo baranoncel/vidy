@@ -50,11 +50,15 @@ function lineStyle(style: CaptionStyle, canvas: Size): CSSProperties {
   }
 }
 
+/** How much the spoken word grows in bold-pop. Every word keeps room for it so neighbours never touch or reflow. */
+const POP_SCALE = 1.08;
+
 function wordStyle(style: CaptionStyle, isActive: boolean): CSSProperties {
-  if (!isActive) return { display: "inline-block" };
-  if (style.preset === "karaoke") return { display: "inline-block", color: style.highlightColor };
-  if (style.preset === "bold-pop") return { display: "inline-block", color: style.highlightColor, transform: "scale(1.12)" };
-  return { display: "inline-block" };
+  const base: CSSProperties = { display: "inline-block", ...(style.preset === "bold-pop" ? { margin: "0 0.12em" } : {}) };
+  if (!isActive) return base;
+  if (style.preset === "karaoke") return { ...base, color: style.highlightColor };
+  if (style.preset === "bold-pop") return { ...base, color: style.highlightColor, transform: `scale(${POP_SCALE})` };
+  return base;
 }
 
 /**

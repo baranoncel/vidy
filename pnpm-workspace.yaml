@@ -5,3 +5,8 @@ allowBuilds:
   prisma: true
   sharp: true
   unrs-resolver: true
+
+# One mediabunny for the whole app: Remotion pins an older patch, and two
+# copies on one page break each other's codec registrations.
+overrides:
+  mediabunny: 1.66.7

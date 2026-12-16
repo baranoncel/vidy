@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateCoins, estimateFalUsd, falUsdToCoins, userUsdFor } from "./pricing";
+import { estimateCoins, estimateFalUsd, falUsdToCoins, providerUsdForCoins, userUsdFor } from "./pricing";
 
 describe("falUsdToCoins", () => {
   it("charges 2.5x for the first $1 of fal cost and 2x above it", () => {
@@ -77,5 +77,15 @@ describe("falUsdToCoins rounding", () => {
     expect(falUsdToCoins(0)).toBe(0);
     expect(falUsdToCoins(-1)).toBe(0);
     expect(falUsdToCoins(Number.NaN)).toBe(0);
+  });
+
+  it("providerUsdForCoins inverts falUsdToCoins without ever exceeding it", () => {
+    for (const coins of [0, 1, 99, 500, 2500, 2501, 6900, 130_000]) {
+      const usd = providerUsdForCoins(coins);
+      expect(falUsdToCoins(usd)).toBeLessThanOrEqual(coins);
+      expect(falUsdToCoins(usd + 0.00001)).toBeGreaterThanOrEqual(falUsdToCoins(usd));
+    }
+    expect(providerUsdForCoins(500)).toBe(0.2);
+    expect(providerUsdForCoins(6900)).toBe(3.2);
   });
 });

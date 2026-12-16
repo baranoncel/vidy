@@ -6,7 +6,7 @@ export function appHrefFor(tool: ToolPage): string {
     case "fal":
       return `/app/tools/${tool.slug}`;
     case "agent-edit":
-      return "/app/new?mode=edit";
+      return "/app/editor/new";
     case "agent-generate":
       return "/app/create";
     case "editor":

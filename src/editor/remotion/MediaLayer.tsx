@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { AbsoluteFill, Html5Audio, Html5Video, Img, OffthreadVideo, useCurrentFrame, useRemotionEnvironment } from "remotion";
+import { Audio as MediaAudio, Video as MediaVideo } from "@remotion/media";
+import { AbsoluteFill, Html5Audio, Html5Video, Img, useCurrentFrame, useRemotionEnvironment } from "remotion";
 import type { Asset, MediaItem, Track } from "../model/schema";
 import { msToFrames } from "../model/time";
 import { mediaGain, transitionMotion } from "./animation";
@@ -28,6 +29,11 @@ export function MediaLayer({ item, asset, track, fps, canvas }: MediaLayerProps)
   const trim = trimFrames > 0 ? { trimBefore: trimFrames } : {};
 
   if (track.kind === "audio" || asset.kind === "audio") {
+    // Rendering (the in-browser export) decodes with WebCodecs via @remotion/media;
+    // the live preview keeps the plain <audio> tag, which streams and seeks cheaply.
+    if (isRendering) {
+      return <MediaAudio src={asset.src} {...trim} playbackRate={item.speed} volume={volume} muted={muted} />;
+    }
     return (
       <Html5Audio
         src={asset.src}
@@ -64,12 +70,13 @@ export function MediaLayer({ item, asset, track, fps, canvas }: MediaLayerProps)
     element = <Img src={asset.src} style={fill} />;
   } else if (isRendering) {
     element = (
-      <OffthreadVideo
+      <MediaVideo
         src={asset.src}
         {...trim}
         playbackRate={item.speed}
         volume={volume}
         muted={muted}
+        objectFit={item.fit}
         style={fill}
       />
     );
