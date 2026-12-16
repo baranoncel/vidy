@@ -28,7 +28,7 @@ import {
   Headphones
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useFeatureRun } from "@/lib/hooks/useFeatureRun";
 
@@ -133,7 +133,6 @@ const generateAudioSessionName = (prompt: string, audioType: string): string => 
 };
 
 function AudioPageInner() {
-  const searchParams = useSearchParams();
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [activeTab, setActiveTab] = useState<"music" | "effects">("music");
@@ -265,15 +264,18 @@ function AudioPageInner() {
 
   // Check for initial prompt from home page
   useEffect(() => {
-    const initialPrompt = searchParams.get('prompt');
-    const initialFiles = searchParams.get('files');
+    // Read once on mount; useSearchParams would force the whole page to render client-only.
+    const params = new URLSearchParams(window.location.search);
+    const initialPrompt = params.get('prompt');
+    const initialFiles = params.get('files');
     
     if (initialPrompt) {
       setPrompt(initialPrompt);
       handleGenerateAudio(initialPrompt, JSON.parse(initialFiles || '[]'));
       router.replace('/audio');
     }
-  }, [searchParams, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, [router]);
 
   const activeSession = sessions.find(s => s.id === activeSessionId);
   const currentSessionResults = sessions.filter(s => 
@@ -640,7 +642,6 @@ function AudioPageInner() {
   );
 } 
 
-import { Suspense as __Sus } from "react";
 export default function AudioPage() {
-  return <__Sus fallback={null}><AudioPageInner /></__Sus>;
+  return <AudioPageInner />;
 }
