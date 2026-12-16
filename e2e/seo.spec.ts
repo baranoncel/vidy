@@ -15,6 +15,7 @@ type PageReport = {
   robots: string | null;
   h1Count: number;
   jsonLdErrors: string[];
+  clientOnly: boolean;
 };
 
 async function sitemapUrls(request: APIRequestContext): Promise<string[]> {
@@ -51,6 +52,9 @@ async function inspect(request: APIRequestContext, absoluteUrl: string): Promise
     robots: doc.querySelector('meta[name="robots"]')?.getAttribute("content") ?? null,
     h1Count: doc.querySelectorAll("h1").length,
     jsonLdErrors,
+    // Next.js marks content it could not render on the server. Crawlers that
+    // don't run JavaScript (most LLM crawlers) see nothing inside it.
+    clientOnly: html.includes("BAILOUT_TO_CLIENT_SIDE_RENDERING"),
   };
 }
 
@@ -66,6 +70,7 @@ function problemsFor(r: PageReport): string[] {
   else if (r.canonical.replace(/\/$/, "") !== r.url.replace(/\/$/, "")) p.push(`canonical points elsewhere: ${r.canonical}`);
   if (r.robots && /noindex/i.test(r.robots)) p.push(`robots meta: ${r.robots}`);
   if (r.h1Count !== 1) p.push(`${r.h1Count} <h1> elements`);
+  if (r.clientOnly) p.push("content renders client-side only");
   p.push(...r.jsonLdErrors.map((e) => `JSON-LD: ${e}`));
   return p;
 }

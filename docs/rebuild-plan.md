@@ -58,7 +58,7 @@ Each phase ends green: typecheck, lint, unit tests, Playwright E2E, and a manual
    - Clips from long videos, reframe to 9:16, B-roll, the self-check loop, and versioning
 4. **AI video agent.**
    - Script, then scenes, then fal video/image/voice/music, then an editable timeline
-   - Decide whether the existing OpenAI planner moves to Claude (open decision below)
+   - The planner stays on OpenAI (decided 2026-12-16); only the editing agent uses Claude
 5. **AI tool suite**, each on a working fal model:
    - translation, dubbing, TTS, voice clone, lip-sync, avatars / talking photo
    - background removal, noise cleaning, upscale, the image suite, AI transitions
@@ -82,6 +82,5 @@ Each phase ends green: typecheck, lint, unit tests, Playwright E2E, and a manual
 
 ## Open decisions
 
-- Should the generation agent also move from OpenAI to Claude?
 - `ANTHROPIC_API_KEY` for production (Vercel env).
 - Stripe test-mode keys for development.
