@@ -1,0 +1,117 @@
+{
+ "endpoint": "fal-ai/sync-lipsync/v2",
+ "input": {
+  "properties": {
+   "audio_url": {
+    "type": "string"
+   },
+   "enable_safety_checker": {
+    "type": "boolean",
+    "default": true
+   },
+   "video_url": {
+    "type": "string"
+   },
+   "sync_mode": {
+    "enum": [
+     "cut_off",
+     "loop",
+     "bounce",
+     "silence",
+     "remap"
+    ],
+    "default": "cut_off",
+    "type": "string"
+   },
+   "model": {
+    "enum": [
+     "lipsync-2",
+     "lipsync-2-pro"
+    ],
+    "default": "lipsync-2",
+    "type": "string"
+   }
+  },
+  "required": [
+   "video_url",
+   "audio_url"
+  ]
+ },
+ "output": {
+  "properties": {
+   "video": {
+    "$ref": "#/components/schemas/File"
+   }
+  },
+  "required": [
+   "video"
+  ]
+ },
+ "schemas": {
+  "File": {
+   "type": "object",
+   "properties": {
+    "content_type": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The mime type of the file.",
+     "title": "Content Type",
+     "examples": [
+      "image/png"
+     ]
+    },
+    "url": {
+     "type": "string",
+     "description": "The URL where the file can be downloaded from.",
+     "title": "Url"
+    },
+    "file_name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The name of the file. It will be auto-generated if not provided.",
+     "title": "File Name",
+     "examples": [
+      "z9RV14K95DvU.png"
+     ]
+    },
+    "file_size": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The size of the file in bytes.",
+     "title": "File Size",
+     "examples": [
+      4404019
+     ]
+    }
+   },
+   "x-fal-order-properties": [
+    "url",
+    "content_type",
+    "file_name",
+    "file_size"
+   ],
+   "required": [
+    "url"
+   ],
+   "title": "File"
+  }
+ }
+}

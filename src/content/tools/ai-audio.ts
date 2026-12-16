@@ -1,0 +1,128 @@
+import type { ToolPage } from "./types";
+
+export const AI_AUDIO_TOOLS: ToolPage[] = [
+  {
+    slug: "text-to-speech",
+    name: "Text to speech",
+    category: "ai-audio",
+    status: "planned",
+    runner: { kind: "fal", toolId: "text-to-speech" },
+    title: "AI Voice Generator: Text to Speech Online",
+    description: "Turn a script into a natural voiceover with ElevenLabs. 20 voices, adjustable speed and scripts up to 5,000 characters, ready for any video.",
+    h1: "Turn text into a natural voiceover",
+    tagline: "Paste a script, pick a voice and get studio-quality narration in seconds.",
+    intro: [
+      "Text to speech reads your script aloud with ElevenLabs Multilingual v2, which speaks 29 languages and detects the language from the text. Choose one of 20 voices and set the pace from 0.7x to 1.2x.",
+      "Use the voiceover for explainers, ads and tutorials, or give it to the talking photo tool to create a presenter without filming anyone.",
+    ],
+    steps: [
+      { name: "Paste the script", text: "Up to 5,000 characters per run. Punctuation controls pauses." },
+      { name: "Pick a voice and speed", text: "Preview voices by name and set the pace." },
+      { name: "Generate", text: "Download the MP3 or add it to your video." },
+    ],
+    highlights: [
+      { title: "20 voices", text: "Warm, crisp, deep or bright, for every kind of narration." },
+      { title: "29 languages", text: "Write the script in your language and the voice follows it." },
+      { title: "Pay per character", text: "The cost follows script length and is shown before you start." },
+    ],
+    faq: [
+      { q: "How long can the script be?", a: "Up to 5,000 characters in one run, which is roughly five minutes of speech. Split longer scripts into parts." },
+      { q: "Which languages are supported?", a: "ElevenLabs Multilingual v2 supports 29 languages, including English, Spanish, French, German, Portuguese, Italian, Hindi, Japanese, Chinese, Arabic and Turkish." },
+      { q: "Can I control pauses and emphasis?", a: "Yes, with punctuation. Commas and full stops add pauses, and question marks change the intonation." },
+      { q: "Can I use the voiceover in videos I publish?", a: "Yes. The audio is yours to use in your videos." },
+    ],
+    related: ["talking-avatar", "lip-sync", "ai-music-generator", "transcribe"],
+  },
+  {
+    slug: "ai-music-generator",
+    name: "AI music generator",
+    category: "ai-audio",
+    status: "planned",
+    runner: { kind: "fal", toolId: "ai-music-generator" },
+    title: "AI Music Generator for Videos",
+    description: "Describe the mood and get an original music track for your video, 10 seconds to 3 minutes long, instrumental or with vocals, made with ElevenLabs Music.",
+    h1: "Generate music for your video",
+    tagline: "An original track that fits the mood, the length and the pace of your edit.",
+    intro: [
+      "Describe the genre, the instruments, the energy and what the music is for. ElevenLabs Music composes an original track from 10 seconds up to 3 minutes. Leave instrumental on for background music, or turn it off for vocals.",
+      "Because the track is generated for you, you do not have to search a stock library for something that almost fits.",
+    ],
+    steps: [
+      { name: "Describe the track", text: "For example: upbeat lo-fi hip hop with warm keys, for a cooking video." },
+      { name: "Set length and vocals", text: "Choose 10 to 180 seconds and whether it should be instrumental." },
+      { name: "Generate", text: "Download the MP3 or drop it under your video." },
+    ],
+    highlights: [
+      { title: "Made to length", text: "Match the track to the length of your video." },
+      { title: "Instrumental or vocals", text: "Background beds or full songs." },
+      { title: "Original every time", text: "Each track is generated new from your description." },
+    ],
+    faq: [
+      { q: "How long can a track be?", a: "From 10 seconds to 3 minutes per generation." },
+      { q: "Can it write lyrics?", a: "Yes. Turn off Instrumental only and describe the song, including the theme of the lyrics." },
+      { q: "How is it priced?", a: "By the length of the track. The cost in coins is shown before you generate." },
+    ],
+    related: ["sound-effects-generator", "text-to-speech", "text-to-video"],
+  },
+  {
+    slug: "sound-effects-generator",
+    name: "Sound effects generator",
+    category: "ai-audio",
+    status: "planned",
+    runner: { kind: "fal", toolId: "sound-effects-generator" },
+    title: "AI Sound Effects Generator from Text",
+    description: "Describe a sound and get a realistic sound effect up to 22 seconds long. Footsteps, doors, ambience, whooshes and impacts for any video edit.",
+    h1: "Generate sound effects from text",
+    tagline: "Describe a sound and get it in seconds, from a door creak to a city at night.",
+    intro: [
+      "Write what you want to hear and how long it should last, up to 22 seconds. ElevenLabs Sound Effects produces a realistic recording you can layer under your video.",
+    ],
+    steps: [
+      { name: "Describe the sound", text: "Be specific: heavy wooden door creaking open in a stone hallway." },
+      { name: "Set the length", text: "From 1 to 22 seconds." },
+      { name: "Generate", text: "Download the MP3 or place it on the timeline." },
+    ],
+    highlights: [
+      { title: "Any sound", text: "Foley, ambience, transitions, impacts and UI sounds." },
+      { title: "Up to 22 seconds", text: "Long enough for ambience beds and build-ups." },
+      { title: "Cheap to iterate", text: "Priced per second, so variations cost little." },
+    ],
+    faq: [
+      { q: "How long can a sound effect be?", a: "Up to 22 seconds per generation." },
+      { q: "What format do I get?", a: "An MP3 at 44.1 kHz, 128 kbps." },
+      { q: "How do I get a better result?", a: "Name the material, the action and the space, for example: footsteps on gravel in an empty parking lot." },
+    ],
+    related: ["ai-music-generator", "text-to-speech", "clean-audio"],
+  },
+  {
+    slug: "clean-audio",
+    name: "Clean audio",
+    category: "ai-audio",
+    status: "planned",
+    runner: { kind: "fal", toolId: "clean-audio" },
+    title: "Remove Background Noise from Audio and Video",
+    description: "Remove background noise, wind and room echo and keep a clear voice. Upload audio or video and download a clean voice track made with ElevenLabs.",
+    h1: "Remove background noise",
+    tagline: "Keep the voice. Lose the traffic, wind, hum and room echo.",
+    intro: [
+      "Clean audio isolates speech from everything around it using the ElevenLabs Voice Isolator. Upload a recording or a video and get back a clean audio track of the voice.",
+      "For a video, the result is the cleaned audio. Use it in the editor in place of the original sound, or download it.",
+    ],
+    steps: [
+      { name: "Upload audio or video", text: "MP3, WAV, M4A, MP4, MOV or WebM, up to 30 minutes." },
+      { name: "Clean it", text: "The voice is separated from the background noise." },
+      { name: "Use the clean track", text: "Download it, or swap it in under your video." },
+    ],
+    highlights: [
+      { title: "Voice stays natural", text: "Removes noise without the underwater sound of old filters." },
+      { title: "Audio or video in", text: "Upload either; you get the cleaned voice back." },
+      { title: "Priced by the minute", text: "Based on the measured length of your file." },
+    ],
+    faq: [
+      { q: "Does it work on video files?", a: "Yes. It reads the audio from the video and returns the cleaned voice as an audio file." },
+      { q: "Will it remove music too?", a: "Yes. It keeps speech and removes everything else, including background music." },
+      { q: "How long can the file be?", a: "Up to 30 minutes per run." },
+    ],
+    related: ["transcribe", "text-to-speech", "lip-sync"],
+  },
+];

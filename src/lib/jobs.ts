@@ -1,11 +1,12 @@
 import "server-only";
 import { prisma } from "./db";
-import { debitCoinsOrThrow, refundCoins, reconcileCoins, postLedger } from "./coins";
-import { estimateCoins, estimateFalUsd, type FalUnit, falUsdToCoins } from "./pricing";
+import { debitCoinsOrThrow, refundCoins, reconcileCoins } from "./coins";
+import { estimateCoins, estimateFalUsd, type EstimateParams, type FalUnit, falUsdToCoins } from "./pricing";
 import { buildWebhookUrl, extractOutputUrl, getFalResult, getFalStatus, submitFalJob } from "./fal";
 import { downloadToBuffer, inferExtFromContentType, jobOutputKey, publicUrlFor, putToR2 } from "./r2";
 import { FEATURE_MODELS, type FeatureKey, isValidFeature } from "./feature-models";
 import { log } from "./logger";
+import { getFalTool } from "./tools/fal-tools";
 
 export type SubmitJobInput = {
   userId: string;
@@ -26,35 +27,56 @@ export type SubmitJobResult = {
 export async function submitJob(payload: SubmitJobInput): Promise<SubmitJobResult> {
   if (!isValidFeature(payload.feature)) throw new Error(`Unknown feature: ${payload.feature}`);
   const cfg = FEATURE_MODELS[payload.feature];
-  const slug = payload.modelSlug || cfg.defaultModel;
+  // Validate the fal input first: throws on missing fields.
+  const falInput = cfg.buildFalInput(payload.input);
+  return submitPreparedJob({
+    userId: payload.userId,
+    feature: payload.feature,
+    modelSlug: payload.modelSlug || cfg.defaultModel,
+    input: payload.input,
+    falInput,
+    estimate: cfg.estimateHint(payload.input),
+    agentRunId: payload.agentRunId,
+    agentStepId: payload.agentStepId,
+  });
+}
 
+export type PreparedJob = {
+  userId: string;
+  /** "tool:<id>" for v2 tools, or a legacy FeatureKey. */
+  feature: string;
+  modelSlug: string;
+  /** What the user submitted, stored for display and re-runs. */
+  input: Record<string, unknown>;
+  /** The exact payload sent to fal. */
+  falInput: Record<string, unknown>;
+  estimate: EstimateParams;
+  agentRunId?: string;
+  agentStepId?: string;
+};
+
+/** Price, debit, create and submit one fal job. Refunds if submission fails. */
+export async function submitPreparedJob(payload: PreparedJob): Promise<SubmitJobResult> {
+  const slug = payload.modelSlug;
   const model = await prisma.falModel.findUnique({ where: { slug } });
   if (!model) throw new Error(`Model not found: ${slug}`);
   if (!model.enabled) throw new Error(`Model disabled: ${slug}`);
 
-  const params = cfg.estimateHint(payload.input);
-  const estUsd = estimateFalUsd(model.unit as FalUnit, model.unitPriceUsd, params);
+  const estUsd = estimateFalUsd(model.unit as FalUnit, model.unitPriceUsd, payload.estimate);
   const estCoins = falUsdToCoins(estUsd);
 
-  // Validate the fal input — throws on missing fields.
-  const falInput = cfg.buildFalInput(payload.input);
-
-  // Create the job + debit atomically.
-  const job = await prisma.$transaction(async (tx) => {
-    const created = await tx.job.create({
-      data: {
-        userId: payload.userId,
-        feature: payload.feature,
-        modelSlug: slug,
-        status: "queued",
-        inputJson: payload.input as object,
-        estCoins,
-        estFalUsd: estUsd,
-        agentRunId: payload.agentRunId,
-        agentStepId: payload.agentStepId,
-      },
-    });
-    return created;
+  const job = await prisma.job.create({
+    data: {
+      userId: payload.userId,
+      feature: payload.feature,
+      modelSlug: slug,
+      status: "queued",
+      inputJson: payload.input as object,
+      estCoins,
+      estFalUsd: estUsd,
+      agentRunId: payload.agentRunId,
+      agentStepId: payload.agentStepId,
+    },
   });
 
   try {
@@ -72,11 +94,10 @@ export async function submitJob(payload: SubmitJobInput): Promise<SubmitJobResul
     throw err;
   }
 
-  // Submit to fal queue with our webhook URL.
   try {
     const { requestId } = await submitFalJob({
       modelSlug: slug,
-      input: falInput,
+      input: payload.falInput,
       webhookUrl: buildWebhookUrl(job.id),
     });
     const updated = await prisma.job.update({
@@ -103,6 +124,8 @@ export async function completeJobFromFal(jobId: string, payload: unknown) {
   const job = await prisma.job.findUnique({ where: { id: jobId } });
   if (!job) throw new Error(`Job ${jobId} not found`);
   if (job.status === "completed") return job;
+
+  if (jobOutputsJson(job.feature)) return completeJsonJob(job, payload);
 
   const sourceUrl = extractOutputUrl(payload);
   if (!sourceUrl) {
@@ -154,6 +177,30 @@ export async function completeJobFromFal(jobId: string, payload: unknown) {
     },
   });
   log.info("job completed", { jobId, slug: job.modelSlug, finalCoins });
+  return updated;
+}
+
+/** v2 tools whose result is data (a transcript), not a media file. */
+function jobOutputsJson(feature: string): boolean {
+  if (!feature.startsWith("tool:")) return false;
+  return getFalTool(feature.slice("tool:".length))?.output === "transcript";
+}
+
+async function completeJsonJob(job: { id: string; userId: string; estCoins: number; modelSlug: string; estFalUsd: number | null }, payload: unknown) {
+  const p = payload as { text?: unknown; words?: unknown } | null;
+  if (!p || typeof p.text !== "string" || !Array.isArray(p.words)) {
+    await prisma.job.update({
+      where: { id: job.id },
+      data: { status: "failed", errorMessage: "fal returned no transcript", completedAt: new Date(), outputJson: (payload ?? {}) as object },
+    });
+    await refundCoins(job.userId, job.estCoins, { jobId: job.id, modelSlug: job.modelSlug, notes: "no transcript" });
+    return null;
+  }
+  const updated = await prisma.job.update({
+    where: { id: job.id },
+    data: { status: "completed", outputJson: p as object, finalCoins: job.estCoins, finalFalUsd: job.estFalUsd, completedAt: new Date() },
+  });
+  log.info("job completed", { jobId: job.id, slug: job.modelSlug, finalCoins: job.estCoins });
   return updated;
 }
 

@@ -1,0 +1,126 @@
+/*
+ * Vidy design tokens.
+ *
+ * Direction: editorial light luxury. Warm paper and ink, with one signal
+ * colour (the brand chartreuse) reserved for AI and agent actions, the
+ * playhead and selection. Signal is used as a FILL with ink text on light
+ * surfaces and never as text there; on dark surfaces it may be text.
+ *
+ * Themes: :root is light, .dark is the dark app theme, and .surface-editor
+ * forces the dark workspace regardless of the site theme.
+ */
+
+:root {
+  /* Surfaces */
+  --paper: oklch(98.4% 0.006 95);
+  --surface: oklch(100% 0 0);
+  --surface-2: oklch(96.4% 0.007 95);
+  --surface-3: oklch(93.2% 0.008 95);
+  --overlay: oklch(17% 0.012 260 / 0.45);
+
+  /* Lines */
+  --line: oklch(90% 0.008 95);
+  --line-strong: oklch(81% 0.01 95);
+
+  /* Text */
+  --ink: oklch(17% 0.012 260);
+  --ink-2: oklch(37% 0.012 260);
+  --ink-3: oklch(50% 0.01 260);
+  --ink-inverse: oklch(98.4% 0.006 95);
+
+  /* Signal (brand chartreuse #DFFF1A) */
+  --signal: oklch(94.2% 0.21 117);
+  --signal-hover: oklch(89% 0.21 119);
+  --signal-ink: oklch(17% 0.012 260);
+  --signal-soft: oklch(96.5% 0.09 117);
+  --signal-text: oklch(45% 0.12 125);
+
+  /* Semantic */
+  --danger: oklch(55% 0.2 27);
+  --danger-soft: oklch(96% 0.03 27);
+  --success: oklch(52% 0.13 155);
+  --success-soft: oklch(96% 0.035 155);
+  --warning: oklch(62% 0.15 65);
+  --warning-soft: oklch(96.5% 0.04 80);
+
+  /* Timeline track colours */
+  --track-video: oklch(60% 0.11 250);
+  --track-audio: oklch(62% 0.12 165);
+  --track-text: oklch(70% 0.14 65);
+  --track-caption: oklch(66% 0.12 300);
+  --track-overlay: oklch(64% 0.14 20);
+
+  /* Elevation: warm, layered shadows rather than one generic blur */
+  --shadow-1: 0 1px 0 oklch(17% 0.012 260 / 0.04), 0 1px 2px oklch(17% 0.012 260 / 0.06);
+  --shadow-2: 0 1px 0 oklch(17% 0.012 260 / 0.04), 0 4px 12px -2px oklch(17% 0.012 260 / 0.08),
+    0 12px 32px -8px oklch(17% 0.012 260 / 0.1);
+  --shadow-3: 0 2px 0 oklch(17% 0.012 260 / 0.04), 0 18px 48px -12px oklch(17% 0.012 260 / 0.22),
+    0 48px 96px -24px oklch(17% 0.012 260 / 0.18);
+
+  /* Radii: deliberately varied by role */
+  --radius-chip: 6px;
+  --radius-control: 10px;
+  --radius-panel: 14px;
+  --radius-feature: 22px;
+  --radius-media: 28px;
+
+  /* Type scale */
+  --text-display: clamp(3rem, 1.4rem + 5.6vw, 6.75rem);
+  --text-h1: clamp(2.4rem, 1.5rem + 3.2vw, 4.25rem);
+  --text-h2: clamp(1.9rem, 1.3rem + 2vw, 3rem);
+  --text-h3: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
+  --text-lead: clamp(1.075rem, 1rem + 0.35vw, 1.3rem);
+
+  /* Space */
+  --space-section: clamp(4.5rem, 3rem + 6vw, 9.5rem);
+  --page-gutter: clamp(1.25rem, 0.6rem + 2.6vw, 3rem);
+  --page-max: 1240px;
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 140ms;
+  --duration-normal: 260ms;
+  --duration-slow: 520ms;
+
+  color-scheme: light;
+}
+
+.dark,
+.surface-editor {
+  --paper: oklch(15.5% 0.008 260);
+  --surface: oklch(19% 0.009 260);
+  --surface-2: oklch(22.5% 0.01 260);
+  --surface-3: oklch(26.5% 0.011 260);
+  --overlay: oklch(8% 0.01 260 / 0.65);
+
+  --line: oklch(28.5% 0.01 260);
+  --line-strong: oklch(37% 0.012 260);
+
+  --ink: oklch(96.5% 0.004 95);
+  --ink-2: oklch(81% 0.008 95);
+  --ink-3: oklch(66% 0.01 260);
+  --ink-inverse: oklch(17% 0.012 260);
+
+  --signal-soft: oklch(32% 0.07 117);
+  --signal-text: oklch(92% 0.2 117);
+
+  --danger: oklch(66% 0.19 27);
+  --danger-soft: oklch(30% 0.07 27);
+  --success: oklch(72% 0.14 155);
+  --success-soft: oklch(30% 0.05 155);
+  --warning: oklch(80% 0.14 75);
+  --warning-soft: oklch(32% 0.05 75);
+
+  --shadow-1: 0 1px 0 oklch(100% 0 0 / 0.04) inset, 0 1px 2px oklch(0% 0 0 / 0.4);
+  --shadow-2: 0 1px 0 oklch(100% 0 0 / 0.05) inset, 0 8px 24px -6px oklch(0% 0 0 / 0.55);
+  --shadow-3: 0 1px 0 oklch(100% 0 0 / 0.06) inset, 0 24px 64px -12px oklch(0% 0 0 / 0.7);
+
+  color-scheme: dark;
+}
+
+/* The editor workspace is denser and slightly cooler than the dark app theme. */
+.surface-editor {
+  --paper: oklch(13.5% 0.008 260);
+  --surface: oklch(17% 0.009 260);
+}

@@ -1,0 +1,116 @@
+{
+ "endpoint": "fal-ai/elevenlabs/audio-isolation",
+ "input": {
+  "properties": {
+   "audio_url": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "video_url": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   }
+  },
+  "required": []
+ },
+ "output": {
+  "properties": {
+   "audio": {
+    "$ref": "#/components/schemas/File"
+   },
+   "timestamps": {
+    "anyOf": [
+     {
+      "items": {},
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   }
+  },
+  "required": [
+   "audio"
+  ]
+ },
+ "schemas": {
+  "File": {
+   "required": [
+    "url"
+   ],
+   "x-fal-order-properties": [
+    "url",
+    "content_type",
+    "file_name",
+    "file_size"
+   ],
+   "properties": {
+    "content_type": {
+     "description": "The mime type of the file.",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "examples": [
+      "image/png"
+     ],
+     "title": "Content Type"
+    },
+    "file_size": {
+     "description": "The size of the file in bytes.",
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "examples": [
+      4404019
+     ],
+     "title": "File Size"
+    },
+    "url": {
+     "description": "The URL where the file can be downloaded from.",
+     "type": "string",
+     "title": "Url"
+    },
+    "file_name": {
+     "description": "The name of the file. It will be auto-generated if not provided.",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "examples": [
+      "z9RV14K95DvU.png"
+     ],
+     "title": "File Name"
+    }
+   },
+   "type": "object",
+   "title": "File"
+  }
+ }
+}

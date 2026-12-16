@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 
 export const SITE = {
   name: "Vidy",
-  domain: process.env.NEXT_PUBLIC_APP_URL || "https://vidy.app",
-  title: "Vidy — Agentic AI Video Studio",
+  domain: process.env.NEXT_PUBLIC_APP_URL || "https://www.vidy.ai",
+  title: "Vidy: Online AI Video Editor and AI Video Generator",
   description:
-    "Generate, edit, dub, lipsync, upscale and animate video with 200+ AI models, billed in transparent Computational Coins. One agent that orchestrates the right models for the job.",
+    "Edit video by chatting with an AI editing agent, or turn a prompt into a finished video. Subtitles, voiceovers, cuts and exports, all in your browser.",
   twitter: "@vidyai",
   defaultLocale: "en",
 } as const;
@@ -74,16 +74,34 @@ export function buildMetadata(feature: FeatureSeo): Metadata {
 
 /* ---------- JSON-LD helpers ---------- */
 
-export function softwareApplicationLd() {
+export function softwareApplicationLd(offers: { name: string; priceUsd: number }[] = []) {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: SITE.name,
     applicationCategory: "MultimediaApplication",
-    operatingSystem: "Web",
+    operatingSystem: "Web browser",
     url: SITE.domain,
     description: SITE.description,
-    offers: { "@type": "Offer", priceCurrency: "USD", price: "5" },
+    ...(offers.length
+      ? {
+          offers: offers.map((o) => ({
+            "@type": "Offer",
+            name: o.name,
+            price: o.priceUsd.toFixed(2),
+            priceCurrency: "USD",
+          })),
+        }
+      : {}),
+  };
+}
+
+export function websiteLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE.name,
+    url: SITE.domain,
   };
 }
 

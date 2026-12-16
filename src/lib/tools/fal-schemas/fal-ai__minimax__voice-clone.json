@@ -1,0 +1,146 @@
+{
+ "endpoint": "fal-ai/minimax/voice-clone",
+ "input": {
+  "properties": {
+   "need_volume_normalization": {
+    "default": false,
+    "type": "boolean"
+   },
+   "accuracy": {
+    "anyOf": [
+     {
+      "type": "number",
+      "maximum": 1,
+      "minimum": 0
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "audio_url": {
+    "type": "string"
+   },
+   "model": {
+    "type": "string",
+    "default": "speech-02-hd",
+    "enum": [
+     "speech-02-hd",
+     "speech-02-turbo",
+     "speech-01-hd",
+     "speech-01-turbo"
+    ]
+   },
+   "enable_safety_checker": {
+    "default": true,
+    "type": "boolean"
+   },
+   "text": {
+    "default": "Hello, this is a preview of your cloned voice! I hope you like it!",
+    "anyOf": [
+     {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "noise_reduction": {
+    "default": false,
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "audio_url"
+  ]
+ },
+ "output": {
+  "properties": {
+   "custom_voice_id": {
+    "type": "string"
+   },
+   "audio": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/File"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   }
+  },
+  "required": [
+   "custom_voice_id"
+  ]
+ },
+ "schemas": {
+  "File": {
+   "x-fal-order-properties": [
+    "url",
+    "content_type",
+    "file_name",
+    "file_size"
+   ],
+   "type": "object",
+   "properties": {
+    "url": {
+     "description": "The URL where the file can be downloaded from.",
+     "title": "Url",
+     "type": "string"
+    },
+    "file_name": {
+     "examples": [
+      "z9RV14K95DvU.png"
+     ],
+     "description": "The name of the file. It will be auto-generated if not provided.",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "File Name"
+    },
+    "content_type": {
+     "examples": [
+      "image/png"
+     ],
+     "description": "The mime type of the file.",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Content Type"
+    },
+    "file_size": {
+     "examples": [
+      4404019
+     ],
+     "description": "The size of the file in bytes.",
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "File Size"
+    }
+   },
+   "title": "File",
+   "required": [
+    "url"
+   ]
+  }
+ }
+}

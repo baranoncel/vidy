@@ -1,0 +1,121 @@
+{
+ "endpoint": "fal-ai/elevenlabs/speech-to-text",
+ "input": {
+  "properties": {
+   "audio_url": {
+    "type": "string"
+   },
+   "tag_audio_events": {
+    "type": "boolean",
+    "default": true
+   },
+   "diarize": {
+    "type": "boolean",
+    "default": true
+   },
+   "language_code": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   }
+  },
+  "required": [
+   "audio_url"
+  ]
+ },
+ "output": {
+  "properties": {
+   "words": {
+    "items": {
+     "$ref": "#/components/schemas/TranscriptionWord"
+    },
+    "type": "array"
+   },
+   "text": {
+    "type": "string"
+   },
+   "language_code": {
+    "type": "string"
+   },
+   "language_probability": {
+    "type": "number"
+   }
+  },
+  "required": [
+   "text",
+   "language_code",
+   "language_probability",
+   "words"
+  ]
+ },
+ "schemas": {
+  "TranscriptionWord": {
+   "required": [
+    "text",
+    "type"
+   ],
+   "x-fal-order-properties": [
+    "text",
+    "start",
+    "end",
+    "type",
+    "speaker_id"
+   ],
+   "properties": {
+    "text": {
+     "description": "The transcribed word or audio event",
+     "type": "string",
+     "title": "Text"
+    },
+    "start": {
+     "description": "Start time in seconds",
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Start"
+    },
+    "speaker_id": {
+     "description": "Speaker identifier if diarization was enabled",
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Speaker Id"
+    },
+    "end": {
+     "description": "End time in seconds",
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "End"
+    },
+    "type": {
+     "description": "Type of element (word, spacing, or audio_event)",
+     "type": "string",
+     "title": "Type"
+    }
+   },
+   "type": "object",
+   "title": "TranscriptionWord"
+  }
+ }
+}

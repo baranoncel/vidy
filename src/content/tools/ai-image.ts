@@ -1,0 +1,128 @@
+import type { ToolPage } from "./types";
+
+export const AI_IMAGE_TOOLS: ToolPage[] = [
+  {
+    slug: "ai-image-generator",
+    name: "AI image generator",
+    category: "ai-image",
+    status: "planned",
+    runner: { kind: "fal", toolId: "ai-image-generator" },
+    title: "AI Image Generator: Text to Image Online",
+    description: "Create images from text with Nano Banana or FLUX 1.1 Pro Ultra. Up to four images per prompt, in nine aspect ratios, for thumbnails, ads and scenes.",
+    h1: "Generate images from text",
+    tagline: "Thumbnails, product shots, scene art and storyboards from a single prompt.",
+    intro: [
+      "Write what you want to see and pick a model. Nano Banana, Google's Gemini image model, is good at readable text inside images and at following detailed instructions. FLUX 1.1 Pro Ultra is strong at photographic detail.",
+      "Generate up to four variations at once in square, vertical, landscape or cinematic shapes. Every image is saved to your library and can go straight into a video project or be animated with image to video.",
+    ],
+    steps: [
+      { name: "Write a prompt", text: "Describe the subject, setting, light and style. Mention any text that should appear in the image." },
+      { name: "Choose model and shape", text: "Pick Nano Banana or FLUX, the aspect ratio and how many images you want." },
+      { name: "Generate", text: "Download the PNGs, animate one, or add them to a video." },
+    ],
+    highlights: [
+      { title: "Text that reads correctly", text: "Nano Banana renders titles and labels inside the image." },
+      { title: "Up to four at once", text: "Compare variations side by side and keep the best." },
+      { title: "Ready for video", text: "Send an image to image to video or the editor in one click." },
+    ],
+    faq: [
+      { q: "Which model should I use?", a: "Use Nano Banana for images with text, mockups and precise instructions. Use FLUX 1.1 Pro Ultra for photorealistic portraits, products and landscapes." },
+      { q: "What sizes can I make?", a: "1:1, 16:9, 9:16, 4:5, 3:4, 4:3, 3:2, 2:3 and 21:9 with Nano Banana. FLUX supports the same shapes except 4:5." },
+      { q: "Do images have a watermark?", a: "No. Generated images have no Vidy watermark on any plan." },
+      { q: "How much does it cost?", a: "Each image has a fixed price in coins, shown before you generate. Four images cost four times one image." },
+    ],
+    related: ["ai-image-editor", "image-to-video", "image-upscaler", "background-remover"],
+  },
+  {
+    slug: "ai-image-editor",
+    name: "AI image editor",
+    category: "ai-image",
+    status: "planned",
+    runner: { kind: "fal", toolId: "ai-image-editor" },
+    title: "AI Photo Editor: Edit Images With a Prompt",
+    description: "Edit a photo by describing the change: swap backgrounds, change colors, add or remove objects. Nano Banana Edit and FLUX Kontext keep the rest intact.",
+    h1: "Edit images by describing the change",
+    tagline: "Say what should be different. Everything else in the picture stays as it was.",
+    intro: [
+      "Upload an image and write the change: replace the background, change the color of a jacket, remove a person, add a product to a table. The model edits only what you describe.",
+      "Nano Banana Edit accepts up to four images, so you can combine a product with a scene or a face with an outfit. FLUX Kontext Pro is precise for small local changes to a single image.",
+    ],
+    steps: [
+      { name: "Upload the image", text: "PNG, JPG or WebP. Add up to four with Nano Banana Edit." },
+      { name: "Describe the change", text: "Be specific about what changes and what must stay the same." },
+      { name: "Generate", text: "Download the result or keep editing it with another prompt." },
+    ],
+    highlights: [
+      { title: "Keeps what matters", text: "Faces, products and layout stay consistent while the change is applied." },
+      { title: "Combine images", text: "Put your product into a new scene by uploading both." },
+      { title: "Edit in rounds", text: "Use the result as the next input to refine step by step." },
+    ],
+    faq: [
+      { q: "Can I change only the background?", a: "Yes. Write something like: replace the background with a sunlit beach and keep the person unchanged." },
+      { q: "How many images can I combine?", a: "Up to four with Nano Banana Edit. FLUX Kontext Pro edits one image at a time." },
+      { q: "Will it keep faces the same?", a: "Both models are designed to preserve identity. Saying explicitly that the face must stay unchanged helps." },
+    ],
+    related: ["ai-image-generator", "background-remover", "image-upscaler", "image-to-video"],
+  },
+  {
+    slug: "image-upscaler",
+    name: "Image upscaler",
+    category: "ai-image",
+    status: "planned",
+    runner: { kind: "fal", toolId: "image-upscaler" },
+    title: "AI Image Upscaler: Enlarge Photos 2x or 4x",
+    description: "Upscale images 2x or 4x with Topaz Gigapixel. Sharpen and enlarge photos, artwork and AI images while keeping natural detail.",
+    h1: "Upscale images 2x or 4x",
+    tagline: "Make small or soft images large and sharp enough for print, thumbnails and video.",
+    intro: [
+      "Upload an image and choose 2x or 4x. Topaz Gigapixel rebuilds detail as it enlarges, so edges stay crisp and textures look natural instead of blocky.",
+      "Use it on old photos, screenshots, product shots and AI images before putting them in a video at 1080p or 4K.",
+    ],
+    steps: [
+      { name: "Upload the image", text: "PNG, JPG or WebP." },
+      { name: "Choose 2x or 4x", text: "4x turns a 1000 pixel wide image into 4000 pixels." },
+      { name: "Download", text: "Get a PNG, or use it in a project." },
+    ],
+    highlights: [
+      { title: "Up to 4x", text: "Both width and height are multiplied." },
+      { title: "Natural detail", text: "Rebuilds texture rather than smoothing it away." },
+      { title: "Fixed price", text: "One price per image, shown before you start." },
+    ],
+    faq: [
+      { q: "What does 4x mean?", a: "Width and height are each multiplied by four, so the image has 16 times as many pixels." },
+      { q: "What format is the result?", a: "A PNG file." },
+      { q: "Is there a watermark?", a: "No. Upscaled images have no watermark." },
+    ],
+    related: ["ai-image-generator", "background-remover", "video-upscaler"],
+  },
+  {
+    slug: "background-remover",
+    name: "Background remover",
+    category: "ai-image",
+    status: "planned",
+    runner: { kind: "fal", toolId: "background-remover" },
+    title: "Remove Image Background: Transparent PNG",
+    description: "Remove the background from any photo in seconds and download a transparent PNG. Clean edges around hair and products with Bria RMBG 2.0.",
+    h1: "Remove the background from an image",
+    tagline: "Get a clean cut-out of a person or product on a transparent background.",
+    intro: [
+      "Upload a photo and Bria RMBG 2.0 separates the subject from the background, including fine edges such as hair. The result is a PNG with transparency, ready for thumbnails, product listings and video overlays.",
+    ],
+    steps: [
+      { name: "Upload the image", text: "PNG, JPG or WebP." },
+      { name: "Remove the background", text: "The subject is detected automatically." },
+      { name: "Download the PNG", text: "Use it anywhere, or place it over a video in the editor." },
+    ],
+    highlights: [
+      { title: "Clean edges", text: "Handles hair, fur and product outlines." },
+      { title: "Transparent PNG", text: "Drop it on any color, image or video." },
+      { title: "Low fixed cost", text: "One small price per image." },
+    ],
+    faq: [
+      { q: "What do I get back?", a: "A PNG image of the subject with a transparent background." },
+      { q: "Can I remove the background from a video?", a: "Yes, with the video background remover, which returns a transparent WebM." },
+      { q: "Does it work on products?", a: "Yes. Product photos with a clear outline give especially clean results." },
+    ],
+    related: ["video-background-remover", "ai-image-editor", "image-upscaler"],
+  },
+];

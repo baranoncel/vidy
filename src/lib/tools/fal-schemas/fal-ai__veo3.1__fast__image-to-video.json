@@ -1,0 +1,161 @@
+{
+ "endpoint": "fal-ai/veo3.1/fast/image-to-video",
+ "input": {
+  "properties": {
+   "generate_audio": {
+    "type": "boolean",
+    "default": true
+   },
+   "aspect_ratio": {
+    "type": "string",
+    "enum": [
+     "auto",
+     "16:9",
+     "9:16"
+    ],
+    "default": "auto"
+   },
+   "resolution": {
+    "type": "string",
+    "enum": [
+     "720p",
+     "1080p",
+     "4k"
+    ],
+    "default": "720p"
+   },
+   "negative_prompt": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "prompt": {
+    "type": "string"
+   },
+   "safety_tolerance": {
+    "type": "string",
+    "enum": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6"
+    ],
+    "default": "4"
+   },
+   "seed": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "auto_fix": {
+    "type": "boolean",
+    "default": false
+   },
+   "duration": {
+    "type": "string",
+    "enum": [
+     "4s",
+     "6s",
+     "8s"
+    ],
+    "default": "8s"
+   },
+   "image_url": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "prompt",
+   "image_url"
+  ]
+ },
+ "output": {
+  "properties": {
+   "video": {
+    "$ref": "#/components/schemas/File"
+   }
+  },
+  "required": [
+   "video"
+  ]
+ },
+ "schemas": {
+  "File": {
+   "properties": {
+    "url": {
+     "type": "string",
+     "description": "The URL where the file can be downloaded from.",
+     "title": "Url"
+    },
+    "file_size": {
+     "description": "The size of the file in bytes.",
+     "examples": [
+      4404019
+     ],
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "File Size"
+    },
+    "file_name": {
+     "description": "The name of the file. It will be auto-generated if not provided.",
+     "examples": [
+      "z9RV14K95DvU.png"
+     ],
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "File Name"
+    },
+    "content_type": {
+     "description": "The mime type of the file.",
+     "examples": [
+      "image/png"
+     ],
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Content Type"
+    }
+   },
+   "type": "object",
+   "x-fal-order-properties": [
+    "url",
+    "content_type",
+    "file_name",
+    "file_size"
+   ],
+   "required": [
+    "url"
+   ],
+   "title": "File"
+  }
+ }
+}
