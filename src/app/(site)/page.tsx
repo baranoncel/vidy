@@ -132,28 +132,23 @@ function Models({ rows }: { rows: { tool: string; href: string; prices: ModelPri
       <div className="page grid gap-10 py-[var(--space-section)] lg:grid-cols-[1fr_2fr] [&>*]:min-w-0">
         <div className="grid content-start gap-3">
           <h2 id="models-heading" className="h2">
-            Every model, one balance
+            The newest models, one balance
           </h2>
-          <p className="lead">
-            Prices come from each model&apos;s published rate, for its default length and quality. Longer or sharper clips cost more, and you see the exact number before you generate.
-          </p>
+          <p className="lead">Pick the model that fits the shot. Every price is shown in computational credits before you generate, and failed runs are refunded.</p>
         </div>
         <div className="grid gap-8">
           {rows.map((r) => (
-            <div key={r.tool} className="grid gap-2">
+            <div key={r.tool} className="grid gap-3">
               <h3 className="eyebrow">
                 <Link href={r.href} className="hover:text-ink">
                   {r.tool}
                 </Link>
               </h3>
-              <ul className="divide-y divide-line rounded-panel border border-line bg-surface">
+              <ul className="grid gap-2 sm:grid-cols-2">
                 {r.prices.map((p) => (
-                  <li key={p.slug} className="grid gap-1 px-4 py-3 sm:grid-cols-[11rem_1fr_auto] sm:items-baseline sm:gap-4">
-                    <span className="font-medium">{p.label}</span>
+                  <li key={p.slug} className="grid gap-0.5 rounded-panel border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong">
+                    <span className="font-semibold">{p.label}</span>
                     <span className="text-[13px] text-ink-3">{p.note}</span>
-                    <span className="tabular text-sm sm:whitespace-nowrap">
-                      {p.coins.toLocaleString("en-US")} computational credits <span className="text-ink-3">{p.basis}</span>
-                    </span>
                   </li>
                 ))}
               </ul>
@@ -199,13 +194,21 @@ function ToolIndex() {
   );
 }
 
+/** Who each plan is for, without credit amounts (those live on the pricing page). */
+const PLAN_FIT: Record<(typeof PLAN_ORDER)[number], string> = {
+  free: "Starter credits to try every tool",
+  starter: "For trying ideas every month",
+  creator: "For regular video and image work",
+  studio: "For heavy video generation",
+};
+
 function PlanStrip() {
   return (
     <section aria-labelledby="plans-heading" className="page">
       <div className="grid gap-8 rounded-feature border border-line bg-surface p-8 shadow-1 md:p-12 lg:grid-cols-[1fr_2fr] lg:items-center">
         <div className="grid gap-3">
           <h2 id="plans-heading" className="h3">
-            Start with 500 free computational credits. Add a plan when you need more.
+            Start free. Add a plan when you need more.
           </h2>
           <Link href="/pricing" className="text-sm font-medium underline decoration-line-strong underline-offset-4 hover:decoration-ink">
             Compare plans
@@ -221,7 +224,7 @@ function PlanStrip() {
                   {formatPrice(p.priceUsdCents)}
                   {p.priceUsdCents > 0 ? <span className="text-sm font-normal text-ink-3"> /mo</span> : null}
                 </dd>
-                <dd className="text-[13px] text-ink-3">{p.monthlyCoins ? `${p.monthlyCoins.toLocaleString("en-US")} computational credits a month` : "500 computational credits to start"}</dd>
+                <dd className="text-[13px] text-ink-3">{PLAN_FIT[id]}</dd>
               </div>
             );
           })}
@@ -231,26 +234,23 @@ function PlanStrip() {
   );
 }
 
-function faqItems(img: ModelPrice[], t2v: ModelPrice[]) {
-  const flux = img.find((p) => p.slug === "blackforestlabs/flux-3.1/text-to-image")?.coins;
-  const kling = t2v.find((p) => p.slug === "kling/v4/text-to-video")?.coins;
-  const examples = [flux ? `a 1K image with FLUX 3.1 is ${flux.toLocaleString("en-US")} computational credits` : "", kling ? `a 5 second 1080p Kling 4.0 clip is ${kling.toLocaleString("en-US")} computational credits` : ""].filter(Boolean);
+function faqItems() {
   return [
     {
       q: "What is Vidy?",
-      a: "Vidy is an online AI studio for video and images. You describe a shot or upload a picture, pick a model such as Kling 4.0, Seedance 2.5 or FLUX 3.1, and get an MP4 or image you can download. It also removes backgrounds and turns speech into text and subtitle files.",
+      a: "Vidy is an online AI studio for video and images. Generate clips and pictures with models such as Kling, Seedance, Veo and FLUX, edit a talking video by telling the AI editor what to change, and use free in-browser tools to convert, compress and trim video.",
     },
     {
-      q: "Which AI models can I use?",
-      a: "For video: Kling 4.0, Seedance 2.5, MiniMax H3, Grok Imagine 1.5, FLUX 3.1 Video and Google Veo 3.1 Fast. For images: FLUX 3.1, Seedream 5.5 and Nano Banana, plus FLUX 3.1 Edit, Seedream 5.5 Edit and Nano Banana Edit for changing an image you upload.",
+      q: "What does the AI video editor do?",
+      a: "Upload a video with speech and Vidy transcribes every word. Then ask for the edit in plain words: remove filler words and pauses, cut sentences, add word-timed captions, make a vertical Reel, add a hook title or zooms. Every AI turn can be undone, and the export renders to MP4 in your browser.",
     },
     {
       q: "How much does a generation cost?",
-      a: `You pay in computational credits, and 1 computational credit is $0.001. Each model shows its price before you generate${examples.length ? `: ${examples.join(" and ")}` : ""}. If a run fails, the computational credits go back to your balance.`,
+      a: "You pay in computational credits. Each model shows its price before you generate, and the price depends on the model, the length and the quality. If a run fails, the computational credits go back to your balance.",
     },
     {
       q: "Is Vidy free?",
-      a: "Creating an account is free and comes with 500 computational credits, enough for several images or a short low-resolution clip. Plans start at $9 a month and add a monthly allowance of computational credits.",
+      a: "Creating an account is free and comes with starter computational credits, enough to try the AI editor or make several images. The converters, compressor and other browser tools are free without an account. Paid plans add a monthly allowance of computational credits.",
     },
     {
       q: "Do I need to install anything?",
@@ -296,7 +296,7 @@ export default async function HomePage() {
       />
       <ToolIndex />
       <PlanStrip />
-      <FaqList id="home" items={faqItems(img, t2v)} />
+      <FaqList id="home" items={faqItems()} />
     </>
   );
 }

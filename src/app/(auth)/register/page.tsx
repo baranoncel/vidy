@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   path: "/register",
   title: "Create your free account",
-  description: "Create a free Vidy account: the full online video editor with 720p exports and 500 computational credits for AI tools.",
+  description: "Create a free Vidy account with 500 computational credits for the AI video editor, video and image generation, and every AI tool.",
   indexable: false,
 });
 
