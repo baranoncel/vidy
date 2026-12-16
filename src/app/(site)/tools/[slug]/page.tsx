@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { showcaseFor, showcaseItem, showcaseMedia, type ShowcaseItem } from "@/content/showcase";
 import { templatesForTool } from "@/content/templates";
@@ -11,6 +11,7 @@ import { falToolPrices, falToolRawPrices } from "@/lib/tool-prices";
 import { getFalTool } from "@/lib/tools/fal-tools";
 import { Breadcrumbs } from "@/site/Breadcrumbs";
 import { EditorBeforeAfter } from "@/site/editor/EditorShowcase";
+import { ToolTile } from "@/site/tools/ToolTile";
 import { BrowserTool } from "@/site/browser-tools/BrowserTool";
 import { PromptComposer } from "@/site/composer/PromptComposer";
 import { FaqList } from "@/site/FaqList";
@@ -291,19 +292,10 @@ export default async function ToolPageView({ params }: Params) {
           <h2 id="related-heading" className="h3 mb-6">
             Related tools
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((r) => (
               <li key={r.slug}>
-                <Link
-                  href={`/tools/${r.slug}`}
-                  className="group grid h-full gap-2 rounded-panel border border-line bg-surface p-5 transition-[border-color,box-shadow] hover:border-ink-3 hover:shadow-2"
-                >
-                  <span className="flex items-center justify-between font-medium">
-                    {r.name}
-                    <ArrowUpRight className="size-4 text-ink-3 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
-                  </span>
-                  <span className="text-sm leading-relaxed text-ink-3">{r.tagline}</span>
-                </Link>
+                <ToolTile tool={r} />
               </li>
             ))}
           </ul>
