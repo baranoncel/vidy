@@ -18,7 +18,7 @@ export function SiteFooter() {
         <div className="grid content-start gap-4">
           <LogoMark className="size-9" />
           <p className="max-w-xs text-sm leading-relaxed text-ink-3">
-            The online video editor with an AI editing agent. Made for people who would rather describe the edit than drag every cut.
+            An online AI studio for video and images, with models like Kling 4.0 and FLUX 3.1 and the price shown before every run.
           </p>
         </div>
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
@@ -53,7 +53,7 @@ export function SiteFooter() {
       <div className="page flex flex-wrap items-center justify-between gap-3 border-t border-line py-6 text-[13px] text-ink-3">
         <p>&copy; {new Date().getFullYear()} Vidy</p>
         <p>
-          AI by fal and Anthropic. Video rendering by Remotion.
+          AI models served by fal.
         </p>
       </div>
     </footer>

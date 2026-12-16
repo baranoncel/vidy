@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { ToolRunner } from "@/app-shell/tools/ToolRunner";
 import { appFalTools } from "@/content/tools";
 import { falToolRawPrices } from "@/lib/tool-prices";
+import { getFalTool } from "@/lib/tools/fal-tools";
+import { prefillFromQuery, type QueryParams } from "@/lib/tools/prefill";
 import { Notice } from "@/ui/feedback";
 
 export const dynamic = "force-dynamic";
@@ -18,10 +20,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: tool ? tool.name : "Tool", robots: { index: false, follow: false } };
 }
 
-export default async function AppToolPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function AppToolPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<QueryParams> }) {
   const tool = findTool((await params).slug);
   if (!tool) notFound();
   const prices = await falToolRawPrices(tool.runner.toolId);
+  const initial = prefillFromQuery(getFalTool(tool.runner.toolId)!, await searchParams);
 
   return (
     <div className="grid gap-8">
@@ -42,7 +45,7 @@ export default async function AppToolPage({ params }: { params: Promise<{ slug: 
           Its models have no price set, so it cannot run. Try again later.
         </Notice>
       ) : (
-        <ToolRunner toolId={tool.runner.toolId} prices={prices} />
+        <ToolRunner key={JSON.stringify(initial)} toolId={tool.runner.toolId} prices={prices} initial={initial} />
       )}
     </div>
   );

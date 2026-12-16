@@ -1,189 +1,192 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, AudioLines, Captions, Check, Scissors, ShieldCheck, Undo2, Wand2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { SHOWCASE, showcaseItem, showcaseMedia, showcaseModelLabel } from "@/content/showcase";
 import { liveToolsByCategory } from "@/content/tools";
 import { PLAN_ORDER, PLANS, formatPrice } from "@/lib/plans";
 import { STATIC_PAGES } from "@/lib/public-pages";
 import { pageMetadata, softwareApplicationLd } from "@/lib/seo";
+import { falToolPrices, falToolRawPrices, type ModelPrice, type RawModelPrice } from "@/lib/tool-prices";
+import { PromptComposer, type ComposerMode } from "@/site/composer/PromptComposer";
 import { FaqList } from "@/site/FaqList";
-import { AgentDemo } from "@/site/home/AgentDemo";
+import { LoopVideo } from "@/site/media/LoopVideo";
+import { ShowcaseCard } from "@/site/showcase/ShowcaseCard";
+import { showcaseLd } from "@/site/showcase/showcase-ld";
 import { Button } from "@/ui/button";
 
 const PAGE = STATIC_PAGES.find((p) => p.path === "/")!;
 export const metadata: Metadata = pageMetadata(PAGE);
+export const revalidate = 3600;
 
-const PRINCIPLES = [
-  { icon: Scissors, title: "It cuts on the word", text: "Edits come from a word-level transcript, so a cut lands between words instead of halfway through one." },
-  { icon: ShieldCheck, title: "It checks its own work", text: "After an edit it looks at frames of the result and fixes clipped words, captions out of sync or text off screen." },
-  { icon: Undo2, title: "Every change is a step", text: "Each edit lands on the timeline history. Scrub it, undo one step, or keep them all." },
-  { icon: Wand2, title: "It asks before spending", text: "AI steps show their coin cost first and wait for your OK. Failed runs are refunded automatically." },
+const MODES: ComposerMode[] = [
+  { toolId: "text-to-video", slug: "text-to-video", label: "Video" },
+  { toolId: "ai-image-generator", slug: "ai-image-generator", label: "Image" },
 ];
 
-const FAQ = [
-  {
-    q: "What is Vidy?",
-    a: "Vidy is an online video editor with two AI agents. The editing agent edits your footage from a word-level transcript when you describe what you want. The generator agent turns a prompt into a video built from AI-generated scenes, voiceover and music. Both hand you a normal timeline you can keep editing by hand.",
-  },
-  {
-    q: "Is Vidy free?",
-    a: "Yes. The Free plan lets you edit and export in 720p with a small watermark, and new accounts get 500 coins to try the AI tools. Paid plans start at $9 a month for 1080p exports without a watermark and 10,000 coins every month.",
-  },
-  {
-    q: "What are coins?",
-    a: "Coins pay for AI work such as generating video, voiceovers or transcripts. One coin is worth $0.001. Every run shows its price in coins before it starts, and if a run fails the coins go back to your balance.",
-  },
-  {
-    q: "Do I need to install anything?",
-    a: "No. Vidy runs in a modern browser such as Chrome, Edge, Firefox or Safari. The editor is designed for a laptop or desktop screen.",
-  },
+const SUGGESTIONS = [
+  "A paper boat drifting down a rainy city gutter, macro, golden streetlight",
+  "Slow orbit around a sneaker floating in a white studio, soft shadows",
+  "A fox walking through fresh snow in a silent birch forest at dawn",
 ];
 
-function Hero() {
+const HERO_CLIP = "kling4-neon-street";
+const MOTION_PAIRS = ["kling4-perfume-push-in", "minimax-bookshop-rain", "grok-astronaut-walk", "seedance-raincoat-smile"];
+const EDIT_PAIRS = ["flux-edit-perfume-marble", "seedream-edit-bookshop-snow", "rmbg3-raincoat-cutout"];
+
+function Hero({ prices }: { prices: RawModelPrice[] }) {
+  const clip = showcaseItem(HERO_CLIP);
+  const media = showcaseMedia(clip);
   return (
-    <section className="grain overflow-hidden">
-      <div className="page grid gap-14 pb-20 pt-14 md:pt-20 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-10">
-        <div className="grid content-start gap-7">
-          <p className="eyebrow flex items-center gap-2">
-            <span className="inline-block size-1.5 rounded-full bg-signal ring-4 ring-signal/30" />
-            AI video editor
-          </p>
-          <h1 className="h1 max-w-[12ch] text-balance">
-            Edit video by <span className="accent-serif text-[1.08em]">telling</span> it what you want.
-          </h1>
-          <p className="lead max-w-[46ch]">
-            Describe the edit and the Vidy agent makes it on a real timeline: cutting pauses and filler words, adding captions,
-            reframing for Shorts. Or start from a prompt and get a finished, editable video.
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button asChild size="xl">
-              <Link href="/register">
-                Start editing free <ArrowRight />
-              </Link>
-            </Button>
-            <Button asChild size="xl" variant="outline">
-              <Link href="/pricing">See pricing</Link>
-            </Button>
-          </div>
-          <p className="text-sm text-ink-3">No card needed. 500 free coins for the AI tools.</p>
-        </div>
-        <AgentDemo />
+    <section aria-labelledby="hero-heading" className="stage relative isolate overflow-hidden">
+      <div aria-hidden="true" className="absolute inset-0 -z-10">
+        <LoopVideo src={media.video!} poster={media.poster!} width={clip.width} height={clip.height} label="" eager className="h-full w-full opacity-55" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(10,10,11,0.35)_0%,rgba(10,10,11,0.85)_70%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#0a0a0b]" />
       </div>
-    </section>
-  );
-}
-
-function TwoAgents() {
-  return (
-    <section aria-labelledby="agents-heading" className="page py-[var(--space-section)]">
-      <div className="mb-12 grid gap-4 md:grid-cols-[1fr_1fr] md:items-end">
-        <h2 id="agents-heading" className="h2 max-w-[16ch]">
-          Two agents. <span className="accent-serif">One</span> timeline.
-        </h2>
-        <p className="lead max-w-[48ch] md:justify-self-end">
-          Start with footage you shot, or with nothing but an idea. Either way you end up in the same editor, where every
-          change can be adjusted by hand.
+      <div className="page grid justify-items-center gap-8 pb-20 pt-20 text-center md:pb-28 md:pt-28">
+        <p className="eyebrow">Kling 4.0 · Seedance 2.5 · MiniMax H3 · Grok Imagine 1.5 · FLUX 3.1 · Veo 3.1</p>
+        <h1 id="hero-heading" className="h1 max-w-[16ch] text-balance text-white">
+          Make the video you <span className="accent-serif text-[1.08em] text-signal">picture</span>.
+        </h1>
+        <p className="lead max-w-[54ch] text-balance">
+          Type the shot, pick one of six AI video models and get the clip, with sound if you want it. Every price is shown in coins before you generate.
+        </p>
+        <PromptComposer modes={MODES} prices={prices} suggestions={SUGGESTIONS} className="w-full max-w-3xl text-left" />
+        <p className="text-[13px] text-white/50">
+          The clip behind this text was made in Vidy with Kling 4.0 from the prompt &ldquo;{clip.prompt.split(",")[0]}&rdquo;.
         </p>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
-        <article className="surface-editor grid content-between gap-10 rounded-feature bg-paper p-8 text-ink shadow-2 md:p-10">
+    </section>
+  );
+}
+
+function Gallery() {
+  // Videos only: the source images and edits appear in the before-and-after rows below.
+  const items = SHOWCASE.filter((s) => s.id !== HERO_CLIP && s.kind === "video");
+  return (
+    <section aria-labelledby="gallery-heading" className="stage">
+      <div className="page grid gap-10 pb-[var(--space-section)] pt-6">
+        <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="grid gap-3">
-            <p className="eyebrow">For footage you have</p>
-            <h3 className="h3">The editing agent</h3>
-            <p className="max-w-[52ch] leading-relaxed text-ink-2">
-              Upload a talking-head video, a podcast or a tutorial and say what you want. It transcribes every word, plans
-              the edit, applies it and shows you each step.
-            </p>
+            <h2 id="gallery-heading" className="h2 text-white">
+              Made in Vidy
+            </h2>
+            <p className="lead max-w-[52ch]">Every clip here came out of Vidy&apos;s own tools, sound included. Hover one to read its prompt, then run it yourself.</p>
           </div>
-          <ul className="grid gap-2.5 text-[15px] sm:grid-cols-2">
-            {["Remove filler words and silences", "Edit by deleting text", "Captions in your style", "Vertical clips from long videos"].map((t) => (
-              <li key={t} className="flex gap-2.5 text-ink-2">
-                <Check className="mt-1 size-4 shrink-0 text-signal" aria-hidden="true" />
-                {t}
-              </li>
-            ))}
-          </ul>
-        </article>
-        <article className="grid content-between gap-10 rounded-feature border border-line bg-surface p-8 shadow-1 md:p-10">
-          <div className="grid gap-3">
-            <p className="eyebrow">For ideas you have</p>
-            <h3 className="h3">The video generator agent</h3>
-            <p className="max-w-[46ch] leading-relaxed text-ink-2">
-              Describe the video. It writes the script, generates each scene, the voiceover and the music, and assembles it all
-              into an editable project.
-            </p>
-          </div>
-          <div className="grid grid-cols-3 gap-2" aria-hidden="true">
-            {["Script", "Scenes", "Voice and music"].map((s, i) => (
-              <div key={s} className="grid gap-2 rounded-[12px] bg-surface-2 p-3">
-                <span className="tabular text-xs text-ink-3">0{i + 1}</span>
-                <span className="text-sm font-medium">{s}</span>
-              </div>
-            ))}
-          </div>
-        </article>
+          <Button asChild variant="signal" size="lg">
+            <Link href="/tools/text-to-video">
+              Open text to video <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+        <div className="columns-1 gap-4 sm:columns-2 lg:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
+          {items.map((item) => (
+            <ShowcaseCard key={item.id} item={item} />
+          ))}
+        </div>
       </div>
     </section>
   );
 }
 
-function Principles() {
+function PairRow({ ids, heading, text, id }: { ids: string[]; heading: string; text: string; id: string }) {
   return (
-    <section aria-labelledby="principles-heading" className="border-y border-line bg-surface-2/50">
-      <div className="page grid gap-12 py-[var(--space-section)] lg:grid-cols-[1fr_2fr]">
-        <div className="grid content-start gap-4">
-          <h2 id="principles-heading" className="h2 max-w-[13ch]">
-            Edits you can <span className="accent-serif">trust</span>.
+    <section aria-labelledby={id} className="page grid gap-10 py-[var(--space-section)]">
+      <div className="grid max-w-2xl gap-3">
+        <h2 id={id} className="h2">
+          {heading}
+        </h2>
+        <p className="lead">{text}</p>
+      </div>
+      <ul className="grid gap-x-8 gap-y-12 md:grid-cols-2">
+        {ids.map((resultId) => {
+          const result = showcaseItem(resultId);
+          const source = showcaseItem(result.from!);
+          const sourceMedia = showcaseMedia(source);
+          return (
+            <li key={resultId} className="grid content-start gap-3">
+              <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3">
+                <figure className="grid gap-1.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- CDN media with known size */}
+                  <img src={sourceMedia.thumb} width={source.width} height={source.height} alt={`Before: ${source.title}`} loading="lazy" decoding="async" className="h-auto w-full rounded-panel" />
+                  <figcaption className="eyebrow">Before</figcaption>
+                </figure>
+                <ShowcaseCard item={result} />
+              </div>
+              <p className="text-sm leading-relaxed text-ink-2">
+                <span className="font-medium text-ink">{showcaseModelLabel(result)}.</span> {result.prompt || "Background removed automatically, no prompt needed."}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Models({ rows }: { rows: { tool: string; href: string; prices: ModelPrice[] }[] }) {
+  return (
+    <section aria-labelledby="models-heading" className="border-y border-line bg-surface-2/50">
+      <div className="page grid gap-10 py-[var(--space-section)] lg:grid-cols-[1fr_2fr] [&>*]:min-w-0">
+        <div className="grid content-start gap-3">
+          <h2 id="models-heading" className="h2">
+            Every model, one balance
           </h2>
-          <p className="max-w-[36ch] leading-relaxed text-ink-2">
-            An AI that edits video has to be precise and honest about what it did. These are the rules ours follows.
+          <p className="lead">
+            Prices come from each model&apos;s published rate, for its default length and quality. Longer or sharper clips cost more, and you see the exact number before you generate.
           </p>
         </div>
-        <ol className="grid gap-x-10 gap-y-12 sm:grid-cols-2">
-          {PRINCIPLES.map((p, i) => (
-            <li key={p.title} className="grid content-start gap-3 border-t border-ink pt-5">
-              <div className="flex items-center justify-between">
-                <span className="tabular text-sm text-ink-3">0{i + 1}</span>
-                <p.icon className="size-5 text-ink-3" aria-hidden="true" />
-              </div>
-              <h3 className="text-xl font-semibold tracking-tight">{p.title}</h3>
-              <p className="leading-relaxed text-ink-2">{p.text}</p>
-            </li>
+        <div className="grid gap-8">
+          {rows.map((r) => (
+            <div key={r.tool} className="grid gap-2">
+              <h3 className="eyebrow">
+                <Link href={r.href} className="hover:text-ink">
+                  {r.tool}
+                </Link>
+              </h3>
+              <ul className="divide-y divide-line rounded-panel border border-line bg-surface">
+                {r.prices.map((p) => (
+                  <li key={p.slug} className="grid gap-1 px-4 py-3 sm:grid-cols-[11rem_1fr_auto] sm:items-baseline sm:gap-4">
+                    <span className="font-medium">{p.label}</span>
+                    <span className="text-[13px] text-ink-3">{p.note}</span>
+                    <span className="tabular text-sm sm:whitespace-nowrap">
+                      {p.coins.toLocaleString("en-US")} coins <span className="text-ink-3">{p.basis}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ol>
+        </div>
       </div>
     </section>
   );
 }
 
 function ToolIndex() {
-  const groups = liveToolsByCategory().filter((g) => g.category.id !== "agents");
+  const groups = liveToolsByCategory();
   if (!groups.length) return null;
   return (
-    <section aria-labelledby="tools-heading" className="page py-[var(--space-section)]">
-      <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
-        <h2 id="tools-heading" className="h2 max-w-[18ch]">
-          Every tool, inside the editor.
+    <section aria-labelledby="tools-heading" className="page grid gap-10 py-[var(--space-section)]">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h2 id="tools-heading" className="h2">
+          Every tool
         </h2>
-        <Button asChild variant="outline">
-          <Link href="/tools">
-            All tools <ArrowRight />
-          </Link>
-        </Button>
+        <Link href="/tools" className="text-sm font-medium underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+          See all tools
+        </Link>
       </div>
-      <div className="grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
         {groups.map(({ category, tools }) => (
-          <div key={category.id} className="grid content-start gap-4">
-            <div className="grid gap-1">
-              <h3 className="font-semibold">{category.name}</h3>
-              <p className="text-sm text-ink-3">{category.blurb}</p>
-            </div>
+          <div key={category.id} className="grid content-start gap-3">
+            <h3 className="font-semibold">{category.name}</h3>
             <ul className="grid gap-1 border-t border-line pt-3">
               {tools.map((t) => (
                 <li key={t.slug}>
-                  <Link href={`/tools/${t.slug}`} className="group flex items-center justify-between rounded-[8px] py-1.5 text-[15px] text-ink-2 hover:text-ink">
+                  <Link href={`/tools/${t.slug}`} className="group flex items-center justify-between py-1.5 text-[15px] text-ink-2 hover:text-ink">
                     {t.name}
-                    <ArrowRight className="size-3.5 -translate-x-1 opacity-0 transition-[opacity,transform] group-hover:translate-x-0 group-hover:opacity-100" aria-hidden="true" />
+                    <ArrowUpRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
                   </Link>
                 </li>
               ))}
@@ -201,7 +204,7 @@ function PlanStrip() {
       <div className="grid gap-8 rounded-feature border border-line bg-surface p-8 shadow-1 md:p-12 lg:grid-cols-[1fr_2fr] lg:items-center">
         <div className="grid gap-3">
           <h2 id="plans-heading" className="h3">
-            Start free. Pay for exports and AI as you grow.
+            Start with 500 free coins. Add a plan when you need more.
           </h2>
           <Link href="/pricing" className="text-sm font-medium underline decoration-line-strong underline-offset-4 hover:decoration-ink">
             Compare plans
@@ -217,10 +220,7 @@ function PlanStrip() {
                   {formatPrice(p.priceUsdCents)}
                   {p.priceUsdCents > 0 ? <span className="text-sm font-normal text-ink-3"> /mo</span> : null}
                 </dd>
-                <dd className="text-[13px] text-ink-3">
-                  {p.maxExportHeight === 2160 ? "4K" : `${p.maxExportHeight}p`}
-                  {p.watermark ? " with watermark" : ""}
-                </dd>
+                <dd className="text-[13px] text-ink-3">{p.monthlyCoins ? `${p.monthlyCoins.toLocaleString("en-US")} coins a month` : "500 coins to start"}</dd>
               </div>
             );
           })}
@@ -230,41 +230,71 @@ function PlanStrip() {
   );
 }
 
-function ClosingCta() {
-  return (
-    <section className="page pt-[var(--space-section)]">
-      <div className="surface-editor relative overflow-hidden rounded-media bg-paper px-8 py-16 text-ink md:px-16 md:py-24">
-        <div aria-hidden="true" className="absolute -right-24 -top-24 size-80 rounded-full bg-signal/15 blur-3xl" />
-        <div className="relative grid max-w-2xl gap-6">
-          <h2 className="display text-[clamp(2.6rem,1.6rem+4vw,5rem)]">Your next edit is a sentence away.</h2>
-          <div className="flex flex-wrap items-center gap-4">
-            <Button asChild size="xl" variant="signal">
-              <Link href="/register">
-                <AudioLines /> Start free
-              </Link>
-            </Button>
-            <span className="flex items-center gap-2 text-sm text-ink-3">
-              <Captions className="size-4" aria-hidden="true" /> 720p exports on the Free plan
-            </span>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+function faqItems(img: ModelPrice[], t2v: ModelPrice[]) {
+  const flux = img.find((p) => p.slug === "blackforestlabs/flux-3.1/text-to-image")?.coins;
+  const kling = t2v.find((p) => p.slug === "kling/v4/text-to-video")?.coins;
+  const examples = [flux ? `a 1K image with FLUX 3.1 is ${flux.toLocaleString("en-US")} coins` : "", kling ? `a 5 second 1080p Kling 4.0 clip is ${kling.toLocaleString("en-US")} coins` : ""].filter(Boolean);
+  return [
+    {
+      q: "What is Vidy?",
+      a: "Vidy is an online AI studio for video and images. You describe a shot or upload a picture, pick a model such as Kling 4.0, Seedance 2.5 or FLUX 3.1, and get an MP4 or image you can download. It also removes backgrounds and turns speech into text and subtitle files.",
+    },
+    {
+      q: "Which AI models can I use?",
+      a: "For video: Kling 4.0, Seedance 2.5, MiniMax H3, Grok Imagine 1.5, FLUX 3.1 Video and Google Veo 3.1 Fast. For images: FLUX 3.1, Seedream 5.5 and Nano Banana, plus FLUX 3.1 Edit, Seedream 5.5 Edit and Nano Banana Edit for changing an image you upload.",
+    },
+    {
+      q: "How much does a generation cost?",
+      a: `You pay in coins, and 1 coin is $0.001. Each model shows its price before you generate${examples.length ? `: ${examples.join(" and ")}` : ""}. If a run fails, the coins go back to your balance.`,
+    },
+    {
+      q: "Is Vidy free?",
+      a: "Creating an account is free and comes with 500 coins, enough for several images or a short low-resolution clip. Plans start at $9 a month and add a monthly coin allowance.",
+    },
+    {
+      q: "Do I need to install anything?",
+      a: "No. Vidy runs in a modern browser such as Chrome, Edge, Firefox or Safari, on a computer or a phone.",
+    },
+  ];
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [composerT2v, composerImg, t2v, i2v, img] = await Promise.all([
+    falToolRawPrices("text-to-video"),
+    falToolRawPrices("ai-image-generator"),
+    falToolPrices("text-to-video"),
+    falToolPrices("image-to-video"),
+    falToolPrices("ai-image-generator"),
+  ]);
   const offers = PLAN_ORDER.map((id) => ({ name: PLANS[id].name, priceUsd: PLANS[id].priceUsdCents / 100 }));
   return (
     <>
       <JsonLd id="home-software" data={softwareApplicationLd(offers)} />
-      <Hero />
-      <TwoAgents />
-      <Principles />
+      <JsonLd id="home-gallery" data={showcaseLd(SHOWCASE.filter((s) => s.id === HERO_CLIP || s.kind === "video"), "Made in Vidy", "/")} />
+      <Hero prices={[...composerT2v, ...composerImg]} />
+      <Gallery />
+      <PairRow
+        id="motion-heading"
+        ids={MOTION_PAIRS}
+        heading="Bring a still image to life"
+        text="Start from your own picture so the product, face or scene stays exactly as it is. Each clip below was animated from the image beside it."
+      />
+      <Models
+        rows={[
+          { tool: "Text to video", href: "/tools/text-to-video", prices: t2v },
+          { tool: "Image to video", href: "/tools/image-to-video", prices: i2v },
+          { tool: "Image generation", href: "/tools/ai-image-generator", prices: img },
+        ].filter((r) => r.prices.length)}
+      />
+      <PairRow
+        id="edit-heading"
+        ids={EDIT_PAIRS}
+        heading="Change an image with words"
+        text="Describe the change and keep everything else. Move a product to a new scene, change the season, or cut the subject out."
+      />
       <ToolIndex />
       <PlanStrip />
-      <FaqList id="home" items={FAQ} />
-      <ClosingCta />
+      <FaqList id="home" items={faqItems(img, t2v)} />
     </>
   );
 }

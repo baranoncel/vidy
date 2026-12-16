@@ -30,6 +30,8 @@ export interface ToolPage {
   intro: string[];
   steps: [HowToStep, HowToStep, HowToStep];
   highlights: { title: string; text: string }[];
+  /** Who it is for and what they make with it. */
+  useCases?: { title: string; text: string }[];
   faq: FaqItem[];
   related: string[];
 }

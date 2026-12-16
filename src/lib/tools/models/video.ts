@@ -1,5 +1,5 @@
 /**
- * The newest video models on fal (checked 2026-12-16). Prices are fal's
+ * Current video models on fal (checked 2026-12-16). Prices are fal's
  * documented per-second rates by resolution, copied from each model page
  * (https://fal.ai/models/<slug>/llms.txt, "## Pricing"); the DB row for each
  * slug is per_usd at 1.0, so the estimate below is the whole price.
@@ -45,7 +45,7 @@ export const TEXT_TO_VIDEO_MODELS: ToolModel[] = [
   {
     slug: "kling/v4/text-to-video",
     label: "Kling 4.0",
-    note: "Kuaishou's newest model. 720p to 4K, 3 to 15 seconds.",
+    note: "Kuaishou's Kling 4.0. 720p to 4K, 3 to 15 seconds.",
     fields: [prompt({ placeholder: "A slow dolly shot through a rain-soaked neon street at night, reflections on the asphalt" }), klingDuration, wideShapes(), klingResolution],
     build: (v) => ({ prompt: s(v.prompt), duration: secondsOf(v, "5"), aspect_ratio: s(v.aspect, "16:9"), resolution: s(v.resolution, "1080p") }),
     estimate: (v) => ({ usd: secondsOf(v, "5") * rate(KLING4, s(v.resolution, "1080p")) }),
@@ -53,7 +53,7 @@ export const TEXT_TO_VIDEO_MODELS: ToolModel[] = [
   {
     slug: "bytedance/seedance-2.5/flash/text-to-video",
     label: "Seedance 2.5 Flash",
-    note: "ByteDance's newest model, fast, with sound. Up to 15 seconds.",
+    note: "ByteDance's fast Seedance model, with sound. Up to 15 seconds.",
     fields: [
       prompt({ placeholder: "A chef flips a pancake in a sunlit kitchen, the camera circles around her" }),
       seedanceDuration,
@@ -112,7 +112,7 @@ export const IMAGE_TO_VIDEO_MODELS: ToolModel[] = [
   {
     slug: "kling/v4/image-to-video",
     label: "Kling 4.0",
-    note: "Keeps your subject exactly as drawn. 720p to 4K.",
+    note: "Your image becomes the first frame. 720p to 4K, 3 to 15 seconds.",
     fields: [media("image", "Start image", ["image"]), prompt({ required: false, label: "Motion (optional)", rows: 3, placeholder: "She turns toward the camera and smiles" }), klingDuration, klingResolution],
     build: (v) => ({
       start_image_url: s(v.image),

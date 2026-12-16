@@ -3,11 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { LIVE_TOOLS, TOOL_CATEGORIES, getLiveTool, relatedLiveTools } from "@/content/tools";
-import { pageMetadata, url } from "@/lib/seo";
-import { falToolPrices } from "@/lib/tool-prices";
+import { showcaseFor, showcaseItem, showcaseMedia, type ShowcaseItem } from "@/content/showcase";
+import { LIVE_TOOLS, TOOL_CATEGORIES, getLiveTool, relatedLiveTools, type ToolPage } from "@/content/tools";
+import { howToLd, pageMetadata, url } from "@/lib/seo";
+import { falToolPrices, falToolRawPrices } from "@/lib/tool-prices";
+import { getFalTool } from "@/lib/tools/fal-tools";
 import { Breadcrumbs } from "@/site/Breadcrumbs";
+import { PromptComposer } from "@/site/composer/PromptComposer";
 import { FaqList } from "@/site/FaqList";
+import { LoopVideo } from "@/site/media/LoopVideo";
+import { ShowcaseCard } from "@/site/showcase/ShowcaseCard";
+import { showcaseLd } from "@/site/showcase/showcase-ld";
 import { appHrefFor } from "@/site/tools/app-href";
 import { Button } from "@/ui/button";
 
@@ -23,14 +29,50 @@ type Params = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const tool = getLiveTool((await params).slug);
   if (!tool) return {};
-  return pageMetadata({ path: `/tools/${tool.slug}`, title: tool.title, description: tool.description });
+  const cover = showcaseFor(tool.runner.kind === "fal" ? tool.runner.toolId : "")[0];
+  const media = cover ? showcaseMedia(cover) : null;
+  return pageMetadata({ path: `/tools/${tool.slug}`, title: tool.title, description: tool.description, ogImage: media ? (media.poster ?? media.image) : undefined });
+}
+
+/** Tools whose models all take a prompt get the prompt bar; upload-only tools get a button. */
+function promptTool(tool: ToolPage): string | null {
+  if (tool.runner.kind !== "fal") return null;
+  const fal = getFalTool(tool.runner.toolId);
+  return fal && fal.models.every((m) => m.fields.some((f) => f.kind === "prompt")) ? tool.runner.toolId : null;
+}
+
+function HeroMedia({ item }: { item: ShowcaseItem }) {
+  const media = showcaseMedia(item);
+  const source = item.from ? showcaseItem(item.from) : null;
+  return (
+    <figure className="relative">
+      <div className="overflow-hidden rounded-media shadow-3 ring-1 ring-white/10">
+        {media.video ? (
+          <LoopVideo src={media.video} poster={media.poster!} width={item.width} height={item.height} label={item.title} eager />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
+          <img src={media.image} width={item.width} height={item.height} alt={item.title} fetchPriority="high" className={item.toolId === "background-remover" ? "checkerboard block h-auto w-full" : "block h-auto w-full"} />
+        )}
+      </div>
+      {source ? (
+        // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
+        <img src={showcaseMedia(source).thumb} width={source.width} height={source.height} alt={`Before: ${source.title}`} className="absolute -bottom-5 -left-5 w-1/3 rounded-panel shadow-3 ring-4 ring-[#0a0a0b]" />
+      ) : null}
+      <figcaption className="mt-8 text-[13px] text-white/55">
+        Made in Vidy{item.prompt ? <>: &ldquo;{item.prompt}&rdquo;</> : "."}
+      </figcaption>
+    </figure>
+  );
 }
 
 export default async function ToolPageView({ params }: Params) {
   const tool = getLiveTool((await params).slug);
   if (!tool) notFound();
   const category = TOOL_CATEGORIES.find((c) => c.id === tool.category)!;
-  const prices = tool.runner.kind === "fal" ? await falToolPrices(tool.runner.toolId) : [];
+  const falId = tool.runner.kind === "fal" ? tool.runner.toolId : null;
+  const [prices, rawPrices] = falId ? await Promise.all([falToolPrices(falId), falToolRawPrices(falId)]) : [[], []];
+  const examples = falId ? showcaseFor(falId) : [];
+  const composerTool = promptTool(tool);
   const related = relatedLiveTools(tool);
   const href = appHrefFor(tool);
   const path = `/tools/${tool.slug}`;
@@ -44,77 +86,118 @@ export default async function ToolPageView({ params }: Params) {
     applicationCategory: "MultimediaApplication",
     operatingSystem: "Web browser",
     isAccessibleForFree: true,
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free plan with 500 starter coins" },
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free account with 500 starter coins" },
   };
 
   return (
     <>
       <JsonLd id="tool-app" data={appLd} />
-      <section className="grain">
-        <div className="page grid gap-8 pb-16 pt-12">
-          <Breadcrumbs
-            items={[
-              { name: "Home", path: "/" },
-              { name: "Tools", path: "/tools" },
-              { name: tool.name, path },
-            ]}
-          />
-          <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-end">
-            <div className="grid gap-6">
-              <p className="eyebrow">{category.name}</p>
-              <h1 className="h1 max-w-[18ch] text-balance">{tool.h1}</h1>
-              <p className="lead max-w-[52ch]">{tool.tagline}</p>
+      <JsonLd id="tool-howto" data={howToLd(`How to use ${tool.name.toLowerCase()}`, tool.tagline, tool.steps)} />
+      {examples.length ? <JsonLd id="tool-examples" data={showcaseLd(examples, `${tool.name} examples`, path)} /> : null}
+
+      <section aria-labelledby="tool-heading" className="stage relative isolate overflow-hidden">
+        <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 size-[36rem] rounded-full bg-signal/10 blur-3xl" />
+        <div className="page grid gap-10 pb-20 pt-10 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14">
+          <div className="grid content-start gap-6">
+            <div className="[&_a:hover]:text-white [&_nav]:text-white/50">
+              <Breadcrumbs
+                items={[
+                  { name: "Home", path: "/" },
+                  { name: "Tools", path: "/tools" },
+                  { name: tool.name, path },
+                ]}
+              />
+            </div>
+            <p className="eyebrow">{category.name}</p>
+            <h1 id="tool-heading" className="h1 max-w-[18ch] text-balance text-white">
+              {tool.h1}
+            </h1>
+            <p className="lead max-w-[52ch]">{tool.tagline}</p>
+            {composerTool ? (
+              <PromptComposer modes={[{ toolId: composerTool, slug: tool.slug, label: tool.name }]} prices={rawPrices} />
+            ) : (
               <div className="flex flex-wrap items-center gap-3">
-                <Button asChild size="xl" variant={tool.category === "agents" ? "signal" : "primary"}>
+                <Button asChild size="xl" variant="signal">
                   <Link href={href}>
                     Open {tool.name.toLowerCase()} <ArrowRight />
                   </Link>
                 </Button>
-                <span className="text-sm text-ink-3">Free account, 500 coins to start</span>
+                <span className="text-sm text-white/55">Free account, 500 coins to start</span>
               </div>
+            )}
+          </div>
+          {examples[0] ? <HeroMedia item={examples.find((e) => e.kind === "video") ?? examples[examples.length - 1]} /> : null}
+        </div>
+      </section>
+
+      {examples.length > 1 ? (
+        <section aria-labelledby="examples-heading" className="page grid gap-8 py-[var(--space-section)]">
+          <div className="grid max-w-2xl gap-3">
+            <h2 id="examples-heading" className="h2">
+              Examples made with {tool.name.toLowerCase()}
+            </h2>
+            <p className="lead">Real results with the exact prompt and model that made them. Use a prompt to open the tool with the same settings.</p>
+          </div>
+          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {examples.map((item) => (
+              <ShowcaseCard key={item.id} item={item} captioned />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="about-heading" className="border-y border-line bg-surface-2/50">
+        <div className="page grid gap-12 py-[var(--space-section)] lg:grid-cols-[1fr_1fr]">
+          <div className="grid content-start gap-5">
+            <h2 id="about-heading" className="h2">
+              What is {tool.name.toLowerCase()}?
+            </h2>
+            <div className="grid gap-4 text-[17px] leading-relaxed text-ink-2">
+              {tool.intro.map((p) => (
+                <p key={p.slice(0, 32)}>{p}</p>
+              ))}
             </div>
-            {prices.length ? (
-              <aside aria-label="Models and prices" className="grid gap-2 rounded-feature border border-line bg-surface p-5 shadow-1">
-                <p className="eyebrow">Models and prices</p>
-                <ul className="divide-y divide-line">
-                  {prices.map((p) => (
-                    <li key={p.slug} className="grid gap-0.5 py-3">
-                      <div className="flex items-baseline justify-between gap-4">
-                        <span className="font-medium">{p.label}</span>
-                        <span className="tabular whitespace-nowrap text-sm">
-                          {p.coins.toLocaleString("en-US")} coins {p.basis}
-                        </span>
-                      </div>
-                      <span className="text-[13px] text-ink-3">{p.note}</span>
-                    </li>
-                  ))}
-                </ul>
-              </aside>
-            ) : null}
+          </div>
+          <div className="grid content-start gap-5">
+            <h2 className="h3">How to use {tool.name.toLowerCase()}</h2>
+            <ol className="grid gap-6">
+              {tool.steps.map((s, i) => (
+                <li key={s.name} className="grid grid-cols-[3rem_1fr] gap-4 border-t border-line pt-5">
+                  <span className="display text-[2.6rem] leading-none text-ink-3">{i + 1}</span>
+                  <div className="grid gap-1">
+                    <h3 className="text-lg font-semibold tracking-tight">{s.name}</h3>
+                    <p className="leading-relaxed text-ink-2">{s.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </section>
 
-      <section aria-label="About this tool" className="page grid gap-12 py-[var(--space-section)] lg:grid-cols-[1fr_1fr]">
-        <div className="grid content-start gap-5 text-[17px] leading-relaxed text-ink-2">
-          {tool.intro.map((p) => (
-            <p key={p.slice(0, 32)}>{p}</p>
-          ))}
-        </div>
-        <ol aria-label="How it works" className="grid content-start gap-6">
-          {tool.steps.map((s, i) => (
-            <li key={s.name} className="grid grid-cols-[3rem_1fr] gap-4 border-t border-line pt-5">
-              <span className="display text-[2.6rem] leading-none text-ink-3">{i + 1}</span>
-              <div className="grid gap-1">
-                <h2 className="text-lg font-semibold tracking-tight">{s.name}</h2>
-                <p className="leading-relaxed text-ink-2">{s.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {prices.length ? (
+        <section aria-labelledby="models-heading" className="page grid gap-8 py-[var(--space-section)] lg:grid-cols-[1fr_2fr] [&>*]:min-w-0">
+          <div className="grid content-start gap-3">
+            <h2 id="models-heading" className="h2">
+              Models and prices
+            </h2>
+            <p className="lead">1 coin is $0.001. The exact price for your settings is shown before you generate, and failed runs are refunded.</p>
+          </div>
+          <ul className="divide-y divide-line rounded-panel border border-line bg-surface">
+            {prices.map((p) => (
+              <li key={p.slug} className="grid gap-1 px-5 py-4 sm:grid-cols-[12rem_1fr_auto] sm:items-baseline sm:gap-4">
+                <h3 className="font-semibold">{p.label}</h3>
+                <p className="text-[14px] text-ink-3">{p.note}</p>
+                <p className="tabular text-sm sm:whitespace-nowrap">
+                  {p.coins.toLocaleString("en-US")} coins <span className="text-ink-3">{p.basis}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
-      <section aria-labelledby="highlights-heading" className="border-y border-line bg-surface-2/50">
+      <section aria-labelledby="highlights-heading" className={prices.length ? "border-t border-line" : ""}>
         <div className="page grid gap-10 py-[var(--space-section)]">
           <h2 id="highlights-heading" className="h2 max-w-[20ch]">
             Why use Vidy for this
@@ -130,10 +213,28 @@ export default async function ToolPageView({ params }: Params) {
         </div>
       </section>
 
+      {tool.useCases?.length ? (
+        <section aria-labelledby="uses-heading" className="stage">
+          <div className="page grid gap-10 py-[var(--space-section)] lg:grid-cols-[1fr_2fr]">
+            <h2 id="uses-heading" className="h2 text-white">
+              What people make with it
+            </h2>
+            <ul className="grid gap-px overflow-hidden rounded-panel bg-white/10 sm:grid-cols-2">
+              {tool.useCases.map((u) => (
+                <li key={u.title} className="grid content-start gap-1.5 bg-[#0a0a0b] p-6">
+                  <h3 className="font-semibold text-white">{u.title}</h3>
+                  <p className="text-[15px] leading-relaxed text-white/65">{u.text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
       <FaqList id={`tool-${tool.slug}`} items={tool.faq} />
 
       {related.length ? (
-        <section aria-labelledby="related-heading" className="page">
+        <section aria-labelledby="related-heading" className="page pb-[var(--space-section)]">
           <h2 id="related-heading" className="h3 mb-6">
             Related tools
           </h2>

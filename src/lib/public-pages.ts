@@ -15,8 +15,8 @@ export interface PublicPage {
 export const STATIC_PAGES: PublicPage[] = [
   {
     path: "/",
-    title: "Vidy: Online AI Video Editor and AI Video Generator",
-    description: "Edit video by chatting with an AI editing agent, or turn a prompt into a finished video. Subtitles, voiceovers, cuts and exports, all in your browser.",
+    title: "Vidy: AI Video Generator with Kling 4.0, Seedance 2.5 and More",
+    description: "Make AI videos and images from a prompt with Kling 4.0, Seedance 2.5, MiniMax H3, Grok Imagine and FLUX 3.1. See the price before you generate.",
     priority: 1,
     changeFrequency: "weekly",
   },

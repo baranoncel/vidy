@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 export const SITE = {
   name: "Vidy",
   domain: process.env.NEXT_PUBLIC_APP_URL || "https://www.vidy.ai",
-  title: "Vidy: Online AI Video Editor and AI Video Generator",
+  title: "Vidy: AI Video Generator with Kling 4.0, Seedance 2.5 and More",
   description:
-    "Edit video by chatting with an AI editing agent, or turn a prompt into a finished video. Subtitles, voiceovers, cuts and exports, all in your browser.",
+    "Make AI videos and images from a prompt with Kling 4.0, Seedance 2.5, MiniMax H3, Grok Imagine and FLUX 3.1. See the price before you generate.",
   twitter: "@vidyai",
   defaultLocale: "en",
 } as const;
@@ -53,7 +53,8 @@ export function buildMetadata(feature: FeatureSeo): Metadata {
       siteName: SITE.name,
       title: titleFull,
       description: feature.description,
-      images: [{ url: ogImage, width: 1200, height: 630, alt: feature.title }],
+      // Only the generated fallback is known to be 1200x630; a page's own image declares no size rather than a wrong one.
+      images: [feature.ogImage ? { url: ogImage, alt: feature.title } : { url: ogImage, width: 1200, height: 630, alt: feature.title }],
     },
     twitter: {
       card: "summary_large_image",

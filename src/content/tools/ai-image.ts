@@ -2,69 +2,6 @@ import type { ToolPage } from "./types";
 
 export const AI_IMAGE_TOOLS: ToolPage[] = [
   {
-    slug: "ai-image-generator",
-    name: "AI image generator",
-    category: "ai-image",
-    status: "planned",
-    runner: { kind: "fal", toolId: "ai-image-generator" },
-    title: "AI Image Generator: Text to Image Online",
-    description: "Create images from text with Nano Banana or FLUX 1.1 Pro Ultra. Up to four images per prompt, in nine aspect ratios, for thumbnails, ads and scenes.",
-    h1: "Generate images from text",
-    tagline: "Thumbnails, product shots, scene art and storyboards from a single prompt.",
-    intro: [
-      "Write what you want to see and pick a model. Nano Banana, Google's Gemini image model, is good at readable text inside images and at following detailed instructions. FLUX 1.1 Pro Ultra is strong at photographic detail.",
-      "Generate up to four variations at once in square, vertical, landscape or cinematic shapes. Every image is saved to your library and can go straight into a video project or be animated with image to video.",
-    ],
-    steps: [
-      { name: "Write a prompt", text: "Describe the subject, setting, light and style. Mention any text that should appear in the image." },
-      { name: "Choose model and shape", text: "Pick Nano Banana or FLUX, the aspect ratio and how many images you want." },
-      { name: "Generate", text: "Download the PNGs, animate one, or add them to a video." },
-    ],
-    highlights: [
-      { title: "Text that reads correctly", text: "Nano Banana renders titles and labels inside the image." },
-      { title: "Up to four at once", text: "Compare variations side by side and keep the best." },
-      { title: "Ready for video", text: "Send an image to image to video or the editor in one click." },
-    ],
-    faq: [
-      { q: "Which model should I use?", a: "Use Nano Banana for images with text, mockups and precise instructions. Use FLUX 1.1 Pro Ultra for photorealistic portraits, products and landscapes." },
-      { q: "What sizes can I make?", a: "1:1, 16:9, 9:16, 4:5, 3:4, 4:3, 3:2, 2:3 and 21:9 with Nano Banana. FLUX supports the same shapes except 4:5." },
-      { q: "Do images have a watermark?", a: "No. Generated images have no Vidy watermark on any plan." },
-      { q: "How much does it cost?", a: "Each image has a fixed price in coins, shown before you generate. Four images cost four times one image." },
-    ],
-    related: ["ai-image-editor", "image-to-video", "image-upscaler", "background-remover"],
-  },
-  {
-    slug: "ai-image-editor",
-    name: "AI image editor",
-    category: "ai-image",
-    status: "planned",
-    runner: { kind: "fal", toolId: "ai-image-editor" },
-    title: "AI Photo Editor: Edit Images With a Prompt",
-    description: "Edit a photo by describing the change: swap backgrounds, change colors, add or remove objects. Nano Banana Edit and FLUX Kontext keep the rest intact.",
-    h1: "Edit images by describing the change",
-    tagline: "Say what should be different. Everything else in the picture stays as it was.",
-    intro: [
-      "Upload an image and write the change: replace the background, change the color of a jacket, remove a person, add a product to a table. The model edits only what you describe.",
-      "Nano Banana Edit accepts up to four images, so you can combine a product with a scene or a face with an outfit. FLUX Kontext Pro is precise for small local changes to a single image.",
-    ],
-    steps: [
-      { name: "Upload the image", text: "PNG, JPG or WebP. Add up to four with Nano Banana Edit." },
-      { name: "Describe the change", text: "Be specific about what changes and what must stay the same." },
-      { name: "Generate", text: "Download the result or keep editing it with another prompt." },
-    ],
-    highlights: [
-      { title: "Keeps what matters", text: "Faces, products and layout stay consistent while the change is applied." },
-      { title: "Combine images", text: "Put your product into a new scene by uploading both." },
-      { title: "Edit in rounds", text: "Use the result as the next input to refine step by step." },
-    ],
-    faq: [
-      { q: "Can I change only the background?", a: "Yes. Write something like: replace the background with a sunlit beach and keep the person unchanged." },
-      { q: "How many images can I combine?", a: "Up to four with Nano Banana Edit. FLUX Kontext Pro edits one image at a time." },
-      { q: "Will it keep faces the same?", a: "Both models are designed to preserve identity. Saying explicitly that the face must stay unchanged helps." },
-    ],
-    related: ["ai-image-generator", "background-remover", "image-upscaler", "image-to-video"],
-  },
-  {
     slug: "image-upscaler",
     name: "Image upscaler",
     category: "ai-image",
@@ -102,11 +39,12 @@ export const AI_IMAGE_TOOLS: ToolPage[] = [
     status: "live",
     runner: { kind: "fal", toolId: "background-remover" },
     title: "Remove Image Background: Transparent PNG",
-    description: "Remove the background from any photo in seconds and download a transparent PNG. Bria RMBG 2.0 keeps fine detail such as curly hair.",
+    description: "Remove the background from any photo in seconds and download a transparent PNG. Choose Bria RMBG 3.0 or RMBG 2.0, which keeps fine detail like curly hair.",
     h1: "Remove the background from an image",
     tagline: "Get a clean cut-out of a person or product on a transparent background.",
     intro: [
-      "Upload a photo and Bria RMBG 2.0 separates the subject from the background and keeps fine detail such as curly and flyaway hair. The result is a PNG with transparency, ready for thumbnails, product listings and video overlays.",
+      "A background remover separates the subject of a photo from everything behind it and gives you the subject alone on a transparent background. Upload a picture and the subject is found automatically; there is nothing to trace or mask.",
+      "Choose Bria RMBG 3.0, the newer version, or Bria RMBG 2.0, which keeps fine detail such as curly and flyaway hair. The result is a PNG with transparency, ready for thumbnails, product listings, stickers and video overlays.",
     ],
     steps: [
       { name: "Upload the image", text: "PNG, JPG or WebP." },
@@ -114,7 +52,7 @@ export const AI_IMAGE_TOOLS: ToolPage[] = [
       { name: "Download the PNG", text: "Use it in thumbnails, product listings or over a video." },
     ],
     highlights: [
-      { title: "Fine hair detail", text: "Keeps curly and flyaway strands instead of cutting them off." },
+      { title: "Two Bria models", text: "RMBG 3.0 is the newer version; RMBG 2.0 keeps curly and flyaway strands instead of cutting them off." },
       { title: "Transparent PNG", text: "Drop it on any color, image or video." },
       { title: "Low fixed cost", text: "One small price per image." },
     ],
@@ -123,6 +61,12 @@ export const AI_IMAGE_TOOLS: ToolPage[] = [
       { q: "Which images can I upload?", a: "PNG, JPG or WebP files." },
       { q: "How is it priced?", a: "One fixed number of coins per image, shown before you start. If a run fails, the coins are refunded." },
     ],
-    related: ["video-background-remover", "ai-image-editor", "image-upscaler"],
+    useCases: [
+      { title: "Product listings", text: "Clean cut-outs for marketplaces and online stores." },
+      { title: "Thumbnails", text: "Put a person in front of a bold color or a new scene." },
+      { title: "Profile photos", text: "Swap a busy background for a plain color." },
+      { title: "Stickers and overlays", text: "Use the transparent PNG over a video or in a design." },
+    ],
+    related: ["ai-image-editor", "ai-image-generator", "image-to-video", "video-background-remover"],
   },
 ];

@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { FAL_TOOLS, getToolModel, validateValues } from "@/lib/tools/fal-tools";
+import { LIVE_TOOLS } from "./tools";
+import { SHOWCASE, showcaseHref } from "./showcase";
+
+describe("showcase", () => {
+  it("has unique ids", () => {
+    expect(new Set(SHOWCASE.map((s) => s.id)).size).toBe(SHOWCASE.length);
+  });
+
+  it.each(SHOWCASE.map((s) => [s.id, s] as const))("%s uses a real model with settings it accepts", (_id, item) => {
+    const tool = FAL_TOOLS[item.toolId];
+    expect(tool).toBeDefined();
+    const model = getToolModel(tool, item.model);
+    expect(model.slug).toBe(item.model);
+    const { errors } = validateValues(model, { ...item.settings, prompt: item.prompt });
+    // Media inputs are not stored with the item; every other field must validate.
+    const nonMedia = Object.keys(errors).filter((k) => model.fields.find((f) => f.name === k)?.kind !== "media");
+    expect(nonMedia).toEqual([]);
+  });
+
+  it("links every item to a published tool page and an existing source image", () => {
+    const live = new Set(LIVE_TOOLS.map((t) => t.slug));
+    for (const item of SHOWCASE) {
+      expect(live.has(item.toolSlug), item.id).toBe(true);
+      if (item.from) expect(SHOWCASE.find((s) => s.id === item.from)?.kind, item.id).toBe("image");
+    }
+  });
+
+  it("reruns with the same model and prompt", () => {
+    const href = showcaseHref(SHOWCASE[0]);
+    const q = new URLSearchParams(href.split("?")[1]);
+    expect(href.startsWith(`/app/tools/${SHOWCASE[0].toolSlug}?`)).toBe(true);
+    expect(q.get("model")).toBe(SHOWCASE[0].model);
+    expect(q.get("prompt")).toBe(SHOWCASE[0].prompt);
+  });
+});

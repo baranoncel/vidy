@@ -8,7 +8,7 @@ export const dynamic = "force-static";
 export function GET() {
   const lines: string[] = [`# ${SITE.name}`, "", `> ${SITE.description}`, ""];
   lines.push(
-    "Vidy is a browser-based video editor. Its lead features are an AI editing agent that edits a real timeline from word-level transcripts, and an AI video generator agent that turns a prompt into an editable video. AI tools are paid with coins (1 coin = $0.001); subscriptions add exports up to 4K without a watermark.",
+    "Vidy is a browser-based AI media studio. It generates video and images from a prompt or an image with current models (Kling 4.0, Seedance 2.5, MiniMax H3, Grok Imagine 1.5, Veo 3.1 Fast, FLUX 3.1, Seedream 5.5, Nano Banana), and has tools for voiceovers, music, sound effects, background removal and transcription. Every run shows its price in coins before it starts (1 coin = $0.001) and failed runs are refunded. Subscriptions add a monthly coin allowance.",
     "",
     "## Pages",
     "",

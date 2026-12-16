@@ -1,5 +1,5 @@
 /**
- * The newest image models on fal (checked 2026-12-16). Prices are fal's
+ * Current image models on fal (checked 2026-12-16). Prices are fal's
  * documented rates, copied from each model page
  * (https://fal.ai/models/<slug>/llms.txt, "## Pricing"); the DB row for each
  * slug is per_usd at 1.0, so the estimate below is the whole price.
@@ -50,7 +50,7 @@ export const IMAGE_GENERATION_MODELS: ToolModel[] = [
   {
     slug: "blackforestlabs/flux-3.1/text-to-image",
     label: "FLUX 3.1",
-    note: "Black Forest Labs' newest. Photoreal detail up to 4K.",
+    note: "Black Forest Labs. Photoreal detail up to 4K.",
     fields: [
       prompt({ placeholder: "Editorial portrait of an elderly fisherman, overcast light, 85mm, film grain" }),
       select("aspect", "Shape", FLUX_SHAPES, "1:1"),
@@ -102,7 +102,7 @@ export const BACKGROUND_REMOVAL_MODELS: ToolModel[] = [
   {
     slug: "bria/rmbg-3",
     label: "Bria RMBG 3.0",
-    note: "Newest Bria model. Clean edges on hair and fur.",
+    note: "Bria's 3.0 cut-out model. Transparent PNG.",
     fields: [media("image", "Image", ["image"])],
     build: (v) => ({ image_url: s(v.image) }),
     estimate: () => ({ usd: 0.018 }),

@@ -23,6 +23,8 @@ export interface ModelPriceRow {
 interface ToolRunnerProps {
   toolId: string;
   prices: ModelPriceRow[];
+  /** Starting model and settings, e.g. from a template or a prompt typed on a public page. */
+  initial?: { model: string; values: Values };
 }
 
 function ScalarField({ field, value, onChange, error, disabled }: { field: Exclude<ToolField, { kind: "media" }>; value: Values[string]; onChange: (v: Values[string]) => void; error?: string; disabled: boolean }) {
@@ -82,12 +84,12 @@ function ScalarField({ field, value, onChange, error, disabled }: { field: Exclu
   }
 }
 
-export function ToolRunner({ toolId, prices }: ToolRunnerProps) {
+export function ToolRunner({ toolId, prices, initial }: ToolRunnerProps) {
   const tool = getFalTool(toolId)!;
   const { mutate } = useSWRConfig();
-  const [modelSlug, setModelSlug] = useState(tool.models[0].slug);
+  const [modelSlug, setModelSlug] = useState(initial?.model ?? tool.models[0].slug);
   const model = getToolModel(tool, modelSlug);
-  const [values, setValues] = useState<Values>(() => defaultValues(model));
+  const [values, setValues] = useState<Values>(() => initial?.values ?? defaultValues(model));
   const [media, setMedia] = useState<Record<string, MediaItem[]>>({});
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const { job, error, submitting, run, reset } = useToolRun(toolId, () => void mutate("/api/coins/balance"));

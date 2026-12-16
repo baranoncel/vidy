@@ -14,10 +14,21 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
+  // The app needs an account. Keep the full path and query (a prompt typed on a
+  // public page travels in it) so the visitor lands back in the same tool after
+  // signing up. Someone arriving with a prompt is most likely new, so they get
+  // the sign-up form; the form links to sign-in with the same next.
+  if ((pathname === "/app" || pathname.startsWith("/app/")) && !sessionCookie) {
+    const url = new URL(request.nextUrl.searchParams.has("prompt") ? "/register" : "/login", request.url);
+    url.search = "";
+    url.searchParams.set("next", pathname + request.nextUrl.search);
+    return NextResponse.redirect(url);
+  }
+
   if (HARD_PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     if (!sessionCookie) {
       const url = new URL("/login", request.url);
-      url.searchParams.set("redirect", pathname);
+      url.searchParams.set("next", pathname);
       return NextResponse.redirect(url);
     }
   }
