@@ -107,7 +107,7 @@ export const FEATURE_SEO: Record<string, FeatureSeo> = {
     path: "/agent",
     title: "Agentic Video Workflow",
     description:
-      "Describe any video idea — Vidy plans a multi-model pipeline (vision, generation, voice, music, lipsync, captions, upscale) and runs it end-to-end with full cost transparency.",
+      "Describe a video idea and Vidy plans a multi-model pipeline (generation, voice, music, lipsync, captions, upscale) and runs it end to end, with costs shown upfront.",
     keywords: ["AI video agent", "multi-model orchestration", "agentic video pipeline"],
     faq: [
       { q: "How is this different from text-to-video?", a: "Text-to-video calls one model. The agent orchestrates many — vision describes your inputs, an LLM plans, then 5–10 specialised models run in sequence to deliver a finished asset." },
@@ -286,6 +286,7 @@ export const FEATURE_SEO: Record<string, FeatureSeo> = {
 
   analytics: {
     path: "/analytics",
+    indexable: false,
     title: "Account Analytics",
     description:
       "See per-feature usage, coin spend, and which models you're getting the most value from. Powered by your own job history.",
@@ -307,8 +308,8 @@ export const FEATURE_SEO: Record<string, FeatureSeo> = {
     ],
   },
 
-  profile: { path: "/profile", title: "Profile", description: "Your account, plan and connected providers.", faq: [] },
-  settings: { path: "/settings", title: "Settings", description: "Manage your account, billing and notifications.", faq: [] },
+  profile: { path: "/profile", indexable: false, title: "Profile", description: "Your account, plan and connected providers.", faq: [] },
+  settings: { path: "/settings", indexable: false, title: "Settings", description: "Manage your account, billing and notifications.", faq: [] },
 
   "ai-video-tools": {
     path: "/ai-video-tools",
@@ -321,5 +322,5 @@ export const FEATURE_SEO: Record<string, FeatureSeo> = {
     ],
   },
 
-  demo: { path: "/demo", title: "Component Demo", description: "Internal showcase.", faq: [] },
+  demo: { path: "/demo", indexable: false, title: "Component Demo", description: "Internal showcase.", faq: [] },
 };

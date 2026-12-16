@@ -26,7 +26,7 @@ import {
   History
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useFeatureRun } from "@/lib/hooks/useFeatureRun";
 import { useFeatureModelOptions } from "@/lib/hooks/useFeatureModelOptions";
@@ -84,7 +84,6 @@ const generateImageSessionName = (prompt: string, model: string): string => {
 };
 
 function ImagePageInner() {
-  const searchParams = useSearchParams();
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
@@ -225,15 +224,18 @@ function ImagePageInner() {
 
   // Check for initial prompt from home page
   useEffect(() => {
-    const initialPrompt = searchParams.get('prompt');
-    const initialFiles = searchParams.get('files');
+    // Read once on mount; useSearchParams would force the whole page to render client-only.
+    const params = new URLSearchParams(window.location.search);
+    const initialPrompt = params.get('prompt');
+    const initialFiles = params.get('files');
     
     if (initialPrompt) {
       setPrompt(initialPrompt);
       handleGenerate(initialPrompt, JSON.parse(initialFiles || '[]'));
       router.replace('/image');
     }
-  }, [searchParams, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, [router]);
 
   const activeSession = sessions.find(s => s.id === activeSessionId);
   const currentSessionResults = sessions.filter(s => 
@@ -523,7 +525,6 @@ function ImagePageInner() {
   );
 } 
 
-import { Suspense as __Sus } from "react";
 export default function ImagePage() {
-  return <__Sus fallback={null}><ImagePageInner /></__Sus>;
+  return <ImagePageInner />;
 }

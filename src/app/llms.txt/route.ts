@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 export const revalidate = 3600;
 
 export async function GET() {
-  const features = Object.values(FEATURE_SEO).filter((f) => f.path !== "/demo");
+  const features = Object.values(FEATURE_SEO).filter((f) => f.indexable !== false);
 
   const lines: string[] = [];
   lines.push(`# ${SITE.name}`);

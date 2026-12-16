@@ -6,27 +6,27 @@ import { prisma } from "@/lib/db";
 import { modelPathFromSlug } from "@/lib/studio-helpers";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
+  // No lastModified on static pages: a timestamp of "now" on every request
+  // tells crawlers nothing and teaches them to ignore our lastmod values.
   const base = SITE.domain.replace(/\/$/, "");
 
-  const features = Object.values(FEATURE_SEO).map((f) => ({
-    url: `${base}${f.path}`,
-    lastModified: now,
-    changeFrequency: "weekly" as const,
-    priority: f.path === "/" ? 1 : 0.7,
-  }));
+  const features = Object.values(FEATURE_SEO)
+    .filter((f) => f.indexable !== false)
+    .map((f) => ({
+      url: `${base}${f.path}`,
+      changeFrequency: "weekly" as const,
+      priority: f.path === "/" ? 1 : 0.7,
+    }));
 
   const studio = [
-    { url: `${base}/studio`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.9 },
+    { url: `${base}/studio`, changeFrequency: "weekly" as const, priority: 0.9 },
     ...Object.values(STUDIO_SEO).map((s) => ({
       url: `${base}${s.path}`,
-      lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.85,
     })),
     ...["/studio/upscale", "/studio/edit", "/studio/lipsync", "/studio/dubbing", "/studio/captions", "/studio/clips", "/studio/train", "/studio/explore", "/studio/marketing", "/studio/cinema", "/studio/character", "/studio/models"].map((p) => ({
       url: `${base}${p}`,
-      lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),
@@ -36,14 +36,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const models = await prisma.falModel.findMany({ where: { enabled: true }, select: { slug: true, updatedAt: true } }).catch(() => []);
   const modelEntries = models.map((m) => ({
     url: `${base}${modelPathFromSlug(m.slug)}`,
-    lastModified: m.updatedAt ?? now,
+    lastModified: m.updatedAt,
     changeFrequency: "monthly" as const,
     priority: 0.6,
   }));
 
   const legal = ["/terms", "/privacy", "/refund"].map((p) => ({
     url: `${base}${p}`,
-    lastModified: now,
     changeFrequency: "yearly" as const,
     priority: 0.3,
   }));

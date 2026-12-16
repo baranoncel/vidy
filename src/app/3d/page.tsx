@@ -25,7 +25,7 @@ import {
   Layers
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useFeatureRun } from "@/lib/hooks/useFeatureRun";
 import { useFeatureModelOptions } from "@/lib/hooks/useFeatureModelOptions";
@@ -83,7 +83,6 @@ const generateThreeDSessionName = (prompt: string, modelType: string): string =>
 };
 
 function ThreeDPageInner() {
-  const searchParams = useSearchParams();
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [activeTab, setActiveTab] = useState<"object" | "character">("object");
@@ -224,15 +223,18 @@ function ThreeDPageInner() {
 
   // Check for initial prompt from home page
   useEffect(() => {
-    const initialPrompt = searchParams.get('prompt');
-    const initialFiles = searchParams.get('files');
+    // Read once on mount; useSearchParams would force the whole page to render client-only.
+    const params = new URLSearchParams(window.location.search);
+    const initialPrompt = params.get('prompt');
+    const initialFiles = params.get('files');
     
     if (initialPrompt) {
       setPrompt(initialPrompt);
       handleGenerate3D(initialPrompt, JSON.parse(initialFiles || '[]'));
       router.replace('/3d');
     }
-  }, [searchParams, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, [router]);
 
   const activeSession = sessions.find(s => s.id === activeSessionId);
   const currentSessionResults = sessions.filter(s => 
@@ -586,7 +588,6 @@ function ThreeDPageInner() {
   );
 } 
 
-import { Suspense as __Sus } from "react";
 export default function ThreeDPage() {
-  return <__Sus fallback={null}><ThreeDPageInner /></__Sus>;
+  return <ThreeDPageInner />;
 }

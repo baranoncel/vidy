@@ -24,9 +24,9 @@ export const metadata: Metadata = {
     siteName: SITE.name,
     title,
     description,
-    images: [{ url: url("/og/studio.png"), width: 1200, height: 630, alt: "Vidy Studio model catalogue" }],
+    images: [{ url: url("/opengraph-image"), width: 1200, height: 630, alt: "Vidy Studio model catalogue" }],
   },
-  twitter: { card: "summary_large_image", title, description, images: [url("/og/studio.png")] },
+  twitter: { card: "summary_large_image", title, description, images: [url("/opengraph-image")] },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
 };
 

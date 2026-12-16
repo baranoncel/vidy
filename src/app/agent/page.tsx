@@ -31,7 +31,7 @@ import {
   History
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useAgentRun } from "@/lib/hooks/useFeatureRun";
 
@@ -604,7 +604,6 @@ const demoWorkflowScenarios = [
 ];
 
 function AgentPageInner() {
-  const searchParams = useSearchParams();
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [activeTab, setActiveTab] = useState<"agent" | "multi-agent">("agent");
@@ -733,8 +732,10 @@ function AgentPageInner() {
 
   // Check for initial prompt from home page
   useEffect(() => {
-    const initialPrompt = searchParams.get('prompt');
-    const initialFiles = searchParams.get('files');
+    // Read once on mount; useSearchParams would force the whole page to render client-only.
+    const params = new URLSearchParams(window.location.search);
+    const initialPrompt = params.get('prompt');
+    const initialFiles = params.get('files');
     
     if (initialPrompt) {
       setPrompt(initialPrompt);
@@ -744,7 +745,8 @@ function AgentPageInner() {
       // Clean up URL
       router.replace('/agent');
     }
-  }, [searchParams, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, [router]);
 
   const activeSession = sessions.find(s => s.id === activeSessionId);
   const currentSessionResults = sessions.filter(s => 
@@ -1593,7 +1595,6 @@ function AgentPageInner() {
   );
 } 
 
-import { Suspense as __Sus } from "react";
 export default function AgentPage() {
-  return <__Sus fallback={null}><AgentPageInner /></__Sus>;
+  return <AgentPageInner />;
 }

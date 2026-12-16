@@ -43,7 +43,9 @@ export const metadata: Metadata = {
     shortcut: "/vidy.svg",
   },
   manifest: "/manifest.json",
-  alternates: { canonical: SITE.domain, types: { "text/plain": [{ url: "/llms.txt", title: "LLMs.txt" }] } },
+  // No canonical here: every page sets its own. A root canonical would be
+  // inherited by every page that forgets one and point it at the homepage.
+  alternates: { types: { "text/plain": [{ url: "/llms.txt", title: "LLMs.txt" }] } },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
 };
 
