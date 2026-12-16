@@ -23,6 +23,8 @@ export type FeatureSeo = {
   ogImage?: string; // absolute URL or path under /
   faq: FaqItem[];
   howTo?: HowToStep[];
+  /** false for private/internal pages: noindex and left out of the sitemap. Default true. */
+  indexable?: boolean;
 };
 
 export type FaqItem = { q: string; a: string };
@@ -34,11 +36,14 @@ export type HowToStep = { name: string; text: string };
  */
 export function buildMetadata(feature: FeatureSeo): Metadata {
   const canonical = url(feature.path);
-  const ogImage = feature.ogImage ? url(feature.ogImage) : url(`/og/${feature.path.replace(/\//g, "") || "home"}.png`);
-  const titleFull = `${feature.title} | ${SITE.name}`;
+  // Root src/app/opengraph-image.tsx is the shared fallback until pages get their own.
+  const ogImage = url(feature.ogImage ?? "/opengraph-image");
+  const indexable = feature.indexable !== false;
+  // The homepage title already leads with the brand; other pages get "… | Vidy".
+  const titleFull = feature.path === "/" ? feature.title : `${feature.title} | ${SITE.name}`;
   return {
     metadataBase: new URL(SITE.domain),
-    title: titleFull,
+    title: { absolute: titleFull },
     description: feature.description,
     keywords: feature.keywords,
     alternates: { canonical },
@@ -57,11 +62,13 @@ export function buildMetadata(feature: FeatureSeo): Metadata {
       images: [ogImage],
       site: SITE.twitter,
     },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-    },
+    robots: indexable
+      ? {
+          index: true,
+          follow: true,
+          googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+        }
+      : { index: false, follow: true },
   };
 }
 

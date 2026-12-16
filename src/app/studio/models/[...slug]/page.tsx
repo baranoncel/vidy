@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title,
     description,
     alternates: { canonical: url(path) },
-    openGraph: { type: "website", url: url(path), siteName: SITE.name, title, description, images: [{ url: url("/og/studio.png"), width: 1200, height: 630, alt: m.displayName }] },
+    openGraph: { type: "website", url: url(path), siteName: SITE.name, title, description, images: [{ url: url("/opengraph-image"), width: 1200, height: 630, alt: m.displayName }] },
     twitter: { card: "summary_large_image", title, description },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
   };

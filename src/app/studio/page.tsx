@@ -32,9 +32,9 @@ export const metadata: Metadata = {
     siteName: SITE.name,
     title: "Vidy Studio",
     description: "Image, video, audio, voice, effects, 3D — every frontier model in one place.",
-    images: [{ url: url("/og/studio.png"), width: 1200, height: 630, alt: "Vidy Studio" }],
+    images: [{ url: url("/opengraph-image"), width: 1200, height: 630, alt: "Vidy Studio" }],
   },
-  twitter: { card: "summary_large_image", title: "Vidy Studio", description: "Generate, edit, animate anything visual.", images: [url("/og/studio.png")] },
+  twitter: { card: "summary_large_image", title: "Vidy Studio", description: "Generate, edit, animate anything visual.", images: [url("/opengraph-image")] },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
 };
 

@@ -14,10 +14,11 @@ export type StudioSeo = {
 
 export function buildStudioMetadata(seo: StudioSeo): Metadata {
   const canonical = url(seo.path);
-  const ogImage = seo.ogImage ? url(seo.ogImage) : url(`/og${seo.path.replace(/\/$/, "")}.png`);
+  // Root src/app/opengraph-image.tsx is the shared fallback until pages get their own.
+  const ogImage = url(seo.ogImage ?? "/opengraph-image");
   const title = seo.metaTitle || `${seo.title} · Vidy Studio`;
   return {
-    title,
+    title: { absolute: title },
     description: seo.description,
     keywords: seo.keywords,
     alternates: { canonical },
