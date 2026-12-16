@@ -5,7 +5,7 @@ export const SUBTITLE_TOOLS: ToolPage[] = [
     slug: "transcribe",
     name: "Transcribe video to text",
     category: "subtitles",
-    status: "planned",
+    status: "live",
     runner: { kind: "fal", toolId: "transcribe" },
     title: "Transcribe Video to Text, with SRT and VTT",
     description: "Turn speech in any video or audio file into text with word-level timestamps and speaker labels. Download TXT, SRT or VTT subtitle files.",
@@ -13,7 +13,7 @@ export const SUBTITLE_TOOLS: ToolPage[] = [
     tagline: "Accurate text with timestamps for every word, ready as a transcript or subtitle file.",
     intro: [
       "Upload a video or recording and ElevenLabs Scribe writes down what was said, detects the language and marks who is speaking. Every word has a start and end time, which is what makes precise subtitles and text-based editing possible.",
-      "Download plain text for notes and articles, or SRT and VTT files for YouTube, Vimeo and video players. To burn styled captions into the video, open it in the editor.",
+      "Download plain text for notes and articles, or SRT and VTT files for YouTube, Vimeo and video players. From a video, only the sound is uploaded: it is taken out in your browser first.",
     ],
     steps: [
       { name: "Upload the file", text: "MP4, MOV, WebM, MP3, WAV or M4A, up to 30 minutes." },
@@ -26,10 +26,10 @@ export const SUBTITLE_TOOLS: ToolPage[] = [
       { title: "Subtitle files", text: "SRT and VTT for YouTube and any web player." },
     ],
     faq: [
-      { q: "Which languages can it transcribe?", a: "ElevenLabs Scribe supports 99 languages and detects the spoken language automatically." },
+      { q: "Which languages can it transcribe?", a: "ElevenLabs Scribe recognizes speech in more than 90 languages and detects the spoken language automatically." },
       { q: "What files can I download?", a: "A plain text transcript, an SRT subtitle file and a WebVTT (.vtt) file." },
       { q: "How is it priced?", a: "By the minute of audio, measured from your file. The cost is shown before you start." },
-      { q: "Can I add the subtitles to the video itself?", a: "Yes. Open the video in the editor to style the captions and burn them into the exported video." },
+      { q: "Do you upload my whole video?", a: "No. Your browser takes the sound out of the video and only that audio is uploaded, which is faster and keeps the picture on your device." },
     ],
     related: ["clean-audio", "text-to-speech", "lip-sync"],
   },

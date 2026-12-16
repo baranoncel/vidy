@@ -16,6 +16,12 @@ describe("extractAudio", () => {
     expect(info.durationSeconds).toBeGreaterThan(2.9);
   });
 
+  it("copies AAC out of a QuickTime .mov", async () => {
+    const out = await extractAudio(fixture("1s.mov"), "take.mov");
+    expect(out.name).toBe("take.m4a");
+    expect(await probeMedia(out)).toMatchObject({ hasVideo: false, hasAudio: true });
+  });
+
   it("reports a video without sound", async () => {
     await expect(extractAudio(fixture("1s-silent.mp4"), "silent.mp4")).rejects.toBeInstanceOf(NoAudioError);
   });

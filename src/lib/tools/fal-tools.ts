@@ -539,7 +539,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
         build: (v) => ({ audio_url: s(v.source), diarize: b(v.speakers, true), tag_audio_events: false }),
         estimate: (_v, m) => ({ durationSeconds: Math.max(seconds(m, "source"), 1) }),
         // fal answers 422 for any other file type, including video (checked 2026-12-16).
-        check: (v): Record<string, string> => (SCRIBE_FORMATS.test(s(v.source)) ? {} : { source: "Pick the file again so we can take the sound out of it." }),
+        check: (v): Record<string, string> => (!s(v.source) || SCRIBE_FORMATS.test(s(v.source)) ? {} : { source: "Pick the file again so we can take the sound out of it." }),
       },
     ],
   },
