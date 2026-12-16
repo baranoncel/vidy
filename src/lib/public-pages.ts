@@ -24,7 +24,7 @@ export const STATIC_PAGES: PublicPage[] = [
   {
     path: "/pricing",
     title: "Pricing",
-    description: "Start free, then upgrade for 1080p or 4K exports without a watermark and monthly AI coins. Starter $9, Creator $29 and Studio $99 a month.",
+    description: "Start free with 500 coins, then get monthly AI coins for video and image generation. Starter $9, Creator $29 and Studio $99 a month.",
     priority: 0.8,
     changeFrequency: "monthly",
   },

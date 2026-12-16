@@ -1,25 +1,24 @@
 "use client";
 
-import { CreditCard, FolderOpen, Library, Sparkles, Wand2 } from "lucide-react";
+import { CreditCard, LayoutTemplate, Library, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 export const APP_NAV = [
-  { href: "/app", label: "Projects", icon: FolderOpen, exact: true },
-  { href: "/app/create", label: "Generate video", icon: Sparkles },
   { href: "/app/tools", label: "AI tools", icon: Wand2 },
+  { href: "/templates", label: "Templates", icon: LayoutTemplate },
   { href: "/app/library", label: "Library", icon: Library },
   { href: "/app/billing", label: "Plan and coins", icon: CreditCard },
 ] as const;
 
 export function AppNav({ orientation = "vertical" }: { orientation?: "vertical" | "horizontal" }) {
   const pathname = usePathname();
-  const active = (href: string, exact?: boolean) => (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
+  const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   return (
     <nav aria-label="App" className={cn(orientation === "vertical" ? "grid gap-0.5" : "flex gap-1 overflow-x-auto hide-scrollbar")}>
       {APP_NAV.map((item) => {
-        const isActive = active(item.href, "exact" in item ? item.exact : false);
+        const isActive = active(item.href);
         return (
           <Link
             key={item.href}

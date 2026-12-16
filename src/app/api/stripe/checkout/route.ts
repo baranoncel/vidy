@@ -47,7 +47,7 @@ export const POST = withErrors(async (req: NextRequest) => {
     customer: customerId,
     mode: bundle.isSubscription ? "subscription" : "payment",
     line_items: [{ price: bundle.stripePriceId, quantity: 1 }],
-    success_url: `${appUrl}/settings?checkout=success&sku=${sku}`,
+    success_url: `${appUrl}/app/billing?checkout=success`,
     cancel_url: `${appUrl}/pricing?checkout=cancelled`,
     metadata: { userId: user.id, sku },
     allow_promotion_codes: true,

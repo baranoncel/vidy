@@ -13,7 +13,7 @@ export const POST = withErrors(async (req: NextRequest) => {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const portal = await stripe.billingPortal.sessions.create({
     customer: user.stripeCustomerId as string,
-    return_url: `${appUrl}/settings`,
+    return_url: `${appUrl}/app/billing`,
   });
   return NextResponse.json({ url: portal.url });
 });

@@ -16,27 +16,25 @@ const PAGE = STATIC_PAGES.find((p) => p.path === "/pricing")!;
 export const metadata: Metadata = pageMetadata(PAGE);
 export const revalidate = 3600;
 
-const resolution = (p: Plan) => (p.maxExportHeight === 2160 ? "4K" : `${p.maxExportHeight}p`);
 const coins = (n: number) => n.toLocaleString("en-US");
 
+/* Only what works today. Editor limits from PLANS join this table when the editor ships. */
 const ROWS: { label: string; value: (p: Plan) => string | boolean }[] = [
-  { label: "Export resolution", value: resolution },
-  { label: "Watermark-free exports", value: (p) => !p.watermark },
   { label: "AI coins every month", value: (p) => (p.monthlyCoins ? coins(p.monthlyCoins) : "500 to start") },
   { label: "Buy extra coins", value: (p) => p.topUps },
-  { label: "Longest export", value: (p) => `${p.maxExportMinutes} min` },
-  { label: "Largest upload", value: (p) => (p.maxUploadMb >= 1000 ? `${p.maxUploadMb / 1000} GB` : `${p.maxUploadMb} MB`) },
-  { label: "Storage", value: (p) => `${p.storageGb} GB` },
-  { label: "Brand kit", value: (p) => p.brandKit },
-  { label: "Editing agent and AI tools", value: () => true },
+  { label: "Every AI tool and model", value: () => true },
+  { label: "Templates", value: () => true },
+  { label: "Price shown before every run", value: () => true },
+  { label: "Failed runs refunded", value: () => true },
+  { label: "No Vidy watermark on AI results", value: () => true },
 ];
 
 const FAQ = [
-  { q: "Can I use Vidy for free?", a: "Yes. The Free plan includes the full editor with 720p exports and a small watermark, plus 500 coins when you sign up so you can try the AI tools." },
-  { q: "What is the difference between a plan and coins?", a: "A plan sets your editor limits: export resolution, watermark, storage and export length, and includes a monthly coin allowance. Coins pay for AI work such as generating video, voiceovers and transcripts, on every plan." },
+  { q: "Can I use Vidy for free?", a: "Yes. You get 500 coins when you sign up, enough to try the AI tools, and every model is available on the Free plan." },
+  { q: "What is the difference between a plan and coins?", a: "Coins pay for AI work such as generating video and images, editing images and transcribing, on every plan. A paid plan adds a monthly coin allowance and lets you buy top-ups." },
   { q: "What happens to unused coins?", a: "Coins you receive stay in your balance. Monthly plan coins are added at the start of each billing period." },
   { q: "Do failed AI runs cost coins?", a: "No. If a generation fails or returns nothing, the coins for that run are refunded to your balance automatically." },
-  { q: "Can I cancel any time?", a: "Yes. Cancel from the billing page and your plan stays active until the end of the period you paid for. Coins you already received stay in your balance." },
+  { q: "Can I cancel any time?", a: "Yes. Cancel from the billing page in your account and your plan stays active until the end of the period you paid for. Coins you already received stay in your balance." },
   { q: "Who can buy extra coins?", a: "Top-ups are available on any paid plan, for when you need more AI work in a month than your plan includes." },
 ];
 
@@ -68,9 +66,9 @@ function PlanCard({ plan, featured }: { plan: Plan; featured: boolean }) {
         </Button>
       )}
       <ul className="grid gap-2.5 text-sm">
-        <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{resolution(plan)} exports{plan.watermark ? " with watermark" : ", no watermark"}</li>
         <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{plan.monthlyCoins ? `${coins(plan.monthlyCoins)} coins a month` : "500 coins when you sign up"}</li>
-        <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{plan.storageGb} GB storage</li>
+        <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />Every AI tool and model</li>
+        <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{plan.topUps ? "Top-ups when you need more" : "Price shown before every run"}</li>
       </ul>
     </article>
   );
@@ -95,7 +93,7 @@ export default async function PricingPage() {
           Simple plans. <span className="accent-serif">Fair</span> AI pricing.
         </h1>
         <p className="lead max-w-[56ch]">
-          Plans set your export quality and limits. Coins pay for AI work, and every run shows its price before it starts.
+          Coins pay for AI work, and every run shows its price before it starts. Plans add a monthly coin allowance at a better rate than top-ups.
         </p>
       </section>
 

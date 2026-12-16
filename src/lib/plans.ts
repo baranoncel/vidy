@@ -1,8 +1,9 @@
 /**
  * Plan matrix: the single source of truth for what each subscription tier
  * unlocks. AI features are not gated by plan; they cost coins on every plan.
- * Plans gate editor limits (export resolution, watermark, storage, length)
- * and include a monthly coin allowance.
+ * Plans include a monthly coin allowance and top-ups. The editor limits below
+ * (export resolution, watermark, storage, length) apply once the editor ships;
+ * public pages must not advertise them before then.
  *
  * `stripeSku` must match the Bundle.sku rows in prisma/seeds/bundles.ts: the
  * Stripe webhook writes that sku to User.plan when an invoice is paid.
@@ -41,7 +42,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxUploadMb: 500,
     brandKit: false,
     topUps: false,
-    summary: "Edit and export in 720p with a small watermark. 500 coins to try the AI tools.",
+    summary: "500 coins when you sign up to try every AI tool and model. No card needed.",
   },
   starter: {
     id: "starter",
@@ -56,7 +57,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxUploadMb: 2_000,
     brandKit: false,
     topUps: true,
-    summary: "1080p exports without a watermark and 10,000 AI coins a month.",
+    summary: "10,000 AI coins every month, about $10 of AI runs, plus top-ups when you need more.",
   },
   creator: {
     id: "creator",
@@ -71,7 +72,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxUploadMb: 5_000,
     brandKit: true,
     topUps: true,
-    summary: "4K exports, a brand kit and 35,000 AI coins a month.",
+    summary: "35,000 AI coins every month for regular video and image work, plus top-ups.",
   },
   studio: {
     id: "studio",
@@ -86,7 +87,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxUploadMb: 10_000,
     brandKit: true,
     topUps: true,
-    summary: "For heavy AI use: 130,000 coins a month, 500 GB storage and 4-hour exports.",
+    summary: "130,000 AI coins every month for heavy video generation, plus top-ups.",
   },
 };
 

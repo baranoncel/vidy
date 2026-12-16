@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { LEGACY_REDIRECTS } from "./src/lib/legacy-redirects";
 
 const r2PublicUrl = process.env.R2_PUBLIC_URL;
 let r2Hostname: string | null = null;
@@ -39,6 +40,10 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
       { protocol: "https", hostname: "i.pravatar.cc", pathname: "/**" },
     ],
+  },
+  // Old site URLs: 301, so search engines move their ranking to the new page.
+  async redirects() {
+    return LEGACY_REDIRECTS.map((r) => ({ ...r, statusCode: 301 as const }));
   },
   experimental: {
     serverActions: {

@@ -5,7 +5,6 @@ import { AppNav } from "@/app-shell/AppNav";
 import { CoinBadge } from "@/app-shell/CoinBadge";
 import { planForUser } from "@/lib/plans";
 import { requireServerUser } from "@/lib/session";
-import { Badge } from "@/ui/badge";
 import { LogoMark } from "@/ui/logo";
 import { ThemeToggle } from "@/ui/theme";
 
@@ -17,7 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-dvh bg-paper lg:grid lg:grid-cols-[15rem_1fr]">
       <aside className="hidden border-r border-line bg-surface-2/60 lg:flex lg:flex-col lg:gap-6 lg:p-4">
-        <Link href="/app" className="flex items-center gap-2 rounded-control px-2 py-1" aria-label="Projects">
+        <Link href="/app/tools" className="flex items-center gap-2 rounded-control px-2 py-1" aria-label="AI tools">
           <LogoMark />
           <span className="text-[17px] font-semibold tracking-[-0.03em]">vidy</span>
         </Link>
@@ -25,18 +24,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="mt-auto grid gap-2 rounded-panel border border-line bg-surface p-3 text-sm">
           <div className="flex items-center justify-between">
             <span className="font-medium">{plan.name} plan</span>
-            {plan.id === "free" ? <Badge tone="outline">720p</Badge> : null}
           </div>
           {plan.id === "free" ? (
-            <Link href="/pricing" className="text-ink-3 underline decoration-line-strong underline-offset-4 hover:text-ink">
-              Upgrade for 1080p and monthly coins
+            <Link href="/app/billing" className="text-ink-3 underline decoration-line-strong underline-offset-4 hover:text-ink">
+              Get monthly coins
             </Link>
           ) : null}
         </div>
       </aside>
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-paper/85 px-4 backdrop-blur-md lg:px-8">
-          <Link href="/app" className="lg:hidden" aria-label="Projects">
+          <Link href="/app/tools" className="lg:hidden" aria-label="AI tools">
             <LogoMark />
           </Link>
           <div className="ml-auto flex items-center gap-2">
