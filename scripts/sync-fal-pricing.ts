@@ -8,43 +8,37 @@
  *   - updates unit and price where fal reports a unit we can map,
  *   - disables models fal answers 404 for (they no longer exist),
  *   - leaves models with an unmappable unit untouched and lists them.
+ * With --only-tools it checks just the models the AI tools run
+ * (src/lib/tools/fal-tools.ts), leaving the rest of the catalog alone.
  * The full report is written to scripts/out/fal-pricing-report.json.
  */
 import { PrismaClient } from "@prisma/client";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { mapFalPricingUnit } from "../src/lib/fal-pricing-units";
+import { FAL_TOOLS } from "../src/lib/tools/fal-tools";
+import { DOCUMENTED_PRICES } from "./lib/documented-prices";
+import { falKey, fetchFalPrice, sleep } from "./lib/fal-price-api";
 
 const prisma = new PrismaClient();
 const apply = process.argv.includes("--apply");
-const key = process.env.FAL_KEY || process.env.FAL_API_KEY;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-type FalPrice = { endpoint_id: string; unit_price: number; unit: string; currency: string };
-
-async function fetchPrice(slug: string): Promise<{ price?: FalPrice; status: number }> {
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const res = await fetch(`https://api.fal.ai/v1/models/pricing?endpoint_id=${encodeURIComponent(slug)}`, {
-      headers: { Authorization: `Key ${key}` },
-    });
-    if (res.status === 429) {
-      const retryAfter = Number(res.headers.get("retry-after")) || 2 ** attempt;
-      await sleep(Math.min(60, retryAfter) * 1000);
-      continue;
-    }
-    if (!res.ok) return { status: res.status };
-    const body = (await res.json()) as { prices: FalPrice[] };
-    return { price: body.prices[0], status: res.status };
-  }
-  return { status: 429 };
-}
+const onlyTools = process.argv.includes("--only-tools");
+const toolSlugs = Object.values(FAL_TOOLS).flatMap((t) => t.models.map((m) => m.slug));
 
 async function main() {
-  if (!key) throw new Error("FAL_KEY is not set");
-  const models = await prisma.falModel.findMany({ orderBy: { slug: "asc" } });
-  const report = { updated: [] as unknown[], unchanged: 0, gone: [] as string[], unmapped: [] as unknown[], failed: [] as unknown[] };
+  const key = falKey();
+  const models = await prisma.falModel.findMany({ where: onlyTools ? { slug: { in: toolSlugs } } : {}, orderBy: { slug: "asc" } });
+  const report = { documented: [] as unknown[], updated: [] as unknown[], unchanged: 0, gone: [] as string[], unmapped: [] as unknown[], failed: [] as unknown[] };
 
   for (const m of models) {
-    const { price, status } = await fetchPrice(m.slug);
+    const doc = DOCUMENTED_PRICES[m.slug];
+    if (doc) {
+      // Set from fal's model page, which the pricing API can't express.
+      const differs = doc.unit !== m.unit || Math.abs(doc.unitPriceUsd - m.unitPriceUsd) > 1e-9;
+      report.documented.push({ slug: m.slug, from: [m.unit, m.unitPriceUsd], to: [doc.unit, doc.unitPriceUsd], rule: doc.rule });
+      if (apply && differs) await prisma.falModel.update({ where: { slug: m.slug }, data: { unit: doc.unit, unitPriceUsd: doc.unitPriceUsd } });
+      continue;
+    }
+    const { price, status } = await fetchFalPrice(m.slug, key);
     await sleep(700);
     if (status === 404) {
       report.gone.push(m.slug);
@@ -75,7 +69,7 @@ async function main() {
   mkdirSync("scripts/out", { recursive: true });
   writeFileSync("scripts/out/fal-pricing-report.json", JSON.stringify(report, null, 2));
   process.stdout.write(
-    `${apply ? "applied" : "dry run"}: ${report.updated.length} updated, ${report.unchanged} unchanged, ` +
+    `${apply ? "applied" : "dry run"}: ${report.documented.length} documented, ${report.updated.length} updated, ${report.unchanged} unchanged, ` +
       `${report.gone.length} gone, ${report.unmapped.length} unmapped, ${report.failed.length} failed\n`,
   );
 }

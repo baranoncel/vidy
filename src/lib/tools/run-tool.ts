@@ -1,7 +1,8 @@
 import "server-only";
 import { submitPreparedJob, type SubmitJobResult } from "../jobs";
+import { probeImage } from "../image-probe";
 import { probeMedia } from "../media-probe";
-import { getFalTool, getToolModel, mediaFields, validateValues, type MediaKind, type Measured } from "./fal-tools";
+import { getFalTool, getToolModel, mediaFields, validateValues, type MediaFrame, type MediaKind, type Measured } from "./fal-tools";
 
 /** Longest input any AI tool accepts, so one upload can't run up a huge bill. */
 export const MAX_TOOL_MEDIA_SECONDS = 30 * 60;
@@ -25,8 +26,21 @@ export function isOwnedMediaUrl(url: string, userId: string): boolean {
 
 const IMAGE_EXT = /\.(png|jpe?g|webp|gif|avif)$/i;
 
-async function measure(url: string, accept: MediaKind[], field: string): Promise<{ kind: MediaKind; seconds: number }> {
-  if (accept.includes("image") && IMAGE_EXT.test(url)) return { kind: "image", seconds: 0 };
+interface MeasuredFile {
+  kind: MediaKind;
+  seconds: number;
+  frame: MediaFrame | null;
+}
+
+async function measure(url: string, accept: MediaKind[], field: string): Promise<MeasuredFile> {
+  if (accept.includes("image") && IMAGE_EXT.test(url)) {
+    try {
+      const { width, height } = await probeImage(url);
+      return { kind: "image", seconds: 0, frame: { width, height, fps: null } };
+    } catch {
+      throw new ToolInputError({ [field]: "We could not read this image. Try a PNG, JPG or WebP file." });
+    }
+  }
   let info;
   try {
     info = await probeMedia(url);
@@ -40,7 +54,8 @@ async function measure(url: string, accept: MediaKind[], field: string): Promise
   if (info.durationSeconds > MAX_TOOL_MEDIA_SECONDS) {
     throw new ToolInputError({ [field]: `Files can be up to ${MAX_TOOL_MEDIA_SECONDS / 60} minutes long.` });
   }
-  return { kind, seconds: info.durationSeconds };
+  const frame = info.width && info.height ? { width: info.width, height: info.height, fps: info.fps } : null;
+  return { kind, seconds: info.durationSeconds, frame };
 }
 
 export async function submitToolJob(opts: {
@@ -57,7 +72,7 @@ export async function submitToolJob(opts: {
   const { values, errors } = validateValues(model, opts.values);
   if (Object.keys(errors).length) throw new ToolInputError(errors);
 
-  const measured: Measured = { mediaSeconds: {}, mediaKinds: {} };
+  const measured: Measured = { mediaSeconds: {}, mediaKinds: {}, mediaFrames: {} };
   for (const f of mediaFields(model)) {
     const v = values[f.name];
     const urls = Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
@@ -68,8 +83,12 @@ export async function submitToolJob(opts: {
     if (results.length) {
       measured.mediaKinds[f.name] = results[0].kind;
       measured.mediaSeconds[f.name] = results.reduce((sum, r) => sum + r.seconds, 0);
+      if (results[0].frame) measured.mediaFrames![f.name] = results[0].frame;
     }
   }
+
+  const limits = model.check?.(values, measured) ?? {};
+  if (Object.keys(limits).length) throw new ToolInputError(limits);
 
   return submitPreparedJob({
     userId: opts.userId,

@@ -42,8 +42,8 @@ export function withErrors<T extends (...args: never[]) => Promise<NextResponse>
       if (err instanceof NextResponse) return err;
       if (err instanceof Response) return err as NextResponse;
       console.error("API handler error:", err);
-      const message = err instanceof Error ? err.message : "Internal server error";
-      return jsonError(500, message, "internal_error");
+      // The details stay in the server log; clients get no internal messages.
+      return jsonError(500, "Something went wrong. Try again.", "internal_error");
     }
   }) as T;
 }

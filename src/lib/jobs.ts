@@ -246,9 +246,28 @@ export async function refreshJobStatus(jobId: string) {
       return prisma.job.findUnique({ where: { id: jobId } });
     }
   } catch (err) {
+    // fal reports the request as completed but its result is a 4xx (bad input,
+    // unsupported file): it will never succeed, so fail and refund now.
+    const rejected = falRejection(err);
+    if (rejected) {
+      log.warn("fal rejected job input", { jobId, slug: job.modelSlug, status: rejected.status, detail: rejected.detail });
+      await failJob(jobId, `fal rejected the input (${rejected.status}): ${rejected.detail}`);
+      return prisma.job.findUnique({ where: { id: jobId } });
+    }
     log.warn("refreshJobStatus error", { jobId, err: String(err) });
   }
   return job;
+}
+
+/** A client error (4xx) from fal's queue result, with its message, or null for anything worth retrying. */
+export function falRejection(err: unknown): { status: number; detail: string } | null {
+  if (!err || typeof err !== "object") return null;
+  const status = (err as { status?: unknown }).status;
+  if (typeof status !== "number" || status < 400 || status >= 500 || status === 408 || status === 429) return null;
+  const body = (err as { body?: unknown }).body;
+  const detail = (body as { detail?: unknown } | undefined)?.detail;
+  const first = Array.isArray(detail) ? (detail[0] as { msg?: unknown } | undefined)?.msg : detail;
+  return { status, detail: typeof first === "string" ? first.slice(0, 300) : "request rejected" };
 }
 
 export const _internal = { extractOutputUrl, estimateCoins };

@@ -5,8 +5,8 @@ describe("falUsdToCoins", () => {
   it("multiplies by 3 then by 1000 and ceils", () => {
     expect(falUsdToCoins(0.07 * 5)).toBe(1050); // Kling 2.5 Turbo Pro, 5s
     expect(falUsdToCoins(0.05 * 5)).toBe(750); // Wan 2.5, 5s
-    // 0.4 * 8 has fp-rounding noise; ceil gives 9601 — we always round UP so we never lose money.
-    expect(falUsdToCoins(0.4 * 8)).toBe(9601); // Veo 3.1, 8s
+    // 0.4 * 8 carries float noise; it is still exactly 3x fal's cost, so no extra coin.
+    expect(falUsdToCoins(0.4 * 8)).toBe(9600); // Veo 3.1, 8s
     expect(falUsdToCoins(0.06)).toBe(180); // Flux 1.1 Pro Ultra, 1 image
   });
 
@@ -46,5 +46,23 @@ describe("estimateCoins", () => {
     expect(estimateCoins("per_second", 0.07, { durationSeconds: 5 })).toBe(1050);
     expect(estimateCoins("per_image", 0.06, { numImages: 1 })).toBe(180);
     expect(estimateCoins("per_minute", 3, { durationSeconds: 60 })).toBe(9000);
+  });
+});
+
+describe("falUsdToCoins rounding", () => {
+  it("does not add a coin for floating-point noise", () => {
+    expect(0.1 * 8 * 1.5 * 3 * 1000).toBeGreaterThan(3600); // the noise this guards against
+    expect(falUsdToCoins(0.1 * 8 * 1.5)).toBe(3600);
+    expect(falUsdToCoins((0.1 * 60) / 60 * 1)).toBe(300);
+  });
+  it("still rounds a real fraction of a coin up", () => {
+    expect(falUsdToCoins(0.0000004)).toBe(1);
+    expect(falUsdToCoins(0.0398)).toBe(120);
+    expect(falUsdToCoins(0.03 * (3.7 / 60))).toBe(6);
+  });
+  it("charges nothing for zero, negative or NaN", () => {
+    expect(falUsdToCoins(0)).toBe(0);
+    expect(falUsdToCoins(-1)).toBe(0);
+    expect(falUsdToCoins(Number.NaN)).toBe(0);
   });
 });

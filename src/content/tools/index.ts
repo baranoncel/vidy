@@ -29,3 +29,14 @@ export function relatedLiveTools(tool: ToolPage): ToolPage[] {
 export function toolsInCategory(id: ToolCategoryId): ToolPage[] {
   return LIVE_TOOLS.filter((t) => t.category === id);
 }
+
+/**
+ * Tools shown inside the app. Live tools always; planned ones only when
+ * VIDY_SHOW_PLANNED=1, so they can be tested end to end before launch.
+ */
+export function appFalTools(): (ToolPage & { runner: { kind: "fal"; toolId: string } })[] {
+  const showPlanned = process.env.VIDY_SHOW_PLANNED === "1";
+  return ALL_TOOLS.filter(
+    (t): t is ToolPage & { runner: { kind: "fal"; toolId: string } } => t.runner.kind === "fal" && (t.status === "live" || showPlanned),
+  );
+}

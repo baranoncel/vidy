@@ -14,7 +14,17 @@ export type Values = Record<string, FieldValue | undefined>;
 
 export type ToolField =
   | { kind: "prompt"; name: string; label: string; placeholder?: string; maxLength: number; required: boolean; rows?: number }
-  | { kind: "media"; name: string; label: string; accept: MediaKind[]; required: boolean; multiple?: number; hint?: string }
+  | {
+      kind: "media";
+      name: string;
+      label: string;
+      accept: MediaKind[];
+      required: boolean;
+      multiple?: number;
+      hint?: string;
+      /** The model reads audio files only: a picked video is turned into an audio file in the browser before upload. */
+      extractAudio?: boolean;
+    }
   | { kind: "select"; name: string; label: string; options: readonly { value: string; label: string }[]; default: string }
   | { kind: "toggle"; name: string; label: string; default: boolean; hint?: string }
   | { kind: "number"; name: string; label: string; min: number; max: number; step: number; default: number; unit?: string };
@@ -25,6 +35,14 @@ export interface Measured {
   mediaSeconds: Record<string, number>;
   /** Whether each media field holds an image, video or audio file. */
   mediaKinds: Record<string, MediaKind>;
+  /** Pixel size, and frame rate for video, of the first file in each image or video field. */
+  mediaFrames?: Record<string, MediaFrame>;
+}
+
+export interface MediaFrame {
+  width: number;
+  height: number;
+  fps: number | null;
 }
 
 export interface ToolModel {
@@ -34,6 +52,8 @@ export interface ToolModel {
   fields: ToolField[];
   build: (v: Values, m: Measured) => Record<string, unknown>;
   estimate: (v: Values, m: Measured) => EstimateParams;
+  /** Field errors for inputs this model cannot run or price, such as an oversized video. */
+  check?: (v: Values, m: Measured) => Record<string, string>;
 }
 
 export interface FalTool {
@@ -74,6 +94,42 @@ const b = (v: FieldValue | undefined, d: boolean): boolean => (typeof v === "boo
 const list = (v: FieldValue | undefined): string[] => (Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []);
 const seconds = (m: Measured, field: string): number => m.mediaSeconds[field] ?? 0;
 
+/* Audio pricing (fal.ai/models/<slug>, checked 2026-12-16) ----------------
+ * Kling v3 Pro: $0.112/s silent, $0.168/s with audio. Veo 3.1 Fast (720p):
+ * $0.10/s silent, $0.15/s with audio. Both are stored at the silent rate and
+ * sound costs 1.5 times as much.
+ */
+const AUDIO_RATE = 1.5;
+const withAudio = (v: Values): number => (b(v.audio, true) ? AUDIO_RATE : 1);
+
+/* Topaz pricing (fal.ai/models/topaz/upscale/{image,video}/precision) ------ */
+
+/** Image: $0.08 per started 24 megapixels of output. Stored as per_image at 0.08; this is the image count. */
+const TOPAZ_IMAGE_TILE_PX = 24_000_000;
+const TOPAZ_IMAGE_MAX_OUTPUT_PX = 3 * TOPAZ_IMAGE_TILE_PX;
+/** Video: $1.20 per 10 s up to 1080p and $2.60 at 4K, at 30 fps; 60 fps doubles. Stored as per_second at 0.12. */
+const TOPAZ_VIDEO_4K_FACTOR = 2.6 / 1.2;
+const TOPAZ_VIDEO_MAX_INPUT_SIDE = 1080;
+const TOPAZ_VIDEO_MAX_FPS = 60;
+const FPS_TOLERANCE = 0.5;
+
+/** Output tiles billed for an upscale. Without a measured size (client preview before upload) it assumes one tile. */
+export function topazImageTiles(frame: MediaFrame | undefined, factor: number): number {
+  if (!frame) return 1;
+  return Math.max(1, Math.ceil((frame.width * factor * frame.height * factor) / TOPAZ_IMAGE_TILE_PX));
+}
+
+/** Multiplier on the 1080p, 30 fps per-second rate. Unknown size or rate is billed at the top tier. */
+export function topazVideoRate(frame: MediaFrame | undefined): number {
+  const outShortSide = frame ? Math.min(frame.width, frame.height) * 2 : Infinity;
+  const tier = outShortSide <= 1080 ? 1 : TOPAZ_VIDEO_4K_FACTOR;
+  const fps = frame?.fps ?? Infinity;
+  return tier * (fps <= 30 + FPS_TOLERANCE ? 1 : 2);
+}
+
+/** Audio files ElevenLabs Scribe accepts, as listed in its 422 error. */
+const SCRIBE_FORMATS = /\.(mp3|wav|m4a|ogg|flac|aac)$/i;
+
 /* Shared option sets ------------------------------------------------------ */
 
 const KLING_DURATIONS = ["3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"] as const;
@@ -112,7 +168,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
           aspect_ratio: s(v.aspect, "16:9"),
           generate_audio: b(v.audio, true),
         }),
-        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "5")) }),
+        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "5")) * withAudio(v) }),
       },
       {
         slug: "fal-ai/veo3.1/fast",
@@ -131,7 +187,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
           resolution: "720p",
           generate_audio: b(v.audio, true),
         }),
-        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "8s").replace("s", "")) }),
+        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "8s").replace("s", "")) * withAudio(v) }),
       },
     ],
   },
@@ -158,7 +214,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
           duration: s(v.duration, "5"),
           generate_audio: b(v.audio, true),
         }),
-        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "5")) }),
+        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "5")) * withAudio(v) }),
       },
       {
         slug: "fal-ai/veo3.1/fast/image-to-video",
@@ -177,7 +233,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
           resolution: "720p",
           generate_audio: b(v.audio, true),
         }),
-        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "8s").replace("s", "")) }),
+        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "8s").replace("s", "")) * withAudio(v) }),
       },
     ],
   },
@@ -285,7 +341,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
           force_instrumental: b(v.instrumental, true),
           output_format: "mp3_44100_128",
         }),
-        estimate: (v) => ({ durationSeconds: n(v.length, 30) }),
+        estimate: (v) => ({ durationSeconds: Math.ceil(n(v.length, 30) / 60) * 60 }),
       },
     ],
   },
@@ -297,14 +353,15 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     action: "Generate sound",
     models: [
       {
-        slug: "fal-ai/elevenlabs/sound-effects",
+        slug: "elevenlabs/sound-effects/v3",
         label: "ElevenLabs Sound Effects",
-        note: "Up to 22 seconds per effect.",
+        note: "Up to 30 seconds per effect, with seamless loops.",
         fields: [
-          prompt({ name: "text", label: "Describe the sound", maxLength: 500, rows: 3, placeholder: "Heavy wooden door creaking open in a stone hallway" }),
-          { kind: "number", name: "length", label: "Length", min: 1, max: 22, step: 0.5, default: 5, unit: "s" },
+          prompt({ name: "text", label: "Describe the sound", maxLength: 450, rows: 3, placeholder: "Heavy wooden door creaking open in a stone hallway" }),
+          { kind: "number", name: "length", label: "Length", min: 1, max: 30, step: 0.5, default: 5, unit: "s" },
+          { kind: "toggle", name: "loop", label: "Make it loop", default: false, hint: "The end flows back into the start, for ambience and backgrounds." },
         ],
-        build: (v) => ({ text: s(v.text), duration_seconds: n(v.length, 5), output_format: "mp3_44100_128" }),
+        build: (v) => ({ text: s(v.text), duration_seconds: n(v.length, 5), loop: b(v.loop, false), output_format: "mp3_44100_128" }),
         estimate: (v) => ({ durationSeconds: n(v.length, 5) }),
       },
     ],
@@ -370,12 +427,20 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     action: "Upscale video",
     models: [
       {
-        slug: "fal-ai/topaz/upscale/video",
-        label: "Topaz Video AI",
-        note: "Doubles resolution and recovers detail.",
+        slug: "topaz/upscale/video/precision",
+        label: "Topaz Proteus",
+        note: "Doubles resolution and recovers detail. Up to 1080p and 60 fps in.",
         fields: [media("video", "Video", ["video"])],
-        build: (v) => ({ video_url: s(v.video), upscale_factor: 2 }),
-        estimate: (_v, m) => ({ durationSeconds: Math.max(seconds(m, "video"), 1) }),
+        // H.264 so the result plays in every browser; fal's default is H.265.
+        build: (v) => ({ video_url: s(v.video), upscale_factor: 2, H264_output: true }),
+        estimate: (_v, m) => ({ durationSeconds: Math.max(seconds(m, "video"), 1) * topazVideoRate(m.mediaFrames?.video) }),
+        check: (_v, m): Record<string, string> => {
+          const f = m.mediaFrames?.video;
+          if (!f) return {};
+          if (Math.min(f.width, f.height) > TOPAZ_VIDEO_MAX_INPUT_SIDE) return { video: "Videos can be up to 1080p. This one is larger." };
+          if (f.fps !== null && f.fps > TOPAZ_VIDEO_MAX_FPS + FPS_TOLERANCE) return { video: "Videos can be up to 60 frames per second." };
+          return {};
+        },
       },
     ],
   },
@@ -387,7 +452,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     action: "Upscale image",
     models: [
       {
-        slug: "fal-ai/topaz/upscale/image",
+        slug: "topaz/upscale/image/precision",
         label: "Topaz Gigapixel",
         note: "Sharpens and enlarges photos and illustrations.",
         fields: [
@@ -395,7 +460,13 @@ export const FAL_TOOLS: Record<string, FalTool> = {
           { kind: "select", name: "factor", label: "Enlarge", options: [{ value: "2", label: "2x" }, { value: "4", label: "4x" }], default: "2" },
         ],
         build: (v) => ({ image_url: s(v.image), upscale_factor: Number(s(v.factor, "2")), output_format: "png" }),
-        estimate: () => ({ numImages: 1 }),
+        estimate: (v, m) => ({ numImages: topazImageTiles(m.mediaFrames?.image, Number(s(v.factor, "2"))) }),
+        check: (v, m): Record<string, string> => {
+          const f = m.mediaFrames?.image;
+          if (!f) return {};
+          const factor = Number(s(v.factor, "2"));
+          return f.width * factor * f.height * factor > TOPAZ_IMAGE_MAX_OUTPUT_PX ? { image: "The result would be too large. Use 2x or a smaller image." } : {};
+        },
       },
     ],
   },
@@ -462,11 +533,13 @@ export const FAL_TOOLS: Record<string, FalTool> = {
         label: "ElevenLabs Scribe",
         note: "Word-level timestamps and speaker labels in 99 languages.",
         fields: [
-          media("source", "Audio or video", ["audio", "video"]),
+          media("source", "Audio or video", ["audio", "video"], { extractAudio: true }),
           { kind: "toggle", name: "speakers", label: "Label speakers", default: true },
         ],
         build: (v) => ({ audio_url: s(v.source), diarize: b(v.speakers, true), tag_audio_events: false }),
         estimate: (_v, m) => ({ durationSeconds: Math.max(seconds(m, "source"), 1) }),
+        // fal answers 422 for any other file type, including video (checked 2026-12-16).
+        check: (v): Record<string, string> => (SCRIBE_FORMATS.test(s(v.source)) ? {} : { source: "Pick the file again so we can take the sound out of it." }),
       },
     ],
   },

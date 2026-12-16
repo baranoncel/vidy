@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { followStream, streamEndMessage } from "./follow-stream";
-import { toRunStatus } from "./useFeatureRun";
+import { followStream, streamEndMessage, toRunStatus } from "./follow-stream";
 
 type Listener = (ev: MessageEvent<string>) => void;
 

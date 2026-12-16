@@ -1,0 +1,54 @@
+import { LIVE_TOOLS } from "@/content/tools";
+
+export interface PublicPage {
+  path: string;
+  title: string;
+  description: string;
+  priority: number;
+  changeFrequency: "weekly" | "monthly" | "yearly";
+}
+
+/**
+ * Every indexable page. The sitemap, llms.txt and the SEO crawl all read
+ * this list, so a page cannot be in one and missing from another.
+ */
+export const STATIC_PAGES: PublicPage[] = [
+  {
+    path: "/",
+    title: "Vidy: Online AI Video Editor and AI Video Generator",
+    description: "Edit video by chatting with an AI editing agent, or turn a prompt into a finished video. Subtitles, voiceovers, cuts and exports, all in your browser.",
+    priority: 1,
+    changeFrequency: "weekly",
+  },
+  {
+    path: "/pricing",
+    title: "Pricing",
+    description: "Start free, then upgrade for 1080p or 4K exports without a watermark and monthly AI coins. Starter $9, Creator $29 and Studio $99 a month.",
+    priority: 0.8,
+    changeFrequency: "monthly",
+  },
+  {
+    path: "/tools",
+    title: "AI Video Tools",
+    description: "Every Vidy tool in one place: AI video and image generation, voiceovers, music, transcription, background removal and more, each with a fair coin price.",
+    priority: 0.9,
+    changeFrequency: "weekly",
+  },
+  { path: "/terms", title: "Terms of Service", description: "The terms that apply when you use Vidy, including accounts, coins, subscriptions, acceptable use and content ownership.", priority: 0.2, changeFrequency: "yearly" },
+  { path: "/privacy", title: "Privacy Policy", description: "What data Vidy collects, why, how long it is kept, which processors handle it and how to exercise your privacy rights.", priority: 0.2, changeFrequency: "yearly" },
+  { path: "/refund", title: "Refund Policy", description: "When Vidy refunds subscriptions and coin purchases, how automatic refunds for failed AI runs work and how to request one.", priority: 0.2, changeFrequency: "yearly" },
+];
+
+export function toolPages(): PublicPage[] {
+  return LIVE_TOOLS.map((t) => ({
+    path: `/tools/${t.slug}`,
+    title: t.title,
+    description: t.description,
+    priority: t.category === "agents" ? 0.95 : 0.85,
+    changeFrequency: "weekly",
+  }));
+}
+
+export function allPublicPages(): PublicPage[] {
+  return [...STATIC_PAGES, ...toolPages()];
+}

@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import { estimateFalUsd } from "../pricing";
+import { FAL_TOOLS, getToolModel, topazImageTiles, topazVideoRate, type Measured } from "./fal-tools";
+
+const frame = (width: number, height: number, fps: number | null = null) => ({ width, height, fps });
+const measured = (field: string, kind: "image" | "video", f: ReturnType<typeof frame>, seconds = 0): Measured => ({
+  mediaSeconds: { [field]: seconds },
+  mediaKinds: { [field]: kind },
+  mediaFrames: { [field]: f },
+});
+
+describe("topazImageTiles: $0.08 per started 24 MP of output", () => {
+  it("bills one tile up to 24 MP of output", () => {
+    expect(topazImageTiles(frame(2000, 3000), 2)).toBe(1); // 24.0 MP out
+  });
+  it("bills a second tile just past 24 MP", () => {
+    expect(topazImageTiles(frame(2001, 3000), 2)).toBe(2);
+  });
+  it("counts the square of the factor", () => {
+    expect(topazImageTiles(frame(2000, 3000), 4)).toBe(4); // 96 MP out
+  });
+  it("assumes one tile before the size is known", () => {
+    expect(topazImageTiles(undefined, 4)).toBe(1);
+  });
+});
+
+describe("topazVideoRate: multiplier on $0.12/s (1080p, 30 fps)", () => {
+  it("is 1 for output up to 1080p at 30 fps", () => {
+    expect(topazVideoRate(frame(960, 540, 30))).toBe(1);
+  });
+  it("uses the 4K rate when output passes 1080p", () => {
+    expect(topazVideoRate(frame(1280, 720, 30))).toBeCloseTo(2.6 / 1.2);
+  });
+  it("uses the short side, so vertical video is tiered like landscape", () => {
+    expect(topazVideoRate(frame(540, 960, 30))).toBe(1);
+  });
+  it("doubles above 30 fps", () => {
+    expect(topazVideoRate(frame(1920, 1080, 60))).toBeCloseTo((2.6 / 1.2) * 2);
+  });
+  it("prices 24, 25 and 29.97 fps as 30", () => {
+    for (const fps of [24, 25, 29.97]) expect(topazVideoRate(frame(960, 540, fps))).toBe(1);
+  });
+  it("bills unknown size or rate at the top tier", () => {
+    expect(topazVideoRate(undefined)).toBeCloseTo((2.6 / 1.2) * 2);
+    expect(topazVideoRate(frame(960, 540, null))).toBe(2);
+  });
+  it("matches fal's example: 10 s of 1080p at 30 fps costs $1.20", () => {
+    const model = getToolModel(FAL_TOOLS["video-upscaler"]);
+    const params = model.estimate({}, measured("video", "video", frame(960, 540, 30), 10));
+    expect(estimateFalUsd("per_second", 0.12, params)).toBeCloseTo(1.2);
+  });
+  it("matches fal's example: 10 s of 4K at 60 fps costs $5.20", () => {
+    const model = getToolModel(FAL_TOOLS["video-upscaler"]);
+    const params = model.estimate({}, measured("video", "video", frame(1920, 1080, 60), 10));
+    expect(estimateFalUsd("per_second", 0.12, params)).toBeCloseTo(5.2);
+  });
+});
+
+describe("upscaler input limits", () => {
+  const video = getToolModel(FAL_TOOLS["video-upscaler"]);
+  const image = getToolModel(FAL_TOOLS["image-upscaler"]);
+
+  it("accepts 1080p at 60 fps", () => {
+    expect(video.check!({}, measured("video", "video", frame(1920, 1080, 59.94), 5))).toEqual({});
+  });
+  it("rejects video above 1080p", () => {
+    expect(video.check!({}, measured("video", "video", frame(2560, 1440, 30), 5))).toHaveProperty("video");
+  });
+  it("rejects video above 60 fps", () => {
+    expect(video.check!({}, measured("video", "video", frame(1280, 720, 120), 5))).toHaveProperty("video");
+  });
+  it("accepts an image up to 72 MP of output", () => {
+    expect(image.check!({ factor: "2" }, measured("image", "image", frame(6000, 3000)))).toEqual({});
+  });
+  it("rejects an image whose output passes 72 MP", () => {
+    expect(image.check!({ factor: "4" }, measured("image", "image", frame(3000, 2000)))).toHaveProperty("image");
+  });
+  it("asks for H.264 so the result plays in browsers", () => {
+    expect(video.build({ video: "https://x/a.mp4" }, measured("video", "video", frame(960, 540, 30), 5))).toMatchObject({ H264_output: true });
+  });
+});
+
+describe("audio and per-minute pricing matches fal's model pages", () => {
+  const none: Measured = { mediaSeconds: {}, mediaKinds: {} };
+  const usd = (toolId: string, slug: string, unit: Parameters<typeof estimateFalUsd>[0], price: number, values: Record<string, string | boolean>) =>
+    estimateFalUsd(unit, price, getToolModel(FAL_TOOLS[toolId], slug).estimate(values, none));
+
+  it("Kling v3 Pro: 5 s silent costs 5 x $0.112", () => {
+    expect(usd("text-to-video", "fal-ai/kling-video/v3/pro/text-to-video", "per_second", 0.112, { duration: "5", audio: false })).toBeCloseTo(0.56);
+  });
+  it("Kling v3 Pro: 5 s with audio costs 5 x $0.168", () => {
+    expect(usd("text-to-video", "fal-ai/kling-video/v3/pro/text-to-video", "per_second", 0.112, { duration: "5", audio: true })).toBeCloseTo(0.84);
+  });
+  it("Kling v3 Pro image to video bills audio the same way", () => {
+    expect(usd("image-to-video", "fal-ai/kling-video/v3/pro/image-to-video", "per_second", 0.112, { duration: "10", audio: true })).toBeCloseTo(1.68);
+  });
+  it("Veo 3.1 Fast: 8 s with audio costs 8 x $0.15", () => {
+    expect(usd("text-to-video", "fal-ai/veo3.1/fast", "per_second", 0.1, { duration: "8s", audio: true })).toBeCloseTo(1.2);
+  });
+  it("Veo 3.1 Fast: 4 s silent costs 4 x $0.10", () => {
+    expect(usd("text-to-video", "fal-ai/veo3.1/fast", "per_second", 0.1, { duration: "4s", audio: false })).toBeCloseTo(0.4);
+  });
+  it("sound defaults to on, so an unset toggle is billed with audio", () => {
+    expect(usd("text-to-video", "fal-ai/veo3.1/fast", "per_second", 0.1, { duration: "8s" })).toBeCloseTo(1.2);
+  });
+  it("ElevenLabs music: 30 s is billed as a full minute, as fal's page says", () => {
+    expect(usd("ai-music-generator", "fal-ai/elevenlabs/music", "per_minute", 0.6, { length: 30 as unknown as string })).toBeCloseTo(0.6);
+  });
+  it("ElevenLabs music: 61 s is billed as two minutes", () => {
+    expect(usd("ai-music-generator", "fal-ai/elevenlabs/music", "per_minute", 0.6, { length: 61 as unknown as string })).toBeCloseTo(1.2);
+  });
+});

@@ -1,0 +1,49 @@
+import { ChevronLeft } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ToolRunner } from "@/app-shell/tools/ToolRunner";
+import { appFalTools } from "@/content/tools";
+import { falToolRawPrices } from "@/lib/tool-prices";
+import { Notice } from "@/ui/feedback";
+
+export const dynamic = "force-dynamic";
+
+function findTool(slug: string) {
+  return appFalTools().find((t) => t.slug === slug) ?? null;
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const tool = findTool((await params).slug);
+  return { title: tool ? tool.name : "Tool", robots: { index: false, follow: false } };
+}
+
+export default async function AppToolPage({ params }: { params: Promise<{ slug: string }> }) {
+  const tool = findTool((await params).slug);
+  if (!tool) notFound();
+  const prices = await falToolRawPrices(tool.runner.toolId);
+
+  return (
+    <div className="grid gap-8">
+      <header className="grid gap-3">
+        <Link href="/app/tools" className="flex w-fit items-center gap-1 text-sm text-ink-3 hover:text-ink">
+          <ChevronLeft className="size-4" aria-hidden="true" /> AI tools
+        </Link>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="grid gap-1.5">
+            <h1 className="h2">{tool.name}</h1>
+            <p className="max-w-2xl text-ink-2">{tool.tagline}</p>
+          </div>
+          {tool.status === "planned" ? <span className="rounded-chip bg-warning-soft px-2 py-1 text-[12px] font-medium text-warning">Preview, not public</span> : null}
+        </div>
+      </header>
+      {prices.length === 0 ? (
+        <Notice tone="warning" title="This tool is unavailable right now">
+          Its models have no price set, so it cannot run. Try again later.
+        </Notice>
+      ) : (
+        <ToolRunner toolId={tool.runner.toolId} prices={prices} />
+      )}
+    </div>
+  );
+}

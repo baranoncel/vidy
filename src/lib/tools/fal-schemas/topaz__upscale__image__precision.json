@@ -1,0 +1,230 @@
+{
+  "endpoint": "topaz/upscale/image/precision",
+  "input": {
+    "properties": {
+      "face_enhancement": {
+        "default": true,
+        "description": "Whether to apply face enhancement to the image.",
+        "title": "Face Enhancement",
+        "type": "boolean"
+      },
+      "denoise": {
+        "description": "Denoising level (0.0-1.0). Default varies by model.",
+        "title": "Denoise",
+        "anyOf": [
+          {
+            "maximum": 1,
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "model": {
+        "type": "string",
+        "default": "Standard V2",
+        "description": "Precision upscaling model. Standard V2 fits most photos; High Fidelity V3/V2 preserve detail in professional shots; Low Resolution V2 recovers compressed sources; CGI targets art and rendered graphics; Text Refine keeps text and shapes crisp; Faces restores facial detail with Face Recovery 3.",
+        "title": "Model",
+        "enum": [
+          "Standard V2",
+          "High Fidelity V3",
+          "High Fidelity V2",
+          "Low Resolution V2",
+          "CGI",
+          "Text Refine",
+          "Faces"
+        ]
+      },
+      "image_url": {
+        "type": "string",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/model_tests/codeformer/codeformer_poor_1.jpeg"
+        ],
+        "description": "Url of the image to be upscaled",
+        "title": "Image Url",
+        "minLength": 1
+      },
+      "fix_compression": {
+        "description": "Compression artifact removal level (0.0-1.0). Not supported by the CGI model.",
+        "title": "Fix Compression",
+        "anyOf": [
+          {
+            "maximum": 1,
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "sharpen": {
+        "description": "Sharpening level (0.0-1.0). Default varies by model.",
+        "title": "Sharpen",
+        "anyOf": [
+          {
+            "maximum": 1,
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "face_enhancement_strength": {
+        "title": "Face Enhancement Strength",
+        "maximum": 1,
+        "default": 0.8,
+        "description": "Strength of the face enhancement. 0.0 means no enhancement, 1.0 means maximum enhancement. Ignored if face enhancement is disabled.",
+        "type": "number",
+        "minimum": 0
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "description": "Output format of the upscaled image.",
+        "title": "Output Format",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "upscale_factor": {
+        "title": "Upscale Factor",
+        "maximum": 4,
+        "default": 2,
+        "description": "Factor to upscale the image by (e.g. 2.0 doubles width and height)",
+        "type": "number",
+        "minimum": 1
+      },
+      "crop_to_fill": {
+        "default": false,
+        "title": "Crop To Fill",
+        "type": "boolean"
+      },
+      "subject_detection": {
+        "type": "string",
+        "default": "All",
+        "description": "Subject detection mode for the image enhancement.",
+        "title": "Subject Detection",
+        "enum": [
+          "All",
+          "Foreground",
+          "Background"
+        ]
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "face_enhancement_creativity": {
+        "title": "Face Enhancement Creativity",
+        "maximum": 1,
+        "default": 0,
+        "description": "Creativity level for face enhancement. 0.0 means no creativity, 1.0 means maximum creativity. Ignored if face enhancement is disabled.",
+        "type": "number",
+        "minimum": 0
+      },
+      "strength": {
+        "description": "Enhancement strength (0.01-1.0). Applies to Text Refine model only.",
+        "title": "Strength",
+        "anyOf": [
+          {
+            "maximum": 1,
+            "type": "number",
+            "minimum": 0.01
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "image": {
+        "$ref": "#/components/schemas/File",
+        "description": "The upscaled image."
+      }
+    },
+    "required": [
+      "image"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

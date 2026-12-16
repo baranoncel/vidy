@@ -1,6 +1,7 @@
 import "server-only";
 import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
+import { log } from "./logger";
 
 const url = process.env.UPSTASH_REDIS_REST_URL;
 const token = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -29,7 +30,15 @@ export type LimiterKey = keyof typeof limiters;
 export async function rateLimit(key: LimiterKey, identifier: string) {
   const limiter = limiters[key];
   if (!limiter) return { success: true, remaining: Infinity, reset: 0 } as const;
-  const result = await limiter.limit(identifier);
+  let result;
+  try {
+    result = await limiter.limit(identifier);
+  } catch (err) {
+    // Fail open: every paid action is still capped by the coin balance, and a
+    // Redis outage should not take uploads and jobs down with it.
+    log.error("rate limiter unavailable, allowing request", { key, err: String(err) });
+    return { success: true, remaining: Infinity, reset: 0 } as const;
+  }
   return {
     success: result.success,
     remaining: result.remaining,

@@ -41,9 +41,21 @@ export async function getFalStatus(modelSlug: string, requestId: string) {
   return fal.queue.status(modelSlug, { requestId, logs: false });
 }
 
+/**
+ * The model's output for a finished queue request. The client wraps it as
+ * { data, requestId }; this returns `data`, the same object the webhook
+ * delivers as `payload`, so both completion paths read one shape.
+ */
 export async function getFalResult<T = unknown>(modelSlug: string, requestId: string): Promise<T> {
   const result = await fal.queue.result(modelSlug, { requestId });
-  return result as T;
+  return unwrapFalResult(result) as T;
+}
+
+export function unwrapFalResult(result: unknown): unknown {
+  if (result && typeof result === "object" && "data" in result && "requestId" in result) {
+    return (result as { data: unknown }).data;
+  }
+  return result;
 }
 
 /**

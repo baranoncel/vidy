@@ -13,11 +13,23 @@ describe("probeMedia", () => {
     expect(info).toMatchObject({ hasVideo: true, hasAudio: true, width: 320, height: 180 });
   });
 
+  it("reads the frame rate of a 30 fps video", async () => {
+    const info = await probeMedia(fixture("3s-320x180.mp4"));
+    expect(info.fps).not.toBeNull();
+    expect(info.fps!).toBeGreaterThan(29.5);
+    expect(info.fps!).toBeLessThan(30.5);
+  });
+
+  it("reads a Blob the way the browser passes a File", async () => {
+    const info = await probeMedia(new Blob([fixture("3s-320x180.mp4")]));
+    expect(info).toMatchObject({ hasVideo: true, width: 320, height: 180 });
+  });
+
   it("reads an audio-only mp3", async () => {
     const info = await probeMedia(fixture("2s.mp3"));
     expect(info.durationSeconds).toBeGreaterThan(1.9);
     expect(info.durationSeconds).toBeLessThan(2.2);
-    expect(info).toMatchObject({ hasVideo: false, hasAudio: true, width: null, height: null });
+    expect(info).toMatchObject({ hasVideo: false, hasAudio: true, width: null, height: null, fps: null });
   });
 
   it("rejects bytes that are not media", async () => {

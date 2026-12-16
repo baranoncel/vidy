@@ -95,3 +95,23 @@ export function streamEndMessage(reason: StreamEnd): string | null {
       return "Lost connection. Refresh to see the latest status.";
   }
 }
+
+export type RunStatus = "idle" | "uploading" | "queued" | "running" | "completed" | "failed";
+
+/** Map a server job/run status to the client's run status; unknown values keep the fallback. */
+export function toRunStatus(s: string | undefined, fallback: RunStatus): RunStatus {
+  switch (s) {
+    case "completed":
+      return "completed";
+    case "failed":
+    case "cancelled":
+      return "failed";
+    case "queued":
+      return "queued";
+    case "planning":
+    case "running":
+      return "running";
+    default:
+      return fallback;
+  }
+}

@@ -7,9 +7,12 @@
 export const COIN_PER_USD = 1000;
 export const FAL_MARKUP = 3;
 
+/** Digits kept before rounding up, so float noise (3600.0000000000005) never adds a coin. */
+const COIN_PRECISION = 6;
+
 export function falUsdToCoins(falUsd: number): number {
-  if (falUsd <= 0) return 0;
-  return Math.ceil(falUsd * FAL_MARKUP * COIN_PER_USD);
+  if (!(falUsd > 0)) return 0;
+  return Math.ceil(Number((falUsd * FAL_MARKUP * COIN_PER_USD).toFixed(COIN_PRECISION)));
 }
 
 export function coinsToUsd(coins: number): number {

@@ -15,6 +15,9 @@ const client = configured
       region: "auto",
       endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
       credentials: { accessKeyId: accessKeyId!, secretAccessKey: secretAccessKey! },
+      // Without this the SDK adds a CRC32 of an empty body to presigned URLs.
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
     })
   : null;
 
@@ -42,10 +45,14 @@ export async function putToR2(
   );
 }
 
-export async function presignPut(key: string, contentType: string, expiresIn = 3600): Promise<string> {
+/**
+ * Presigned PUT. The signature covers the content type, and the size when
+ * contentLength is given, so the URL can't store HTML or a bigger file.
+ */
+export async function presignPut(key: string, contentType: string, expiresIn = 3600, contentLength?: number): Promise<string> {
   assertConfigured();
-  const command = new PutObjectCommand({ Bucket: bucket!, Key: key, ContentType: contentType });
-  return getSignedUrl(client!, command, { expiresIn });
+  const command = new PutObjectCommand({ Bucket: bucket!, Key: key, ContentType: contentType, ContentLength: contentLength });
+  return getSignedUrl(client!, command, { expiresIn, signableHeaders: new Set(["content-type"]) });
 }
 
 export async function presignGet(key: string, expiresIn = 3600): Promise<string> {

@@ -72,6 +72,11 @@ export function buildMetadata(feature: FeatureSeo): Metadata {
   };
 }
 
+/** Metadata for any public page described by path, title and description. */
+export function pageMetadata(page: { path: string; title: string; description: string; indexable?: boolean; ogImage?: string }): Metadata {
+  return buildMetadata({ ...page, faq: [] });
+}
+
 /* ---------- JSON-LD helpers ---------- */
 
 export function softwareApplicationLd(offers: { name: string; priceUsd: number }[] = []) {

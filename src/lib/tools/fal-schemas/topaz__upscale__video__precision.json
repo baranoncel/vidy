@@ -1,0 +1,240 @@
+{
+  "endpoint": "topaz/upscale/video/precision",
+  "input": {
+    "properties": {
+      "halo": {
+        "description": "Halo reduction level (0.0-1.0). Default varies by model.",
+        "title": "Halo",
+        "anyOf": [
+          {
+            "maximum": 1,
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "grain": {
+        "description": "Film grain amount (0.0-0.1). Default varies by model.",
+        "title": "Grain",
+        "anyOf": [
+          {
+            "maximum": 0.1,
+            "multipleOf": 0.01,
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "video_url": {
+        "examples": [
+          "https://v3.fal.media/files/kangaroo/y5-1YTGpun17eSeggZMzX_video-1733468228.mp4"
+        ],
+        "description": "URL of the video to upscale",
+        "title": "Video Url",
+        "type": "string"
+      },
+      "upscale_factor": {
+        "title": "Upscale Factor",
+        "maximum": 4,
+        "default": 2,
+        "description": "Factor to upscale the video by (e.g. 2.0 doubles width and height)",
+        "type": "number",
+        "minimum": 1
+      },
+      "ten_bit_output": {
+        "default": false,
+        "description": "Encode the output as 10-bit H.265 (Main 10) instead of 8-bit. Use it for 10-bit sources so their extra precision survives; cannot be combined with H264_output.",
+        "title": "Ten Bit Output",
+        "type": "boolean"
+      },
+      "recover_detail": {
+        "description": "Recover original detail level (0.0-1.0). Higher values preserve more original detail.",
+        "title": "Recover Detail",
+        "anyOf": [
+          {
+            "maximum": 1,
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "model": {
+        "type": "string",
+        "default": "Proteus",
+        "description": "Precision (non-generative) enhancement model. Proteus fits most real-world footage; Proteus Natural is a softer variant; Iris recovers faces; Dione deinterlaces legacy/interlaced sources; Artemis denoises and sharpens degraded footage; Gaia refines high-quality footage and CG (Gaia 2 upscales animation at 2x); Rhea maximizes fine detail via an internal 4x pass; Theia gives manual detail/fidelity control.",
+        "title": "Model",
+        "enum": [
+          "Proteus",
+          "Proteus Natural",
+          "Iris",
+          "Iris Low Quality",
+          "Dione DV",
+          "Dione TV",
+          "Dione Robust",
+          "Dione Dehalo",
+          "Dione Robust Dehalo",
+          "Artemis High Quality",
+          "Artemis Medium Quality",
+          "Artemis Low Quality",
+          "Artemis Strong Halo",
+          "Artemis Medium Halo",
+          "Artemis Aliasing & Moire",
+          "Gaia HQ",
+          "Gaia CG",
+          "Gaia 2",
+          "Rhea",
+          "Theia Fine Tune Detail",
+          "Theia Fine Tune Fidelity"
+        ]
+      },
+      "target_fps": {
+        "description": "Target FPS for the output. Frame interpolation is enabled only when this differs from the source FPS.",
+        "title": "Target Fps",
+        "anyOf": [
+          {
+            "maximum": 60,
+            "type": "integer",
+            "minimum": 16
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "noise": {
+        "description": "Noise reduction level (0.0-1.0). Default varies by model.",
+        "title": "Noise",
+        "anyOf": [
+          {
+            "maximum": 1,
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "H264_output": {
+        "default": false,
+        "description": "Whether to use H264 codec for output video. Default is H265.",
+        "title": "H264 Output",
+        "type": "boolean"
+      },
+      "compression": {
+        "description": "Compression artifact removal level (0.0-1.0). Default varies by model.",
+        "title": "Compression",
+        "anyOf": [
+          {
+            "maximum": 1,
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "url": "https://v3.fal.media/files/penguin/ztj_LB4gQlW6HIfVs8zX4_upscaled.mp4"
+          }
+        ],
+        "description": "The upscaled video file"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}
