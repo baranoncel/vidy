@@ -32,22 +32,23 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
 
   const isAuthed = !!session?.user;
 
-  // Properly awaitable: if not authed, open modal and keep promise pending
-  // until user signs in (then run action) or closes modal (reject).
-  const requireAuth = useCallback<Ctx["requireAuth"]>(
-    (action) => {
-      if (isAuthed) return Promise.resolve(action()) as Promise<ReturnType<typeof action>>;
-      return new Promise((resolve, reject) => {
+  // Awaitable: when signed out, open the sign-in modal and keep the promise
+  // pending until the user signs in (the action then runs) or dismisses the
+  // modal (resolves `undefined`, meaning "cancelled").
+  const requireAuth = useCallback(
+    <T,>(action: () => Promise<T> | T): Promise<T | undefined> => {
+      if (isAuthed) return Promise.resolve(action());
+      return new Promise<T | undefined>((resolve, reject) => {
         pendingRef.current = {
           run: async () => action(),
-          resolve: resolve as (v: unknown) => void,
+          resolve: (v) => resolve(v as T | undefined),
           reject,
         };
         setOpen(true);
-      }) as Promise<ReturnType<typeof action>>;
+      });
     },
     [isAuthed],
-  );
+  ) satisfies Ctx["requireAuth"];
 
   const openLogin = useCallback((afterLogin?: () => void) => {
     if (afterLogin) {
@@ -75,13 +76,12 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
     }
   }, [open, isAuthed]);
 
-  // If user dismisses without signing in, reject any pending promise so
-  // calling code can show an error / cancel.
+  // Dismissed without signing in: resolve the pending call as cancelled.
   const handleClose = useCallback(() => {
     setOpen(false);
     const p = pendingRef.current;
     pendingRef.current = null;
-    if (p) p.reject(new Error("Cancelled — sign-in required"));
+    if (p) p.resolve(undefined);
   }, []);
 
   return (

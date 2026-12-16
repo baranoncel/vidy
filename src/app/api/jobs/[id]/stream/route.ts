@@ -36,7 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         await refreshJobStatus(id);
         const fresh = await prisma.job.findUnique({ where: { id } });
         if (!fresh) {
-          send("error", { message: "Job vanished" });
+          send("run-error", { message: "Job vanished" });
           break;
         }
         const snapshot = `${fresh.status}|${fresh.outputUrl ?? ""}|${fresh.errorMessage ?? ""}`;
