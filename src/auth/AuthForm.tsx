@@ -9,9 +9,19 @@ import { Spinner } from "@/ui/feedback";
 import { Field, Input } from "@/ui/field";
 import { safeNext } from "./safe-next";
 
+export type AuthMode = "login" | "register";
+
 interface AuthFormProps {
-  mode: "login" | "register";
+  mode: AuthMode;
   googleEnabled: boolean;
+  /** In the sign-in dialog: called instead of navigating to `next`. */
+  onSuccess?: () => void;
+  /** In the sign-in dialog: switch forms in place instead of linking to the other page. */
+  onSwitchMode?: (mode: AuthMode) => void;
+  /** Where Google sends the visitor back to. Defaults to `next`. */
+  returnTo?: string;
+  /** Headline level: h1 on the auth pages, h2 inside the dialog. */
+  headingLevel?: 1 | 2;
 }
 
 function GoogleIcon() {
@@ -25,7 +35,7 @@ function GoogleIcon() {
   );
 }
 
-export function AuthForm({ mode, googleEnabled }: AuthFormProps) {
+export function AuthForm({ mode, googleEnabled, onSuccess, onSwitchMode, returnTo, headingLevel = 1 }: AuthFormProps) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
@@ -59,6 +69,11 @@ export function AuthForm({ mode, googleEnabled }: AuthFormProps) {
       );
       return;
     }
+    if (onSuccess) {
+      setBusy(null);
+      onSuccess();
+      return;
+    }
     router.replace(next);
     router.refresh();
   };
@@ -66,20 +81,24 @@ export function AuthForm({ mode, googleEnabled }: AuthFormProps) {
   const google = async () => {
     setBusy("google");
     setError(null);
-    const res = await signIn.social({ provider: "google", callbackURL: next });
+    const res = await signIn.social({ provider: "google", callbackURL: returnTo ?? next });
     if (res?.error) {
       setBusy(null);
       setError(res.error.message || "Google sign-in is unavailable right now.");
     }
   };
 
+  const Heading = headingLevel === 1 ? "h1" : "h2";
+  const otherMode: AuthMode = isRegister ? "login" : "register";
   const otherHref = `${isRegister ? "/login" : "/register"}${next !== "/app" ? `?next=${encodeURIComponent(next)}` : ""}`;
 
   return (
     <div className="grid gap-7">
       <div className="grid gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{isRegister ? "Create your account" : "Welcome back"}</h1>
-        <p className="text-ink-3">{isRegister ? "The Free plan costs nothing. No card needed." : "Sign in to your projects and coins."}</p>
+        <Heading className="h2 text-[2rem]">{isRegister ? "Create your account" : "Welcome back"}</Heading>
+        <p className="text-ink-3">
+          {isRegister ? "Free to start, with 500 computational credits. No card needed." : "Sign in to your projects and computational credits."}
+        </p>
       </div>
       {googleEnabled ? (
         <>
@@ -125,9 +144,15 @@ export function AuthForm({ mode, googleEnabled }: AuthFormProps) {
       </form>
       <p className="text-sm text-ink-3">
         {isRegister ? "Already have an account? " : "New to Vidy? "}
-        <Link href={otherHref} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
-          {isRegister ? "Sign in" : "Create an account"}
-        </Link>
+        {onSwitchMode ? (
+          <button type="button" onClick={() => onSwitchMode(otherMode)} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+            {isRegister ? "Sign in" : "Create an account"}
+          </button>
+        ) : (
+          <Link href={otherHref} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+            {isRegister ? "Sign in" : "Create an account"}
+          </Link>
+        )}
       </p>
       {isRegister ? (
         <p className="text-xs leading-relaxed text-ink-3">

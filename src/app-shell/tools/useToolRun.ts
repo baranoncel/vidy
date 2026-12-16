@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuthGate } from "@/auth/AuthGate";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { followStream, streamEndMessage, toRunStatus, type RunStatus, type StreamHandle } from "@/lib/hooks/follow-stream";
 import type { Values } from "@/lib/tools/fal-tools";
@@ -28,7 +29,10 @@ async function fetchJob(id: string): Promise<Partial<JobView>> {
 }
 
 /** Submit one fal tool run and follow it to the end. */
+const SIGN_IN_REASON = "Create a free account to generate. It comes with 500 computational credits.";
+
 export function useToolRun(toolId: string, onSettled?: () => void) {
+  const { requireAuth } = useAuthGate();
   const [job, setJob] = useState<JobView | null>(null);
   const [error, setError] = useState<RunError | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -65,14 +69,19 @@ export function useToolRun(toolId: string, onSettled?: () => void) {
 
   const run = useCallback(
     async (model: string, values: Values) => {
-      setSubmitting(true);
       setError(null);
+      if (!(await requireAuth(SIGN_IN_REASON))) return;
+      setSubmitting(true);
       try {
-        const res = await fetch(`/api/tools/${toolId}/run`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ model, values }),
-        });
+        const send = () =>
+          fetch(`/api/tools/${toolId}/run`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ model, values }),
+          });
+        let res = await send();
+        // The session ended while the page was open: sign in again in place, then retry once.
+        if (res.status === 401 && (await requireAuth("Your session ended. Sign in again to run this."))) res = await send();
         const body = (await res.json().catch(() => ({}))) as {
           jobId?: string;
           estCoins?: number;
@@ -101,7 +110,7 @@ export function useToolRun(toolId: string, onSettled?: () => void) {
         setSubmitting(false);
       }
     },
-    [toolId, follow, onSettled],
+    [toolId, follow, onSettled, requireAuth],
   );
 
   const reset = useCallback(() => {

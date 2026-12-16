@@ -7,6 +7,7 @@ import type { MediaKind } from "@/lib/tools/fal-tools";
 import { Progress } from "@/ui/feedback";
 import type { MediaFrame } from "@/lib/tools/fal-tools";
 import { extractAudio, NoAudioError } from "./extract-audio";
+import { useAuthGate } from "@/auth/AuthGate";
 import { localMediaInfo, uploadFile } from "./upload";
 
 export interface MediaItem {
@@ -72,8 +73,12 @@ export function MediaInput({ label, accept, max, items, onChange, error, disable
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const { requireAuth } = useAuthGate();
 
-  const add = (files: FileList | File[]) => {
+  const add = async (picked: FileList | File[]) => {
+    // Copy first: the input is cleared after a pick, which empties a live FileList.
+    const files = Array.from(picked);
+    if (!(await requireAuth("Create a free account to upload your files. It comes with 500 computational credits."))) return;
     const room = max - items.length;
     for (const file of Array.from(files).slice(0, Math.max(0, room))) {
       const kind = kindOf(file);
@@ -99,7 +104,7 @@ export function MediaInput({ label, accept, max, items, onChange, error, disable
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    if (!disabled) add(e.dataTransfer.files);
+    if (!disabled) void add(e.dataTransfer.files);
   };
 
   const remove = (id: string) =>
@@ -188,7 +193,7 @@ export function MediaInput({ label, accept, max, items, onChange, error, disable
             disabled={disabled}
             aria-invalid={error ? true : undefined}
             onChange={(e) => {
-              if (e.target.files) add(e.target.files);
+              if (e.target.files) void add(e.target.files);
               e.target.value = "";
             }}
           />

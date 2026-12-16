@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Download, FileText } from "lucide-react";
 import { ALL_TOOLS } from "@/content/tools";
 import { prisma } from "@/lib/db";
-import { requireServerUser } from "@/lib/session";
+import { SignInPanel } from "@/app-shell/SignInPanel";
+import { getServerUser } from "@/lib/session";
 import { getFalTool, getToolModel } from "@/lib/tools/fal-tools";
 import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/feedback";
@@ -38,7 +39,15 @@ function textOf(job: { inputJson: unknown; outputJson: unknown }, kind: Kind): s
 }
 
 export default async function LibraryPage() {
-  const user = await requireServerUser("/app/library");
+  const user = await getServerUser();
+  if (!user) {
+    return (
+      <div className="grid gap-8">
+        <h1 className="h2">Library</h1>
+        <SignInPanel title="Your library" text="Everything you generate is saved here. Create a free account to start, with 500 computational credits." />
+      </div>
+    );
+  }
   const jobs = await prisma.job.findMany({
     where: { userId: user.id, status: "completed", feature: { startsWith: TOOL_PREFIX } },
     orderBy: { createdAt: "desc" },
