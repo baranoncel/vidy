@@ -1,12 +1,14 @@
 "use client";
 
-import { Clapperboard, CreditCard, LayoutTemplate, Library, Wand2 } from "lucide-react";
+import { Clapperboard, CreditCard, Film, Image as ImageIcon, LayoutTemplate, Library, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 export const APP_NAV = [
   { href: "/app/editor", label: "AI video editor", icon: Clapperboard },
+  { href: "/app/video", label: "AI video generator", icon: Film },
+  { href: "/app/image", label: "AI image generator", icon: ImageIcon },
   { href: "/app/tools", label: "AI tools", icon: Wand2 },
   { href: "/templates", label: "Templates", icon: LayoutTemplate },
   { href: "/app/library", label: "Library", icon: Library },

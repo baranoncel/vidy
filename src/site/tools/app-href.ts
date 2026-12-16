@@ -2,6 +2,7 @@ import type { ToolPage } from "@/content/tools";
 
 /** Where a tool page's main button takes the user inside the app. */
 export function appHrefFor(tool: ToolPage): string {
+  if (tool.methods?.length && tool.runner.kind === "fal") return "/app/video";
   switch (tool.runner.kind) {
     case "fal":
       return `/app/tools/${tool.slug}`;

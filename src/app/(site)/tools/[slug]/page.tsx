@@ -84,7 +84,8 @@ export default async function ToolPageView({ params }: Params) {
   const examples = falId ? showcaseFor(falId) : [];
   const templates = falId ? templatesForTool(falId) : [];
   const composerTool = promptTool(tool);
-  const related = relatedLiveTools(tool);
+  const methods = (tool.methods ?? []).map((slug) => getLiveTool(slug)).filter((m): m is ToolPage => Boolean(m));
+  const related = relatedLiveTools(tool).filter((r) => !tool.methods?.includes(r.slug));
   const href = appHrefFor(tool);
   const path = `/tools/${tool.slug}`;
   const browserOp = tool.runner.kind === "browser" ? tool.runner.op : null;
@@ -158,6 +159,24 @@ export default async function ToolPageView({ params }: Params) {
           {!browserOp && examples[0] ? <HeroMedia item={examples.find((e) => e.kind === "video") ?? examples[examples.length - 1]} /> : null}
         </div>
       </section>
+
+      {methods.length ? (
+        <section aria-labelledby="methods-heading" className="page grid gap-8 pt-[var(--space-section)]">
+          <div className="grid gap-3">
+            <p className="eyebrow">{methods.length} ways to start</p>
+            <h2 id="methods-heading" className="h2 max-w-[22ch]">
+              Start from a prompt, a picture, two frames or a reference
+            </h2>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {methods.map((m) => (
+              <li key={m.slug}>
+                <ToolTile tool={m} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {examples.length > 1 ? (
         <section aria-labelledby="examples-heading" className="page grid gap-8 py-[var(--space-section)]">
@@ -239,11 +258,14 @@ export default async function ToolPageView({ params }: Params) {
           </div>
           <ul className="divide-y divide-line rounded-panel border border-line bg-surface">
             {prices.map((p) => (
-              <li key={p.slug} className="grid gap-1 px-5 py-4 sm:grid-cols-[12rem_1fr_auto] sm:items-baseline sm:gap-4">
-                <h3 className="font-semibold">{p.label}</h3>
-                <p className="text-[14px] text-ink-3">{p.note}</p>
-                <p className="tabular text-sm sm:whitespace-nowrap">
-                  {p.coins.toLocaleString("en-US")} computational credits <span className="text-ink-3">{p.basis}</span>
+              <li key={p.slug} className="grid gap-1 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_12rem] sm:gap-6">
+                <div className="grid content-start gap-1">
+                  <h3 className="font-semibold">{p.label}</h3>
+                  <p className="text-[14px] text-ink-3">{p.note}</p>
+                </div>
+                <p className="grid content-start gap-0.5 text-sm sm:text-right">
+                  <span className="tabular font-semibold">{p.coins.toLocaleString("en-US")}</span>
+                  <span className="text-[12.5px] text-ink-3">computational credits {p.basis}</span>
                 </p>
               </li>
             ))}

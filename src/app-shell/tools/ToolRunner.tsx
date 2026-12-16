@@ -11,6 +11,7 @@ import { Segmented, Slider, Switch } from "@/ui/controls";
 import { Notice, Progress, Spinner } from "@/ui/feedback";
 import { Field, Label, Textarea } from "@/ui/field";
 import { MediaInput, type MediaItem } from "./MediaInput";
+import { ModelPicker } from "./ModelPicker";
 import { ResultView } from "./ResultView";
 import { useToolRun } from "./useToolRun";
 
@@ -144,25 +145,7 @@ export function ToolRunner({ toolId, prices, initial }: ToolRunnerProps) {
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,26rem)_1fr]">
       <form onSubmit={onSubmit} className="grid content-start gap-5" aria-label={`${tool.action} settings`}>
-        {tool.models.length > 1 ? (
-          <div className="grid gap-2">
-            <Label>Model</Label>
-            <div className="grid gap-2">
-              {tool.models.map((m) => (
-                <label
-                  key={m.slug}
-                  className="flex cursor-pointer items-start gap-3 rounded-panel border border-line bg-surface p-3.5 transition-colors has-[:checked]:border-ink has-[:checked]:shadow-1"
-                >
-                  <input type="radio" name="model" value={m.slug} checked={m.slug === modelSlug} onChange={() => switchModel(m.slug)} disabled={busy} className="mt-1 accent-[var(--ink)]" />
-                  <span className="grid gap-0.5">
-                    <span className="text-sm font-medium">{m.label}</span>
-                    <span className="text-[13px] text-ink-3">{m.note}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-        ) : null}
+        {tool.models.length > 1 ? <ModelPicker models={tool.models} prices={prices} value={modelSlug} onChange={switchModel} disabled={busy} /> : null}
 
         {model.fields.map((f) =>
           f.kind === "media" ? (
@@ -183,7 +166,7 @@ export function ToolRunner({ toolId, prices, initial }: ToolRunnerProps) {
         )}
 
         <div className="sticky bottom-4 grid gap-3 rounded-feature border border-line bg-surface/95 p-4 shadow-2 backdrop-blur">
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
             <span className="flex items-center gap-2 text-ink-3">
               <Coins className="size-4" aria-hidden="true" /> Cost
             </span>

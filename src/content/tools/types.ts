@@ -34,6 +34,8 @@ export interface ToolPage {
   useCases?: { title: string; text: string }[];
   faq: FaqItem[];
   related: string[];
+  /** For a feature page: the slugs of its method pages, shown as ways to start. */
+  methods?: string[];
 }
 
 export interface ToolCategory {

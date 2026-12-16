@@ -47,12 +47,12 @@ function Hero({ prices }: { prices: RawModelPrice[] }) {
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#0a0a0b]" />
       </div>
       <div className="page grid justify-items-center gap-8 pb-20 pt-20 text-center md:pb-28 md:pt-28">
-        <p className="eyebrow">Kling 4.0 · Seedance 2.5 · MiniMax H3 · Grok Imagine 1.5 · FLUX 3.1 · Veo 3.1</p>
+        <p className="eyebrow">Veo 3.1 · Kling 4.5 · Seedance 2.5 · Wan 3.0 · PixVerse V7 · Nano Banana Pro</p>
         <h1 id="hero-heading" className="h1 max-w-[16ch] text-balance text-white">
           Make the video you <span className="accent-serif text-[1.08em] text-signal">picture</span>.
         </h1>
         <p className="lead max-w-[54ch] text-balance">
-          Type the shot, pick one of six AI video models and get the clip, with sound if you want it. Every price is shown in computational credits before you generate.
+          Type the shot, pick from the newest AI video and image models and get the clip, with sound if you want it. Every price is shown in computational credits before you generate.
         </p>
         <PromptComposer modes={MODES} prices={prices} suggestions={SUGGESTIONS} className="w-full max-w-3xl text-left" />
         <p className="text-[13px] text-white/50">
@@ -127,35 +127,59 @@ function PairRow({ ids, heading, text, id }: { ids: string[]; heading: string; t
   );
 }
 
-function Models({ rows }: { rows: { tool: string; href: string; prices: ModelPrice[] }[] }) {
+interface ModelGroup {
+  medium: string;
+  href: string;
+  models: ModelPrice[];
+  methods: { label: string; href: string }[];
+}
+
+/** Each model once, in the order the first method lists it. */
+function distinctModels(lists: ModelPrice[][]): ModelPrice[] {
+  const seen = new Map<string, ModelPrice>();
+  for (const p of lists.flat()) if (!seen.has(p.label.replace(/ Edit$/, ""))) seen.set(p.label.replace(/ Edit$/, ""), p);
+  return [...seen.values()];
+}
+
+function Models({ groups }: { groups: ModelGroup[] }) {
   return (
     <section aria-labelledby="models-heading" className="border-y border-line bg-surface-2/50">
-      <div className="page grid gap-10 py-[var(--space-section)] lg:grid-cols-[1fr_2fr] [&>*]:min-w-0">
-        <div className="grid content-start gap-3">
+      <div className="page grid gap-12 py-[var(--space-section)]">
+        <div className="grid max-w-3xl gap-3">
           <h2 id="models-heading" className="h2">
             The newest models, one balance
           </h2>
-          <p className="lead">Pick the model that fits the shot. Every price is shown in computational credits before you generate, and failed runs are refunded.</p>
+          <p className="lead">Pick the model that fits the shot instead of signing up for each one. Every price is shown in computational credits before you generate, and failed runs are refunded.</p>
         </div>
-        <div className="grid gap-8">
-          {rows.map((r) => (
-            <div key={r.tool} className="grid gap-3">
-              <h3 className="eyebrow">
-                <Link href={r.href} className="hover:text-ink">
-                  {r.tool}
+        {groups.map((g) => (
+          <div key={g.medium} className="grid gap-6 border-t border-line pt-8 lg:grid-cols-[16rem_1fr] lg:gap-12">
+            <div className="grid content-start gap-4">
+              <p className="grid gap-1">
+                <span className="tabular font-display text-[clamp(3.5rem,2.5rem+3vw,5.5rem)] font-extrabold leading-none tracking-tight">{g.models.length}</span>
+                <Link href={g.href} className="eyebrow hover:text-ink">
+                  {g.medium} models
                 </Link>
-              </h3>
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {r.prices.map((p) => (
-                  <li key={p.slug} className="grid gap-0.5 rounded-panel border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong">
-                    <span className="font-semibold">{p.label}</span>
-                    <span className="text-[13px] text-ink-3">{p.note}</span>
+              </p>
+              <ul className="flex flex-wrap gap-2 lg:grid lg:gap-1.5">
+                {g.methods.map((m) => (
+                  <li key={m.href}>
+                    <Link href={m.href} className="group inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink">
+                      {m.label}
+                      <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    </Link>
                   </li>
                 ))}
               </ul>
             </div>
-          ))}
-        </div>
+            <ul className="flex flex-wrap content-start gap-2">
+              {g.models.map((p) => (
+                <li key={p.slug} title={p.note} className="rounded-full border border-line bg-surface px-4 py-2 text-[15px] font-semibold">
+                  {p.label.replace(/ Edit$/, "")}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -264,13 +288,38 @@ function faqItems() {
 }
 
 export default async function HomePage() {
-  const [composerT2v, composerImg, t2v, i2v, img] = await Promise.all([
+  const [composerT2v, composerImg, t2v, i2v, f2v, r2v, img, imgEdit] = await Promise.all([
     falToolRawPrices("text-to-video"),
     falToolRawPrices("ai-image-generator"),
     falToolPrices("text-to-video"),
     falToolPrices("image-to-video"),
+    falToolPrices("frames-to-video"),
+    falToolPrices("reference-to-video"),
     falToolPrices("ai-image-generator"),
+    falToolPrices("ai-image-editor"),
   ]);
+  const modelGroups: ModelGroup[] = [
+    {
+      medium: "Video",
+      href: "/tools/ai-video-generator",
+      models: distinctModels([t2v, i2v, f2v, r2v]),
+      methods: [
+        { label: "Text to video", href: "/tools/text-to-video" },
+        { label: "Image to video", href: "/tools/image-to-video" },
+        { label: "First and last frame", href: "/tools/frames-to-video" },
+        { label: "Reference to video", href: "/tools/reference-to-video" },
+      ],
+    },
+    {
+      medium: "Image",
+      href: "/tools/ai-image-generator",
+      models: distinctModels([img, imgEdit]),
+      methods: [
+        { label: "Create images", href: "/tools/ai-image-generator" },
+        { label: "Edit images", href: "/tools/ai-image-editor" },
+      ],
+    },
+  ].filter((g) => g.models.length);
   const offers = PLAN_ORDER.map((id) => ({ name: PLANS[id].name, priceUsd: PLANS[id].priceUsdCents / 100 }));
   return (
     <>
@@ -285,13 +334,7 @@ export default async function HomePage() {
         heading="Bring a still image to life"
         text="Start from your own picture so the product, face or scene stays exactly as it is. Each clip below was animated from the image beside it."
       />
-      <Models
-        rows={[
-          { tool: "Text to video", href: "/tools/text-to-video", prices: t2v },
-          { tool: "Image to video", href: "/tools/image-to-video", prices: i2v },
-          { tool: "Image generation", href: "/tools/ai-image-generator", prices: img },
-        ].filter((r) => r.prices.length)}
-      />
+      <Models groups={modelGroups} />
       <PairRow
         id="edit-heading"
         ids={EDIT_PAIRS}

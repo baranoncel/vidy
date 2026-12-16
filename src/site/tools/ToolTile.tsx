@@ -8,6 +8,7 @@ import {
   Crop,
   FileVideo,
   FlipHorizontal2,
+  GalleryHorizontal,
   Gauge,
   Image as ImageIcon,
   Images,
@@ -18,8 +19,9 @@ import {
   Scaling,
   Scissors,
   Sparkles,
-  VolumeX,
   type LucideIcon,
+  UserRoundCheck,
+  VolumeX,
 } from "lucide-react";
 import Link from "next/link";
 import { showcaseFor, showcaseMedia } from "@/content/showcase";
@@ -53,6 +55,8 @@ const SLUG_ICON: Record<string, LucideIcon> = {
   "video-to-gif": Images,
   "video-to-image": Camera,
   "image-converter": ImageIcon,
+  "frames-to-video": GalleryHorizontal,
+  "reference-to-video": UserRoundCheck,
 };
 
 /** A real result to show on the tile: a showcase frame for AI tools, the editor demo for the editor. */

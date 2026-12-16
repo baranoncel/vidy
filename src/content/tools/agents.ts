@@ -43,35 +43,4 @@ export const AGENT_TOOLS: ToolPage[] = [
     ],
     related: ["transcribe", "text-to-video", "image-to-video"],
   },
-  {
-    slug: "ai-video-generator",
-    name: "AI video generator agent",
-    category: "agents",
-    status: "planned",
-    runner: { kind: "agent-generate" },
-    title: "AI Video Generator: From Prompt to Finished Video",
-    description: "Describe a video and the agent writes the script, generates the scenes, voiceover and music, and assembles an editable video you can keep refining.",
-    h1: "From a prompt to a finished video",
-    tagline: "The agent writes, generates and assembles every scene, then hands you an editable timeline.",
-    intro: [
-      "Describe the video you need, such as a 30 second ad for a coffee brand or an explainer about compound interest. The agent writes a script, plans the scenes, then generates the shots, voiceover and music with the best model for each step.",
-      "The result opens as a normal project on the timeline, not a flat file, so you can change a scene, re-record a line or swap the music without starting over. You see the full plan and its cost before anything is generated.",
-    ],
-    steps: [
-      { name: "Describe the video", text: "The topic, the audience, the length and the style." },
-      { name: "Approve the plan", text: "Review the script, scenes and computational credit estimate." },
-      { name: "Edit the result", text: "Everything arrives on an editable timeline." },
-    ],
-    highlights: [
-      { title: "Script to screen", text: "Script, scenes, voiceover, music and captions in one run." },
-      { title: "Plan before paying", text: "See every step and its cost before it runs." },
-      { title: "Stays editable", text: "Change any scene afterwards in the editor." },
-    ],
-    faq: [
-      { q: "How long can the videos be?", a: "The agent plans videos from about 15 seconds to a few minutes, assembled from several generated shots." },
-      { q: "Can I change the script before it generates?", a: "Yes. You approve the plan first and can edit it." },
-      { q: "What does it cost?", a: "It depends on the number and length of scenes. The full estimate is shown with the plan, and failed steps are refunded." },
-    ],
-    related: ["ai-video-editor", "text-to-video", "text-to-speech", "ai-music-generator"],
-  },
 ];
