@@ -17,7 +17,9 @@
     "db:studio": "prisma studio",
     "db:seed:fal": "tsx prisma/seeds/fal-models.ts",
     "db:seed:bundles": "tsx prisma/seeds/bundles.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test:e2e": "playwright test",
+    "test:seo": "playwright test e2e/seo.spec.ts --project=chromium"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.864.0",
@@ -50,6 +52,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.5",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.2.4",
     "@types/node": "^24.0.0",
     "@types/nprogress": "^0.2.3",
@@ -57,6 +60,7 @@
     "@types/react-dom": "^19.2.3",
     "eslint": "^9.39.4",
     "eslint-config-next": "^16.2.4",
+    "node-html-parser": "^9.0.22",
     "prisma": "^6.14.0",
     "tailwindcss": "^4.2.4",
     "tsx": "^4.19.2",
