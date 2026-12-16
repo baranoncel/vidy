@@ -9,6 +9,7 @@ import { STATIC_PAGES } from "@/lib/public-pages";
 import { pageMetadata, softwareApplicationLd } from "@/lib/seo";
 import { falToolPrices, falToolRawPrices, type ModelPrice, type RawModelPrice } from "@/lib/tool-prices";
 import { PromptComposer, type ComposerMode } from "@/site/composer/PromptComposer";
+import { EditorShowcase } from "@/site/editor/EditorShowcase";
 import { FaqList } from "@/site/FaqList";
 import { LoopVideo } from "@/site/media/LoopVideo";
 import { ShowcaseCard } from "@/site/showcase/ShowcaseCard";
@@ -50,7 +51,7 @@ function Hero({ prices }: { prices: RawModelPrice[] }) {
           Make the video you <span className="accent-serif text-[1.08em] text-signal">picture</span>.
         </h1>
         <p className="lead max-w-[54ch] text-balance">
-          Type the shot, pick one of six AI video models and get the clip, with sound if you want it. Every price is shown in coins before you generate.
+          Type the shot, pick one of six AI video models and get the clip, with sound if you want it. Every price is shown in computational credits before you generate.
         </p>
         <PromptComposer modes={MODES} prices={prices} suggestions={SUGGESTIONS} className="w-full max-w-3xl text-left" />
         <p className="text-[13px] text-white/50">
@@ -151,7 +152,7 @@ function Models({ rows }: { rows: { tool: string; href: string; prices: ModelPri
                     <span className="font-medium">{p.label}</span>
                     <span className="text-[13px] text-ink-3">{p.note}</span>
                     <span className="tabular text-sm sm:whitespace-nowrap">
-                      {p.coins.toLocaleString("en-US")} coins <span className="text-ink-3">{p.basis}</span>
+                      {p.coins.toLocaleString("en-US")} computational credits <span className="text-ink-3">{p.basis}</span>
                     </span>
                   </li>
                 ))}
@@ -204,7 +205,7 @@ function PlanStrip() {
       <div className="grid gap-8 rounded-feature border border-line bg-surface p-8 shadow-1 md:p-12 lg:grid-cols-[1fr_2fr] lg:items-center">
         <div className="grid gap-3">
           <h2 id="plans-heading" className="h3">
-            Start with 500 free coins. Add a plan when you need more.
+            Start with 500 free computational credits. Add a plan when you need more.
           </h2>
           <Link href="/pricing" className="text-sm font-medium underline decoration-line-strong underline-offset-4 hover:decoration-ink">
             Compare plans
@@ -220,7 +221,7 @@ function PlanStrip() {
                   {formatPrice(p.priceUsdCents)}
                   {p.priceUsdCents > 0 ? <span className="text-sm font-normal text-ink-3"> /mo</span> : null}
                 </dd>
-                <dd className="text-[13px] text-ink-3">{p.monthlyCoins ? `${p.monthlyCoins.toLocaleString("en-US")} coins a month` : "500 coins to start"}</dd>
+                <dd className="text-[13px] text-ink-3">{p.monthlyCoins ? `${p.monthlyCoins.toLocaleString("en-US")} computational credits a month` : "500 computational credits to start"}</dd>
               </div>
             );
           })}
@@ -233,7 +234,7 @@ function PlanStrip() {
 function faqItems(img: ModelPrice[], t2v: ModelPrice[]) {
   const flux = img.find((p) => p.slug === "blackforestlabs/flux-3.1/text-to-image")?.coins;
   const kling = t2v.find((p) => p.slug === "kling/v4/text-to-video")?.coins;
-  const examples = [flux ? `a 1K image with FLUX 3.1 is ${flux.toLocaleString("en-US")} coins` : "", kling ? `a 5 second 1080p Kling 4.0 clip is ${kling.toLocaleString("en-US")} coins` : ""].filter(Boolean);
+  const examples = [flux ? `a 1K image with FLUX 3.1 is ${flux.toLocaleString("en-US")} computational credits` : "", kling ? `a 5 second 1080p Kling 4.0 clip is ${kling.toLocaleString("en-US")} computational credits` : ""].filter(Boolean);
   return [
     {
       q: "What is Vidy?",
@@ -245,11 +246,11 @@ function faqItems(img: ModelPrice[], t2v: ModelPrice[]) {
     },
     {
       q: "How much does a generation cost?",
-      a: `You pay in coins, and 1 coin is $0.001. Each model shows its price before you generate${examples.length ? `: ${examples.join(" and ")}` : ""}. If a run fails, the coins go back to your balance.`,
+      a: `You pay in computational credits, and 1 computational credit is $0.001. Each model shows its price before you generate${examples.length ? `: ${examples.join(" and ")}` : ""}. If a run fails, the computational credits go back to your balance.`,
     },
     {
       q: "Is Vidy free?",
-      a: "Creating an account is free and comes with 500 coins, enough for several images or a short low-resolution clip. Plans start at $9 a month and add a monthly coin allowance.",
+      a: "Creating an account is free and comes with 500 computational credits, enough for several images or a short low-resolution clip. Plans start at $9 a month and add a monthly allowance of computational credits.",
     },
     {
       q: "Do I need to install anything?",
@@ -272,6 +273,7 @@ export default async function HomePage() {
       <JsonLd id="home-software" data={softwareApplicationLd(offers)} />
       <JsonLd id="home-gallery" data={showcaseLd(SHOWCASE.filter((s) => s.id === HERO_CLIP || s.kind === "video"), "Made in Vidy", "/")} />
       <Hero prices={[...composerT2v, ...composerImg]} />
+      <EditorShowcase />
       <Gallery />
       <PairRow
         id="motion-heading"

@@ -10,6 +10,8 @@ import { howToLd, pageMetadata, url } from "@/lib/seo";
 import { falToolPrices, falToolRawPrices } from "@/lib/tool-prices";
 import { getFalTool } from "@/lib/tools/fal-tools";
 import { Breadcrumbs } from "@/site/Breadcrumbs";
+import { EditorBeforeAfter } from "@/site/editor/EditorShowcase";
+import { BrowserTool } from "@/site/browser-tools/BrowserTool";
 import { PromptComposer } from "@/site/composer/PromptComposer";
 import { FaqList } from "@/site/FaqList";
 import { LoopVideo } from "@/site/media/LoopVideo";
@@ -34,6 +36,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const cover = showcaseFor(tool.runner.kind === "fal" ? tool.runner.toolId : "")[0];
   const media = cover ? showcaseMedia(cover) : null;
   return pageMetadata({ path: `/tools/${tool.slug}`, title: tool.title, description: tool.description, ogImage: media ? (media.poster ?? media.image) : undefined });
+}
+
+/** Tool name inside a sentence: "Video to GIF" -> "video to GIF". Acronyms and brand casing stay as written. */
+function inSentence(name: string): string {
+  return /^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name;
 }
 
 /** Tools whose models all take a prompt get the prompt bar; upload-only tools get a button. */
@@ -79,6 +86,7 @@ export default async function ToolPageView({ params }: Params) {
   const related = relatedLiveTools(tool);
   const href = appHrefFor(tool);
   const path = `/tools/${tool.slug}`;
+  const browserOp = tool.runner.kind === "browser" ? tool.runner.op : null;
 
   const appLd = {
     "@context": "https://schema.org",
@@ -89,13 +97,19 @@ export default async function ToolPageView({ params }: Params) {
     applicationCategory: "MultimediaApplication",
     operatingSystem: "Web browser",
     isAccessibleForFree: true,
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free account with 500 starter coins" },
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+      description: browserOp ? "Free, no sign-up. Runs in the browser; files are not uploaded." : "Free account with 500 starter computational credits",
+    },
+    ...(browserOp ? { browserRequirements: "Requires a browser with WebCodecs: current Chrome, Edge, Firefox or Safari" } : {}),
   };
 
   return (
     <>
       <JsonLd id="tool-app" data={appLd} />
-      <JsonLd id="tool-howto" data={howToLd(`How to use ${tool.name.toLowerCase()}`, tool.tagline, tool.steps)} />
+      <JsonLd id="tool-howto" data={howToLd(`How to use ${inSentence(tool.name)}`, tool.tagline, tool.steps)} />
       {examples.length ? <JsonLd id="tool-examples" data={showcaseLd(examples, `${tool.name} examples`, path)} /> : null}
 
       <section aria-labelledby="tool-heading" className="stage relative isolate overflow-hidden">
@@ -116,20 +130,31 @@ export default async function ToolPageView({ params }: Params) {
               {tool.h1}
             </h1>
             <p className="lead max-w-[52ch]">{tool.tagline}</p>
-            {composerTool ? (
+            {browserOp ? (
+              <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/70">
+                {["Free", "No sign-up", "Nothing uploaded", "No watermark"].map((label) => (
+                  <li key={label} className="flex items-center gap-2">
+                    <span className="size-1.5 rounded-full bg-signal" aria-hidden="true" />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            ) : composerTool ? (
               <PromptComposer modes={[{ toolId: composerTool, slug: tool.slug, label: tool.name }]} prices={rawPrices} />
             ) : (
               <div className="flex flex-wrap items-center gap-3">
                 <Button asChild size="xl" variant="signal">
                   <Link href={href}>
-                    Open {tool.name.toLowerCase()} <ArrowRight />
+                    Open {inSentence(tool.name)} <ArrowRight />
                   </Link>
                 </Button>
-                <span className="text-sm text-white/55">Free account, 500 coins to start</span>
+                <span className="text-sm text-white/55">Free account, 500 computational credits to start</span>
               </div>
             )}
           </div>
-          {examples[0] ? <HeroMedia item={examples.find((e) => e.kind === "video") ?? examples[examples.length - 1]} /> : null}
+          {browserOp ? <BrowserTool op={browserOp} /> : null}
+          {tool.runner.kind === "agent-edit" ? <EditorBeforeAfter /> : null}
+          {!browserOp && examples[0] ? <HeroMedia item={examples.find((e) => e.kind === "video") ?? examples[examples.length - 1]} /> : null}
         </div>
       </section>
 
@@ -137,7 +162,7 @@ export default async function ToolPageView({ params }: Params) {
         <section aria-labelledby="examples-heading" className="page grid gap-8 py-[var(--space-section)]">
           <div className="grid max-w-2xl gap-3">
             <h2 id="examples-heading" className="h2">
-              Examples made with {tool.name.toLowerCase()}
+              Examples made with {inSentence(tool.name)}
             </h2>
             <p className="lead">Real results with the exact prompt and model that made them. Use a prompt to open the tool with the same settings.</p>
           </div>
@@ -178,7 +203,7 @@ export default async function ToolPageView({ params }: Params) {
         <div className="page grid gap-12 py-[var(--space-section)] lg:grid-cols-[1fr_1fr]">
           <div className="grid content-start gap-5">
             <h2 id="about-heading" className="h2">
-              What is {tool.name.toLowerCase()}?
+              What is {inSentence(tool.name)}?
             </h2>
             <div className="grid gap-4 text-[17px] leading-relaxed text-ink-2">
               {tool.intro.map((p) => (
@@ -187,7 +212,7 @@ export default async function ToolPageView({ params }: Params) {
             </div>
           </div>
           <div className="grid content-start gap-5">
-            <h2 className="h3">How to use {tool.name.toLowerCase()}</h2>
+            <h2 className="h3">How to use {inSentence(tool.name)}</h2>
             <ol className="grid gap-6">
               {tool.steps.map((s, i) => (
                 <li key={s.name} className="grid grid-cols-[3rem_1fr] gap-4 border-t border-line pt-5">
@@ -209,7 +234,7 @@ export default async function ToolPageView({ params }: Params) {
             <h2 id="models-heading" className="h2">
               Models and prices
             </h2>
-            <p className="lead">1 coin is $0.001. The exact price for your settings is shown before you generate, and failed runs are refunded.</p>
+            <p className="lead">1 computational credit is $0.001. The exact price for your settings is shown before you generate, and failed runs are refunded.</p>
           </div>
           <ul className="divide-y divide-line rounded-panel border border-line bg-surface">
             {prices.map((p) => (
@@ -217,7 +242,7 @@ export default async function ToolPageView({ params }: Params) {
                 <h3 className="font-semibold">{p.label}</h3>
                 <p className="text-[14px] text-ink-3">{p.note}</p>
                 <p className="tabular text-sm sm:whitespace-nowrap">
-                  {p.coins.toLocaleString("en-US")} coins <span className="text-ink-3">{p.basis}</span>
+                  {p.coins.toLocaleString("en-US")} computational credits <span className="text-ink-3">{p.basis}</span>
                 </p>
               </li>
             ))}

@@ -2,13 +2,14 @@ import { AGENT_TOOLS } from "./agents";
 import { AI_AUDIO_TOOLS } from "./ai-audio";
 import { AI_IMAGE_TOOLS } from "./ai-image";
 import { AI_VIDEO_TOOLS } from "./ai-video";
+import { FREE_TOOLS } from "./free-tools";
 import { GENERATION_TOOLS } from "./generation";
 import { SUBTITLE_TOOLS } from "./subtitles";
 import { TOOL_CATEGORIES, type ToolCategoryId, type ToolPage } from "./types";
 
 export * from "./types";
 
-export const ALL_TOOLS: ToolPage[] = [...AGENT_TOOLS, ...GENERATION_TOOLS, ...AI_VIDEO_TOOLS, ...AI_IMAGE_TOOLS, ...AI_AUDIO_TOOLS, ...SUBTITLE_TOOLS];
+export const ALL_TOOLS: ToolPage[] = [...AGENT_TOOLS, ...GENERATION_TOOLS, ...AI_VIDEO_TOOLS, ...AI_IMAGE_TOOLS, ...AI_AUDIO_TOOLS, ...SUBTITLE_TOOLS, ...FREE_TOOLS];
 
 /** Only tools that work end to end are published anywhere. */
 export const LIVE_TOOLS: ToolPage[] = ALL_TOOLS.filter((t) => t.status === "live");
