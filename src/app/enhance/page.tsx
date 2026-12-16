@@ -31,6 +31,9 @@ import { cn } from "@/lib/utils";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useFeatureRun } from "@/lib/hooks/useFeatureRun";
+import { useFeatureModelOptions } from "@/lib/hooks/useFeatureModelOptions";
+import { categoriesForFeature } from "@/lib/feature-models";
+import { ModelPicker } from "@/components/ui/model-picker";
 
 interface EnhanceSession {
   id: string;
@@ -50,56 +53,7 @@ interface EnhanceSession {
   enhanceType?: string;
 }
 
-// Available enhancement types
-const enhanceTypes = [
-  { 
-    value: "image-upscale", 
-    label: "Image Upscale",
-    description: "Upscale images up to 4K resolution",
-    icon: "🖼️",
-    time: "30 sec.",
-    features: ["4K Upscaling", "Detail Enhancement", "Noise Reduction"],
-    credits: 5
-  },
-  { 
-    value: "video-upscale", 
-    label: "Video Upscale",
-    description: "Upscale videos up to 4K with frame interpolation",
-    icon: "🎬",
-    time: "3 min.",
-    features: ["4K Upscaling", "Frame Interpolation", "Stabilization"],
-    credits: 20
-  },
-  { 
-    value: "super-resolution", 
-    label: "Super Resolution",
-    description: "AI-powered super resolution up to 8K",
-    icon: "✨",
-    time: "2 min.",
-    features: ["8K Upscaling", "AI Enhancement", "Detail Recovery"],
-    credits: 15,
-    badge: "Premium"
-  },
-  { 
-    value: "real-esrgan", 
-    label: "Real-ESRGAN",
-    description: "Professional grade image enhancement",
-    icon: "🔧",
-    time: "45 sec.",
-    features: ["Real-ESRGAN", "Anime Support", "Face Enhancement"],
-    credits: 8
-  },
-  { 
-    value: "topaz-gigapixel", 
-    label: "Topaz Gigapixel",
-    description: "Industry standard upscaling up to 600%",
-    icon: "💎",
-    time: "1 min.",
-    features: ["600% Upscale", "Professional Quality", "Artifact Removal"],
-    credits: 12,
-    badge: "Professional"
-  }
-];
+// Models are loaded live from the fal catalog via useFeatureModelOptions.
 
 // Generate AI-style names for enhance sessions
 const generateEnhanceSessionName = (prompt: string, enhanceType: string): string => {
@@ -139,12 +93,21 @@ function EnhancePageInner() {
   const [activeTab, setActiveTab] = useState<"enhance" | "upscale">("enhance");
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string>("new-session");
-  const [selectedEnhanceType, setSelectedEnhanceType] = useState("photo-enhance");
+  const [selectedEnhanceType, setSelectedEnhanceType] = useState<string | null>(null);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [upscaleFactor, setUpscaleFactor] = useState("2x");
   const [outputFormat, setOutputFormat] = useState("PNG");
   const [denoisingStrength, setDenoisingStrength] = useState("Medium");
   const featureRun = useFeatureRun("enhance");
+  const modelOptions = useFeatureModelOptions(categoriesForFeature("enhance"), {
+    selectedSlug: selectedEnhanceType ?? undefined,
+  });
+  useEffect(() => {
+    if (modelOptions.loading) return;
+    if (!selectedEnhanceType || !modelOptions.options.some((o) => o.id === selectedEnhanceType)) {
+      setSelectedEnhanceType(modelOptions.defaultId);
+    }
+  }, [modelOptions.defaultId, modelOptions.loading, modelOptions.options, selectedEnhanceType]);
   
   // Sessions data
   const [sessions, setSessions] = useState<EnhanceSession[]>([
@@ -271,13 +234,13 @@ function EnhancePageInner() {
     
     const newSession: EnhanceSession = {
       id: Date.now().toString(),
-      name: generateEnhanceSessionName(finalPrompt, selectedEnhanceType),
+      name: generateEnhanceSessionName(finalPrompt, selectedEnhanceType ?? "enhance"),
       prompt: finalPrompt,
       status: "enhancing",
       createdAt: new Date(),
       progress: 0,
       progressMessage: "AI is enhancing your content...",
-      enhanceType: selectedEnhanceType
+      enhanceType: selectedEnhanceType ?? undefined,
     };
 
     setSessions(prev => [newSession, ...prev]);
@@ -297,14 +260,17 @@ function EnhancePageInner() {
 
     const fileInput = (files && files[0]) as { url?: string } | undefined;
     try {
-      const result = await featureRun.run({
-        prompt: finalPrompt,
-        imageUrl: fileInput?.url ?? undefined,
-        fidelity: 0.5,
-      });
+      const result = await featureRun.run(
+        {
+          prompt: finalPrompt,
+          imageUrl: fileInput?.url ?? undefined,
+          fidelity: 0.5,
+        },
+        selectedEnhanceType ? { modelSlug: selectedEnhanceType } : {},
+      );
       clearInterval(progressInterval);
       const url = result?.outputUrl ?? null;
-      const selectedTypeData = enhanceTypes.find(t => t.value === selectedEnhanceType);
+      const selectedTypeData = modelOptions.options.find((m) => m.id === selectedEnhanceType);
       setSessions(prev => prev.map(session => session.id === newSession.id ? {
         ...session,
         status: result?.status === "completed" ? "completed" : "failed",
@@ -312,9 +278,9 @@ function EnhancePageInner() {
         progressMessage: result?.status === "completed" ? "Enhancement completed" : (result?.errorMessage || "Failed"),
         result: url ? {
           type: "image" as const,
-          content: `Enhanced with ${selectedTypeData?.label || "Vidy"}`,
+          content: `Enhanced with ${selectedTypeData?.name || "Vidy"}`,
           enhancedUrl: url,
-          metadata: { enhanceType: selectedEnhanceType, upscaleFactor, format: outputFormat, denoisingStrength, credits: result?.finalCoins ?? result?.estCoins ?? 0 },
+          metadata: { enhanceType: selectedEnhanceType ?? undefined, upscaleFactor, format: outputFormat, denoisingStrength, credits: result?.finalCoins ?? result?.estCoins ?? 0 },
         } : undefined,
       } : session));
     } catch (err) {
@@ -372,45 +338,13 @@ function EnhancePageInner() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left Panel - Enhancement Controls */}
             <div className="lg:col-span-1 space-y-4">
-              {/* Enhancement Type Selection */}
-              <div className="bg-white border rounded-lg p-4">
-                <h3 className="font-semibold text-gray-900 mb-3">Enhancement Type</h3>
-                <div className="space-y-2">
-                  {enhanceTypes.map((type) => (
-                    <div
-                      key={type.value}
-                      className={cn(
-                        "p-3 rounded-lg border cursor-pointer transition-all",
-                        selectedEnhanceType === type.value 
-                          ? "border-gray-900 bg-gray-50" 
-                          : "border-gray-200 hover:border-gray-300"
-                      )}
-                      onClick={() => setSelectedEnhanceType(type.value)}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-lg">{type.icon}</span>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium text-sm">{type.label}</span>
-                              {type.badge && (
-                                <span className="px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded">
-                                  {type.badge}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-gray-600">{type.description}</p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-xs text-gray-500">{type.time}</div>
-                          <div className="text-xs font-medium">{type.credits} credits</div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <ModelPicker
+                title="Enhancement Model"
+                options={modelOptions.options}
+                loading={modelOptions.loading}
+                selectedId={selectedEnhanceType}
+                onSelect={setSelectedEnhanceType}
+              />
 
               {/* Options */}
               <div className="bg-white border rounded-lg p-4">

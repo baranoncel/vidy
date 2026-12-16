@@ -28,6 +28,8 @@ import { cn } from "@/lib/utils";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useFeatureRun } from "@/lib/hooks/useFeatureRun";
+import { useFeatureModelOptions } from "@/lib/hooks/useFeatureModelOptions";
+import { categoriesForFeature } from "@/lib/feature-models";
 
 interface ThreeDSession {
   id: string;
@@ -47,56 +49,7 @@ interface ThreeDSession {
   modelType?: string;
 }
 
-// Available 3D model types (models)
-const modelTypes = [
-  { 
-    value: "object-generation", 
-    label: "Object Generation",
-    description: "Generate 3D objects from text descriptions",
-    icon: "🎯",
-    time: "8 min.",
-    features: ["Text to 3D", "High Detail", "Multiple Formats"],
-    credits: 25
-  },
-  { 
-    value: "character-creation", 
-    label: "Character Creation",
-    description: "Create detailed 3D characters and avatars",
-    icon: "👤",
-    time: "12 min.",
-    features: ["Rigged Models", "Animation Ready", "Custom Textures"],
-    credits: 40,
-    badge: "Popular"
-  },
-  { 
-    value: "environment-design", 
-    label: "Environment Design",
-    description: "Build complete 3D environments and scenes",
-    icon: "🏞️",
-    time: "15 min.",
-    features: ["Large Scenes", "Lighting Setup", "Asset Library"],
-    credits: 50,
-    badge: "Premium"
-  },
-  { 
-    value: "text-to-mesh", 
-    label: "Text to Mesh",
-    description: "Convert text descriptions to 3D meshes",
-    icon: "📝",
-    time: "6 min.",
-    features: ["Fast Generation", "Clean Topology", "Optimized"],
-    credits: 20
-  },
-  { 
-    value: "style-transfer-3d", 
-    label: "3D Style Transfer",
-    description: "Apply artistic styles to 3D models",
-    icon: "🎨",
-    time: "10 min.",
-    features: ["Style Mixing", "Texture Generation", "Material Creation"],
-    credits: 30
-  }
-];
+// Models are loaded live from the fal catalog via useFeatureModelOptions.
 
 // Generate AI-style names for 3D sessions
 const generateThreeDSessionName = (prompt: string, modelType: string): string => {
@@ -136,8 +89,17 @@ function ThreeDPageInner() {
   const [activeTab, setActiveTab] = useState<"object" | "character">("object");
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string>("new-session");
-  const [selectedModelType, setSelectedModelType] = useState("object-generation");
+  const [selectedModelType, setSelectedModelType] = useState<string | null>(null);
   const featureRun = useFeatureRun("3d");
+  const modelOptions = useFeatureModelOptions(categoriesForFeature("3d"), {
+    selectedSlug: selectedModelType ?? undefined,
+  });
+  useEffect(() => {
+    if (modelOptions.loading) return;
+    if (!selectedModelType || !modelOptions.options.some((o) => o.id === selectedModelType)) {
+      setSelectedModelType(modelOptions.defaultId);
+    }
+  }, [modelOptions.defaultId, modelOptions.loading, modelOptions.options, selectedModelType]);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [useHighResolution, setUseHighResolution] = useState(true);
   const [useTextures, setUseTextures] = useState(true);
@@ -286,13 +248,13 @@ function ThreeDPageInner() {
     
     const newSession: ThreeDSession = {
       id: Date.now().toString(),
-      name: generateThreeDSessionName(finalPrompt, selectedModelType),
+      name: generateThreeDSessionName(finalPrompt, selectedModelType ?? "3d"),
       prompt: finalPrompt,
       status: "generating",
       createdAt: new Date(),
       progress: 0,
       progressMessage: "Initializing 3D generation...",
-      modelType: selectedModelType
+      modelType: selectedModelType ?? undefined,
     };
 
     setSessions(prev => [newSession, ...prev]);
@@ -312,13 +274,16 @@ function ThreeDPageInner() {
 
     const fileInput = (files && files[0]) as { url?: string } | undefined;
     try {
-      const result = await featureRun.run({
-        imageUrl: fileInput?.url ?? undefined,
-        prompt: finalPrompt,
-      });
+      const result = await featureRun.run(
+        {
+          imageUrl: fileInput?.url ?? undefined,
+          prompt: finalPrompt,
+        },
+        selectedModelType ? { modelSlug: selectedModelType } : {},
+      );
       clearInterval(progressInterval);
       const url = result?.outputUrl ?? null;
-      const selectedTypeData = modelTypes.find(t => t.value === selectedModelType);
+      const selectedTypeData = modelOptions.options.find((m) => m.id === selectedModelType);
       setSessions(prev => prev.map(session => session.id === newSession.id ? {
         ...session,
         status: result?.status === "completed" ? "completed" : "failed",
@@ -326,10 +291,10 @@ function ThreeDPageInner() {
         progressMessage: result?.status === "completed" ? "3D model generated" : (result?.errorMessage || "Failed"),
         result: url ? {
           type: "3d-model" as const,
-          content: `${selectedTypeData?.label || "Vidy"} completed`,
+          content: `${selectedTypeData?.name || "Vidy"} completed`,
           modelUrl: url,
           thumbnail: url,
-          metadata: { modelType: selectedModelType, credits: result?.finalCoins ?? result?.estCoins ?? 0 },
+          metadata: { modelType: selectedModelType ?? undefined, credits: result?.finalCoins ?? result?.estCoins ?? 0 },
         } : undefined,
       } : session));
     } catch (err) {
@@ -494,16 +459,11 @@ function ThreeDPageInner() {
             {/* Bottom prompt section - sticky */}
             <div className="fixed bottom-0 left-20 right-0 z-50 py-8">
               <div className="max-w-2xl mx-auto px-4">
-                <ClaudeChatInput 
+                <ClaudeChatInput
                   onSendMessage={handleSendMessage}
                   placeholder="Describe the 3D model you want to create..."
-                  models={modelTypes.map(type => ({
-                    id: type.value,
-                    name: type.label,
-                    description: type.description,
-                    badge: type.badge
-                  }))}
-                  defaultModel={selectedModelType}
+                  models={modelOptions.options}
+                  defaultModel={selectedModelType ?? undefined}
                   onModelChange={setSelectedModelType}
                 />
               </div>
@@ -585,16 +545,11 @@ function ThreeDPageInner() {
             <div className="text-center">
               {/* Claude-style AI Input */}
               <div className="max-w-2xl mx-auto">
-                <ClaudeChatInput 
+                <ClaudeChatInput
                   onSendMessage={handleSendMessage}
                   placeholder={`Describe the 3D ${activeTab} you want to create...`}
-                  models={modelTypes.map(type => ({
-                    id: type.value,
-                    name: type.label,
-                    description: type.description,
-                    badge: type.badge
-                  }))}
-                  defaultModel={selectedModelType}
+                  models={modelOptions.options}
+                  defaultModel={selectedModelType ?? undefined}
                   onModelChange={setSelectedModelType}
                 />
               </div>

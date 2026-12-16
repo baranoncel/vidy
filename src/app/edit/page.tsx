@@ -31,6 +31,8 @@ import { cn } from "@/lib/utils";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useFeatureRun } from "@/lib/hooks/useFeatureRun";
+import { useFeatureModelOptions } from "@/lib/hooks/useFeatureModelOptions";
+import { categoriesForFeature } from "@/lib/feature-models";
 
 interface EditSession {
   id: string;
@@ -52,55 +54,7 @@ interface EditSession {
   editType?: string;
 }
 
-// Available edit types (models)
-const editTypes = [
-  { 
-    value: "object-removal", 
-    label: "Object Removal",
-    description: "Remove unwanted objects from images and videos",
-    icon: "🚫",
-    time: "2 min.",
-    features: ["Smart Selection", "Background Fill", "Video Support"],
-    credits: 10
-  },
-  { 
-    value: "object-addition", 
-    label: "Object Addition",
-    description: "Add new objects seamlessly into scenes",
-    icon: "➕",
-    time: "3 min.",
-    features: ["Natural Placement", "Lighting Match", "Shadow Generation"],
-    credits: 15
-  },
-  { 
-    value: "style-change", 
-    label: "Style Change",
-    description: "Transform the artistic style of content",
-    icon: "🎨",
-    time: "2 min.",
-    features: ["Multiple Styles", "Preserve Details", "Custom Styles"],
-    credits: 12
-  },
-  { 
-    value: "background-replace", 
-    label: "Background Replace",
-    description: "Replace backgrounds with perfect edge detection",
-    icon: "🖼️",
-    time: "1 min.",
-    features: ["Auto Masking", "Edge Refinement", "Depth Aware"],
-    credits: 8
-  },
-  { 
-    value: "photo-expansion", 
-    label: "Photo Expansion",
-    description: "Expand images beyond their original boundaries",
-    icon: "📐",
-    time: "2 min.",
-    features: ["Outpainting", "Style Consistency", "Multiple Ratios"],
-    credits: 10,
-    badge: "Popular"
-  }
-];
+// Models are loaded live from the fal catalog via useFeatureModelOptions.
 
 // Generate AI-style names for edit sessions
 const generateEditSessionName = (prompt: string, editType: string): string => {
@@ -140,8 +94,17 @@ function EditPageInner() {
   const [activeTab, setActiveTab] = useState<"edit" | "effects">("edit");
   const [isEditing, setIsEditing] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string>("new-session");
-  const [selectedEditType, setSelectedEditType] = useState("object-removal");
+  const [selectedEditType, setSelectedEditType] = useState<string | null>(null);
   const featureRun = useFeatureRun("edit");
+  const modelOptions = useFeatureModelOptions(categoriesForFeature("edit"), {
+    selectedSlug: selectedEditType ?? undefined,
+  });
+  useEffect(() => {
+    if (modelOptions.loading) return;
+    if (!selectedEditType || !modelOptions.options.some((o) => o.id === selectedEditType)) {
+      setSelectedEditType(modelOptions.defaultId);
+    }
+  }, [modelOptions.defaultId, modelOptions.loading, modelOptions.options, selectedEditType]);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [useHighPrecision, setUseHighPrecision] = useState(true);
   const [usePreserveQuality, setUsePreserveQuality] = useState(true);
@@ -290,13 +253,13 @@ function EditPageInner() {
     
     const newSession: EditSession = {
       id: Date.now().toString(),
-      name: generateEditSessionName(finalPrompt, selectedEditType),
+      name: generateEditSessionName(finalPrompt, selectedEditType ?? "edit"),
       prompt: finalPrompt,
       status: "editing",
       createdAt: new Date(),
       progress: 0,
       progressMessage: "Analyzing content for editing...",
-      editType: selectedEditType
+      editType: selectedEditType ?? undefined,
     };
 
     setSessions(prev => [newSession, ...prev]);
@@ -316,10 +279,13 @@ function EditPageInner() {
 
     const fileInput = (files && files[0]) as { url?: string } | undefined;
     try {
-      const result = await featureRun.run({ videoUrl: fileInput?.url ?? undefined, prompt: finalPrompt });
+      const result = await featureRun.run(
+        { videoUrl: fileInput?.url ?? undefined, prompt: finalPrompt },
+        selectedEditType ? { modelSlug: selectedEditType } : {},
+      );
       clearInterval(progressInterval);
       const url = result?.outputUrl ?? null;
-      const selectedTypeData = editTypes.find(t => t.value === selectedEditType);
+      const selectedTypeData = modelOptions.options.find((m) => m.id === selectedEditType);
       setSessions(prev => prev.map(session => session.id === newSession.id ? {
         ...session,
         status: result?.status === "completed" ? "completed" : "failed",
@@ -327,10 +293,10 @@ function EditPageInner() {
         progressMessage: result?.status === "completed" ? "Edit completed" : (result?.errorMessage || "Failed"),
         result: url ? {
           type: "edit" as const,
-          content: `${selectedTypeData?.label || "Vidy"} completed`,
+          content: `${selectedTypeData?.name || "Vidy"} completed`,
           thumbnail: url,
           afterUrl: url,
-          metadata: { editType: selectedEditType, credits: result?.finalCoins ?? result?.estCoins ?? 0 },
+          metadata: { editType: selectedEditType ?? undefined, credits: result?.finalCoins ?? result?.estCoins ?? 0 },
         } : undefined,
       } : session));
     } catch (err) {
@@ -497,16 +463,11 @@ function EditPageInner() {
             {/* Bottom prompt section - sticky */}
             <div className="fixed bottom-0 left-20 right-0 z-50 py-8">
               <div className="max-w-2xl mx-auto px-4">
-                <ClaudeChatInput 
+                <ClaudeChatInput
                   onSendMessage={handleSendMessage}
                   placeholder="Describe what you want to edit in your image or video..."
-                  models={editTypes.map(type => ({
-                    id: type.value,
-                    name: type.label,
-                    description: type.description,
-                    badge: type.badge
-                  }))}
-                  defaultModel={selectedEditType}
+                  models={modelOptions.options}
+                  defaultModel={selectedEditType ?? undefined}
                   onModelChange={setSelectedEditType}
                 />
               </div>
@@ -588,16 +549,11 @@ function EditPageInner() {
             <div className="text-center">
               {/* Claude-style AI Input */}
               <div className="max-w-2xl mx-auto">
-                <ClaudeChatInput 
+                <ClaudeChatInput
                   onSendMessage={handleSendMessage}
                   placeholder={`Describe what you want to edit in your ${activeTab}...`}
-                  models={editTypes.map(type => ({
-                    id: type.value,
-                    name: type.label,
-                    description: type.description,
-                    badge: type.badge
-                  }))}
-                  defaultModel={selectedEditType}
+                  models={modelOptions.options}
+                  defaultModel={selectedEditType ?? undefined}
                   onModelChange={setSelectedEditType}
                 />
               </div>

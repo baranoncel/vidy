@@ -30,6 +30,9 @@ import { cn } from "@/lib/utils";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useFeatureRun } from "@/lib/hooks/useFeatureRun";
+import { useFeatureModelOptions } from "@/lib/hooks/useFeatureModelOptions";
+import { categoriesForFeature } from "@/lib/feature-models";
+import { ModelPicker } from "@/components/ui/model-picker";
 
 interface VideoSession {
   id: string;
@@ -49,56 +52,9 @@ interface VideoSession {
   model?: string;
 }
 
-// Available video models
-const videoModels = [
-  { 
-    value: "hailo-2.5", 
-    label: "Hailo 2.5",
-    description: "Fast and high-quality video generation",
-    icon: "🚀",
-    time: "2 min.",
-    features: ["High Quality", "Fast Generation", "Multiple Styles"],
-    credits: 15
-  },
-  { 
-    value: "pika-2.2", 
-    label: "Pika 2.2",
-    description: "Add, remove, change things in your video. Pika effects",
-    icon: "☁️",
-    time: "4 min.",
-    features: ["Start frame", "End frame", "Effects"],
-    credits: 25
-  },
-  { 
-    value: "runway-gen-3", 
-    label: "Runway Gen-3",
-    description: "Professional video generation model",
-    icon: "🎬",
-    time: "3 min.",
-    features: ["Cinematic Quality", "Motion Control", "Style Transfer"],
-    credits: 20
-  },
-  { 
-    value: "luma-dream", 
-    label: "Luma Dream Machine",
-    description: "Realistic video generation with physics",
-    icon: "🌟",
-    time: "5 min.",
-    features: ["Physics Simulation", "Realistic Motion", "High Fidelity"],
-    credits: 30,
-    badge: "Premium"
-  },
-  { 
-    value: "veo-2", 
-    label: "Veo 2",
-    description: "Google's expensive high-quality model",
-    icon: "🎥",
-    time: "5 min.",
-    features: ["Start frame", "Ultra High Quality"],
-    badge: "Expensive",
-    credits: 60
-  }
-];
+// Models are loaded live from the fal catalog via useFeatureModelOptions
+// below — see categoriesForFeature("video") for which fal categories are
+// surfaced.
 
 // Generate AI-style names for video sessions
 const generateVideoSessionName = (prompt: string, model: string): string => {
@@ -137,12 +93,21 @@ function VideoPageInner() {
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string>("new-session");
-  const [selectedModel, setSelectedModel] = useState("hailo-2.5");
+  const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [duration, setDuration] = useState("5");
   const [aspectRatio, setAspectRatio] = useState("16:9");
   const [motionIntensity, setMotionIntensity] = useState("Medium");
   const featureRun = useFeatureRun("video");
+  const modelOptions = useFeatureModelOptions(categoriesForFeature("video"), {
+    selectedSlug: selectedModel ?? undefined,
+  });
+  useEffect(() => {
+    if (modelOptions.loading) return;
+    if (!selectedModel || !modelOptions.options.some((o) => o.id === selectedModel)) {
+      setSelectedModel(modelOptions.defaultId);
+    }
+  }, [modelOptions.defaultId, modelOptions.loading, modelOptions.options, selectedModel]);
   
   // Sessions data
   const [sessions, setSessions] = useState<VideoSession[]>([
@@ -294,13 +259,13 @@ function VideoPageInner() {
     
     const newSession: VideoSession = {
       id: Date.now().toString(),
-      name: generateVideoSessionName(finalPrompt, selectedModel),
+      name: generateVideoSessionName(finalPrompt, selectedModel ?? "video"),
       prompt: finalPrompt,
       status: "generating",
       createdAt: new Date(),
       progress: 0,
       progressMessage: "AI is creating your video...",
-      model: selectedModel
+      model: selectedModel ?? undefined,
     };
 
     setSessions(prev => [newSession, ...prev]);
@@ -320,14 +285,17 @@ function VideoPageInner() {
     }, 1200);
 
     try {
-      const result = await featureRun.run({
-        prompt: finalPrompt,
-        durationSeconds: Number(duration) || 5,
-        aspectRatio,
-      });
+      const result = await featureRun.run(
+        {
+          prompt: finalPrompt,
+          durationSeconds: Number(duration) || 5,
+          aspectRatio,
+        },
+        selectedModel ? { modelSlug: selectedModel } : {},
+      );
       clearInterval(progressInterval);
       const url = result?.outputUrl ?? null;
-      const selectedModelData = videoModels.find(m => m.value === selectedModel);
+      const selectedModelData = modelOptions.options.find((m) => m.id === selectedModel);
       setSessions(prev => prev.map(session => session.id === newSession.id ? {
         ...session,
         status: result?.status === "completed" ? "completed" : "failed",
@@ -335,15 +303,15 @@ function VideoPageInner() {
         progressMessage: result?.status === "completed" ? "Video generated successfully" : (result?.errorMessage || "Failed"),
         result: url ? {
           type: "video" as const,
-          content: `Generated with ${selectedModelData?.label || "Vidy"}`,
+          content: `Generated with ${selectedModelData?.name || "Vidy"}`,
           videoUrl: url,
           thumbnailUrl: url,
           metadata: {
-            model: result?.modelSlug || selectedModel,
+            model: result?.modelSlug || selectedModel || undefined,
             duration: `${duration}s`,
             aspectRatio,
             motionIntensity,
-            credits: result?.finalCoins ?? result?.estCoins ?? selectedModelData?.credits ?? 0,
+            credits: result?.finalCoins ?? result?.estCoins ?? selectedModelData?.coinsPerStandardUnit ?? 0,
           },
         } : undefined,
       } : session));
@@ -374,6 +342,8 @@ function VideoPageInner() {
     if (session.model) setSelectedModel(session.model);
   };
 
+  void showMoreOptions;
+
   const durations = ["3", "5", "10", "15"];
   const aspectRatios = ["16:9", "9:16", "1:1", "4:3"];
   const motionIntensities = ["Low", "Medium", "High"];
@@ -403,44 +373,13 @@ function VideoPageInner() {
             {/* Left Panel - Generation Controls */}
             <div className="lg:col-span-1 space-y-4">
               {/* Model Selection */}
-              <div className="bg-white border rounded-lg p-4">
-                <h3 className="font-semibold text-gray-900 mb-3">AI Model</h3>
-                <div className="space-y-2">
-                  {videoModels.map((model) => (
-                    <div
-                      key={model.value}
-                      className={cn(
-                        "p-3 rounded-lg border cursor-pointer transition-all",
-                        selectedModel === model.value 
-                          ? "border-gray-900 bg-gray-50" 
-                          : "border-gray-200 hover:border-gray-300"
-                      )}
-                      onClick={() => setSelectedModel(model.value)}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-lg">{model.icon}</span>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium text-sm">{model.label}</span>
-                              {model.badge && (
-                                <span className="px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded">
-                                  {model.badge}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-gray-600">{model.description}</p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-xs text-gray-500">{model.time}</div>
-                          <div className="text-xs font-medium">{model.credits} credits</div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <ModelPicker
+                options={modelOptions.options}
+                loading={modelOptions.loading}
+                selectedId={selectedModel}
+                onSelect={setSelectedModel}
+                coinUnitSuffix="/ 5s"
+              />
 
               {/* Options */}
               <div className="bg-white border rounded-lg p-4">

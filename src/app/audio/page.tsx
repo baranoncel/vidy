@@ -31,6 +31,8 @@ import { cn } from "@/lib/utils";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useFeatureRun } from "@/lib/hooks/useFeatureRun";
+import { useFeatureModelOptions } from "@/lib/hooks/useFeatureModelOptions";
+import { categoriesForFeature } from "@/lib/feature-models";
 
 interface AudioSession {
   id: string;
@@ -51,55 +53,7 @@ interface AudioSession {
 }
 
 // Available audio types (models)
-const audioTypes = [
-  { 
-    value: "music-generation", 
-    label: "Music Generation",
-    description: "Create original music from text descriptions",
-    icon: "🎵",
-    time: "3 min.",
-    features: ["Multiple Genres", "Custom Length", "High Quality"],
-    credits: 15
-  },
-  { 
-    value: "sound-effects", 
-    label: "Sound Effects",
-    description: "Generate realistic sound effects and ambience",
-    icon: "🔊",
-    time: "1 min.",
-    features: ["Realistic SFX", "Ambient Sounds", "Custom Duration"],
-    credits: 8
-  },
-  { 
-    value: "audio-enhancement", 
-    label: "Audio Enhancement",
-    description: "Improve and enhance existing audio quality",
-    icon: "✨",
-    time: "2 min.",
-    features: ["Noise Reduction", "Quality Boost", "Audio Repair"],
-    credits: 10,
-    badge: "Popular"
-  },
-  { 
-    value: "voice-synthesis", 
-    label: "Voice Synthesis",
-    description: "Advanced voice generation and manipulation",
-    icon: "🎤",
-    time: "2 min.",
-    features: ["Custom Voices", "Emotion Control", "Multiple Languages"],
-    credits: 12
-  },
-  { 
-    value: "audio-mixing", 
-    label: "Audio Mixing",
-    description: "Professional audio mixing and mastering",
-    icon: "🎛️",
-    time: "4 min.",
-    features: ["Multi-track", "Professional Mix", "Mastering"],
-    credits: 20,
-    badge: "Premium"
-  }
-];
+// Models are loaded live from the fal catalog via useFeatureModelOptions.
 
 // Generate AI-style names for audio sessions
 const generateAudioSessionName = (prompt: string, audioType: string): string => {
@@ -139,8 +93,17 @@ function AudioPageInner() {
   const [activeTab, setActiveTab] = useState<"music" | "effects">("music");
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string>("new-session");
-  const [selectedAudioType, setSelectedAudioType] = useState("music-generation");
+  const [selectedAudioType, setSelectedAudioType] = useState<string | null>(null);
   const featureRun = useFeatureRun("audio");
+  const modelOptions = useFeatureModelOptions(categoriesForFeature("audio"), {
+    selectedSlug: selectedAudioType ?? undefined,
+  });
+  useEffect(() => {
+    if (modelOptions.loading) return;
+    if (!selectedAudioType || !modelOptions.options.some((o) => o.id === selectedAudioType)) {
+      setSelectedAudioType(modelOptions.defaultId);
+    }
+  }, [modelOptions.defaultId, modelOptions.loading, modelOptions.options, selectedAudioType]);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [useHighQuality, setUseHighQuality] = useState(true);
   const [useStereo, setUseStereo] = useState(true);
@@ -289,13 +252,13 @@ function AudioPageInner() {
     
     const newSession: AudioSession = {
       id: Date.now().toString(),
-      name: generateAudioSessionName(finalPrompt, selectedAudioType),
+      name: generateAudioSessionName(finalPrompt, selectedAudioType ?? "audio"),
       prompt: finalPrompt,
       status: "generating",
       createdAt: new Date(),
       progress: 0,
       progressMessage: "Analyzing audio requirements...",
-      audioType: selectedAudioType
+      audioType: selectedAudioType ?? undefined,
     };
 
     setSessions(prev => [newSession, ...prev]);
@@ -314,10 +277,13 @@ function AudioPageInner() {
     }, 600);
 
     try {
-      const result = await featureRun.run({ prompt: finalPrompt, durationSeconds: 10 });
+      const result = await featureRun.run(
+        { prompt: finalPrompt, durationSeconds: 10 },
+        selectedAudioType ? { modelSlug: selectedAudioType } : {},
+      );
       clearInterval(progressInterval);
       const url = result?.outputUrl ?? null;
-      const selectedTypeData = audioTypes.find(t => t.value === selectedAudioType);
+      const selectedTypeData = modelOptions.options.find((m) => m.id === selectedAudioType);
       setSessions(prev => prev.map(session => session.id === newSession.id ? {
         ...session,
         status: result?.status === "completed" ? "completed" : "failed",
@@ -325,9 +291,9 @@ function AudioPageInner() {
         progressMessage: result?.status === "completed" ? "Audio generated" : (result?.errorMessage || "Failed"),
         result: url ? {
           type: "audio" as const,
-          content: `${selectedTypeData?.label || "Vidy"} completed`,
+          content: `${selectedTypeData?.name || "Vidy"} completed`,
           audioUrl: url,
-          metadata: { audioType: selectedAudioType, credits: result?.finalCoins ?? result?.estCoins ?? 0 },
+          metadata: { audioType: selectedAudioType ?? undefined, credits: result?.finalCoins ?? result?.estCoins ?? 0 },
         } : undefined,
       } : session));
     } catch (err) {
@@ -503,16 +469,11 @@ function AudioPageInner() {
             {/* Bottom prompt section - sticky */}
             <div className="fixed bottom-0 left-20 right-0 z-50 py-8">
               <div className="max-w-2xl mx-auto px-4">
-                <ClaudeChatInput 
+                <ClaudeChatInput
                   onSendMessage={handleSendMessage}
                   placeholder="Describe the audio you want to create..."
-                  models={audioTypes.map(type => ({
-                    id: type.value,
-                    name: type.label,
-                    description: type.description,
-                    badge: type.badge
-                  }))}
-                  defaultModel={selectedAudioType}
+                  models={modelOptions.options}
+                  defaultModel={selectedAudioType ?? undefined}
                   onModelChange={setSelectedAudioType}
                 />
               </div>
@@ -594,16 +555,11 @@ function AudioPageInner() {
             <div className="text-center">
               {/* Claude-style AI Input */}
               <div className="max-w-2xl mx-auto">
-                <ClaudeChatInput 
+                <ClaudeChatInput
                   onSendMessage={handleSendMessage}
                   placeholder={`Describe the ${activeTab} you want to create...`}
-                  models={audioTypes.map(type => ({
-                    id: type.value,
-                    name: type.label,
-                    description: type.description,
-                    badge: type.badge
-                  }))}
-                  defaultModel={selectedAudioType}
+                  models={modelOptions.options}
+                  defaultModel={selectedAudioType ?? undefined}
                   onModelChange={setSelectedAudioType}
                 />
               </div>

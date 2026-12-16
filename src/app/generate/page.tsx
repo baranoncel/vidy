@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import VideoPlayer from "@/components/ui/video-player";
 import ClaudeChatInput from "@/components/ui/claude-style-ai-input";
@@ -31,6 +31,8 @@ import {
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useFeatureRun } from "@/lib/hooks/useFeatureRun";
+import { useFeatureModelOptions } from "@/lib/hooks/useFeatureModelOptions";
+import { categoriesForFeature } from "@/lib/feature-models";
 
 interface Session {
   id: string;
@@ -47,86 +49,8 @@ interface Session {
   style?: string;
 }
 
-// Available models
-const models = [
-  { 
-    value: "wan-2.1", 
-    label: "Wan 2.1",
-    description: "New fast model with live previews",
-    icon: "🦅",
-    time: "1 min.",
-    features: ["Start frame", "End frame", "Styles"],
-    credits: 10,
-    selected: true
-  },
-  { 
-    value: "hunyuan", 
-    label: "Hunyuan",
-    description: "Fast and high-quality model",
-    icon: "🌀",
-    time: "1 min.",
-    features: [],
-    credits: 8
-  },
-  { 
-    value: "kling-2.1", 
-    label: "Kling 2.1",
-    description: "New frontier model",
-    icon: "👑",
-    time: "5 min.",
-    features: ["Start frame"],
-    badge: "Expensive model",
-    credits: 50
-  },
-  { 
-    value: "kling-2.0", 
-    label: "Kling 2.0",
-    description: "Frontier model",
-    icon: "👑",
-    time: "5 min.",
-    features: ["Start frame"],
-    badge: "Expensive model",
-    credits: 45
-  },
-  { 
-    value: "veo-2", 
-    label: "Veo 2",
-    description: "Expensive high-quality model from Google",
-    icon: "🎥",
-    time: "5 min.",
-    features: ["Start frame"],
-    badge: "Expensive model",
-    credits: 60
-  },
-  { 
-    value: "veo-3", 
-    label: "Veo 3",
-    description: "Expensive high-quality model from Google",
-    icon: "🎥",
-    time: "5 min.",
-    features: [],
-    badge: "Expensive model",
-    credits: 70
-  },
-  { 
-    value: "seedance", 
-    label: "Seedance",
-    description: "New fast, high-quality model from ByteDance",
-    icon: "📊",
-    time: "2 min.",
-    features: ["Start frame"],
-    credits: 15
-  },
-  { 
-    value: "pika-2.2", 
-    label: "Pika 2.2",
-    description: "Add, remove, change things in your video. Pika effects",
-    icon: "☁️",
-    time: "4 min.",
-    features: ["Start frame", "End frame", "Effects"],
-    credits: 25
-  }
-];
+// Models are fetched live from /api/fal/models (see useFeatureModelOptions
+// below); the user's selection is forwarded to the API as a real fal slug.
 
 // Generate AI-style names based on prompt content
 const generateAISessionName = (prompt: string): string => {
@@ -168,10 +92,11 @@ export default function GeneratePage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string>("new-session");
   const [resolution, setResolution] = useState("720p");
+  const [duration, setDuration] = useState(5);
   const [showResolutionDropdown, setShowResolutionDropdown] = useState(false);
   const [showStyleDropdown, setShowStyleDropdown] = useState(false);
   const [selectedStyle, setSelectedStyle] = useState("Default");
-  const [selectedModel, setSelectedModel] = useState("wan-2.1");
+  const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [useStartFrame, setUseStartFrame] = useState(false);
   const [useEndFrame, setUseEndFrame] = useState(false);
@@ -179,6 +104,18 @@ export default function GeneratePage() {
   // Real backend wiring: hits /api/feature/generate (or /image when activeTab is image),
   // uploads to R2 if needed, polls SSE.
   const featureRun = useFeatureRun(activeTab === "image" ? "image" : "generate");
+  const modelOptions = useFeatureModelOptions(
+    categoriesForFeature(activeTab === "image" ? "image" : "generate"),
+    { selectedSlug: selectedModel ?? undefined },
+  );
+  // When the catalog loads or the user switches tabs, default to the cheapest
+  // option in the new category.
+  useEffect(() => {
+    if (modelOptions.loading) return;
+    if (!selectedModel || !modelOptions.options.some((o) => o.id === selectedModel)) {
+      setSelectedModel(modelOptions.defaultId);
+    }
+  }, [modelOptions.defaultId, modelOptions.loading, modelOptions.options, selectedModel]);
   
   // Mock sessions data
   const [sessions, setSessions] = useState<Session[]>([
@@ -278,7 +215,7 @@ export default function GeneratePage() {
       createdAt: new Date(),
       progress: 0,
       progressMessage: "Initializing...",
-      model: selectedModel,
+      model: selectedModel ?? undefined,
       resolution,
       style: selectedStyle
     };
@@ -288,13 +225,14 @@ export default function GeneratePage() {
     setIsGenerating(true);
 
     try {
-      const durationMap: Record<string, number> = { "5": 5, "8": 8, "10": 10 };
-      const durationSeconds = durationMap[resolution] ?? 5;
-      const result = await featureRun.run({
-        prompt: prompt.trim(),
-        durationSeconds,
-        aspectRatio: "16:9",
-      });
+      const result = await featureRun.run(
+        {
+          prompt: prompt.trim(),
+          durationSeconds: duration,
+          aspectRatio: "16:9",
+        },
+        selectedModel ? { modelSlug: selectedModel } : {},
+      );
       const url = result?.outputUrl ?? null;
       setSessions(prev => prev.map(s =>
         s.id === newSession.id
@@ -462,16 +400,11 @@ export default function GeneratePage() {
             {/* Bottom prompt section - sticky */}
             <div className="fixed bottom-0 left-20 right-0 z-50 py-8">
               <div className="max-w-2xl mx-auto px-4">
-                <ClaudeChatInput 
+                <ClaudeChatInput
                   onSendMessage={handleSendMessage}
                   placeholder={`Describe a ${activeTab} and click generate...`}
-                  models={models.map(model => ({
-                    id: model.value,
-                    name: model.label,
-                    description: model.description,
-                    badge: model.badge
-                  }))}
-                  defaultModel={selectedModel}
+                  models={modelOptions.options}
+                  defaultModel={selectedModel ?? undefined}
                   onModelChange={setSelectedModel}
                 />
               </div>
@@ -553,16 +486,11 @@ export default function GeneratePage() {
             <div className="text-center">
               {/* Claude-style AI Input */}
               <div className="max-w-2xl mx-auto">
-                <ClaudeChatInput 
+                <ClaudeChatInput
                   onSendMessage={handleSendMessage}
                   placeholder={`Describe a ${activeTab} and click generate...`}
-                  models={models.map(model => ({
-                    id: model.value,
-                    name: model.label,
-                    description: model.description,
-                    badge: model.badge
-                  }))}
-                  defaultModel={selectedModel}
+                  models={modelOptions.options}
+                  defaultModel={selectedModel ?? undefined}
                   onModelChange={setSelectedModel}
                 />
               </div>

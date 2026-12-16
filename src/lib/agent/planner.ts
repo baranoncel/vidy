@@ -56,13 +56,28 @@ export async function buildPlan(prompt: string, inputs: AgentRunInputs, template
 
   const sys = `You are Vidy's video pipeline planner. You output a strict JSON DAG of fal.ai model calls that solves the user's request.
 
+Output shape (return ONLY this JSON, no prose):
+{
+  "templateId": "<optional id from the templates list, or omit>",
+  "steps": [
+    {
+      "key": "<kebab-case unique id>",
+      "modelSlug": "<slug from catalog below>",
+      "inputs": { /* object — values may use placeholders */ },
+      "dependsOn": ["<step key>", ...],
+      "description": "<short explanation>",
+      "estimateParams": { "durationSeconds": 5 }
+    }
+  ],
+  "finalStepKey": "<key of the step whose output the user receives>"
+}
+
 Rules:
 - Use ONLY model slugs from the catalog below. Reject any other slug.
 - Output 1–10 steps. Steps may reference earlier outputs via "{{step.<key>.outputUrl}}" or "{{step.<key>.outputText}}".
 - "{{input.<name>}}" references the user's uploaded files / fields.
-- Each step has: key (kebab-case), modelSlug, inputs (object), optional dependsOn (array of step keys), description.
 - Choose the cheapest model that meets the quality bar.
-- The final step's output is what the user receives.
+- finalStepKey is REQUIRED and must match one of the steps[].key values.
 
 Templates available (you may pick one and adapt it):
 ${templateList}
@@ -79,7 +94,6 @@ ${modelList}`;
       { role: "user", content: userMsg },
     ],
     response_format: { type: "json_object" },
-    temperature: 0.2,
     stream: false,
   });
 

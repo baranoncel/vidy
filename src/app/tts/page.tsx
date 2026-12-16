@@ -30,6 +30,8 @@ import { cn } from "@/lib/utils";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useFeatureRun } from "@/lib/hooks/useFeatureRun";
+import { useFeatureModelOptions } from "@/lib/hooks/useFeatureModelOptions";
+import { categoriesForFeature } from "@/lib/feature-models";
 
 interface TTSSession {
   id: string;
@@ -49,56 +51,7 @@ interface TTSSession {
   voiceModel?: string;
 }
 
-// Available voice models (models)
-const voiceModels = [
-  { 
-    value: "neural-voice", 
-    label: "Neural Voice",
-    description: "High-quality neural text-to-speech",
-    icon: "🎤",
-    time: "30 sec.",
-    features: ["Natural Tone", "Multiple Languages", "Emotions"],
-    credits: 5
-  },
-  { 
-    value: "voice-cloning", 
-    label: "Voice Cloning",
-    description: "Clone any voice from a sample",
-    icon: "👥",
-    time: "2 min.",
-    features: ["Voice Matching", "Custom Training", "High Fidelity"],
-    credits: 20,
-    badge: "Popular"
-  },
-  { 
-    value: "celebrity-voices", 
-    label: "Celebrity Voices",
-    description: "Famous voice styles and impressions",
-    icon: "🌟",
-    time: "45 sec.",
-    features: ["Celebrity Styles", "Accent Matching", "Professional Quality"],
-    credits: 15,
-    badge: "Premium"
-  },
-  { 
-    value: "character-voices", 
-    label: "Character Voices",
-    description: "Animated and character voice styles",
-    icon: "🎭",
-    time: "1 min.",
-    features: ["Character Styles", "Animation Ready", "Expressive"],
-    credits: 10
-  },
-  { 
-    value: "multilingual-tts", 
-    label: "Multilingual TTS",
-    description: "Text-to-speech in 50+ languages",
-    icon: "🌍",
-    time: "45 sec.",
-    features: ["50+ Languages", "Native Accents", "Cultural Nuances"],
-    credits: 8
-  }
-];
+// Models are loaded live from the fal catalog via useFeatureModelOptions.
 
 // Generate AI-style names for TTS sessions
 const generateTTSSessionName = (prompt: string, voiceModel: string): string => {
@@ -138,8 +91,17 @@ function TTSPageInner() {
   const [activeTab, setActiveTab] = useState<"voice" | "clone">("voice");
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string>("new-session");
-  const [selectedVoiceModel, setSelectedVoiceModel] = useState("neural-voice");
+  const [selectedVoiceModel, setSelectedVoiceModel] = useState<string | null>(null);
   const featureRun = useFeatureRun("tts");
+  const modelOptions = useFeatureModelOptions(categoriesForFeature("tts"), {
+    selectedSlug: selectedVoiceModel ?? undefined,
+  });
+  useEffect(() => {
+    if (modelOptions.loading) return;
+    if (!selectedVoiceModel || !modelOptions.options.some((o) => o.id === selectedVoiceModel)) {
+      setSelectedVoiceModel(modelOptions.defaultId);
+    }
+  }, [modelOptions.defaultId, modelOptions.loading, modelOptions.options, selectedVoiceModel]);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [useEmotions, setUseEmotions] = useState(true);
   const [useMultilingual, setUseMultilingual] = useState(false);
@@ -269,13 +231,13 @@ function TTSPageInner() {
     
     const newSession: TTSSession = {
       id: Date.now().toString(),
-      name: generateTTSSessionName(finalPrompt, selectedVoiceModel),
+      name: generateTTSSessionName(finalPrompt, selectedVoiceModel ?? "tts"),
       prompt: finalPrompt,
       status: "generating",
       createdAt: new Date(),
       progress: 0,
       progressMessage: "Processing text for speech synthesis...",
-      voiceModel: selectedVoiceModel
+      voiceModel: selectedVoiceModel ?? undefined,
     };
 
     setSessions(prev => [newSession, ...prev]);
@@ -294,10 +256,13 @@ function TTSPageInner() {
     }, 400);
 
     try {
-      const result = await featureRun.run({ text: finalPrompt });
+      const result = await featureRun.run(
+        { text: finalPrompt },
+        selectedVoiceModel ? { modelSlug: selectedVoiceModel } : {},
+      );
       clearInterval(progressInterval);
       const url = result?.outputUrl ?? null;
-      const selectedTypeData = voiceModels.find(t => t.value === selectedVoiceModel);
+      const selectedTypeData = modelOptions.options.find((m) => m.id === selectedVoiceModel);
       setSessions(prev => prev.map(session => session.id === newSession.id ? {
         ...session,
         status: result?.status === "completed" ? "completed" : "failed",
@@ -305,9 +270,9 @@ function TTSPageInner() {
         progressMessage: result?.status === "completed" ? "Voice generated" : (result?.errorMessage || "Failed"),
         result: url ? {
           type: "audio" as const,
-          content: `${selectedTypeData?.label || "Vidy"} audio generated`,
+          content: `${selectedTypeData?.name || "Vidy"} audio generated`,
           audioUrl: url,
-          metadata: { voiceModel: selectedVoiceModel, credits: result?.finalCoins ?? result?.estCoins ?? 0 },
+          metadata: { voiceModel: selectedVoiceModel ?? undefined, credits: result?.finalCoins ?? result?.estCoins ?? 0 },
         } : undefined,
       } : session));
     } catch (err) {
@@ -478,16 +443,11 @@ function TTSPageInner() {
             {/* Bottom prompt section - sticky */}
             <div className="fixed bottom-0 left-20 right-0 z-50 py-8">
               <div className="max-w-2xl mx-auto px-4">
-                <ClaudeChatInput 
+                <ClaudeChatInput
                   onSendMessage={handleSendMessage}
                   placeholder="Enter the text you want to convert to speech..."
-                  models={voiceModels.map(model => ({
-                    id: model.value,
-                    name: model.label,
-                    description: model.description,
-                    badge: model.badge
-                  }))}
-                  defaultModel={selectedVoiceModel}
+                  models={modelOptions.options}
+                  defaultModel={selectedVoiceModel ?? undefined}
                   onModelChange={setSelectedVoiceModel}
                 />
               </div>
@@ -569,16 +529,11 @@ function TTSPageInner() {
             <div className="text-center">
               {/* Claude-style AI Input */}
               <div className="max-w-2xl mx-auto">
-                <ClaudeChatInput 
+                <ClaudeChatInput
                   onSendMessage={handleSendMessage}
                   placeholder={`Enter the text you want to convert to ${activeTab === "voice" ? "speech" : "cloned voice"}...`}
-                  models={voiceModels.map(model => ({
-                    id: model.value,
-                    name: model.label,
-                    description: model.description,
-                    badge: model.badge
-                  }))}
-                  defaultModel={selectedVoiceModel}
+                  models={modelOptions.options}
+                  defaultModel={selectedVoiceModel ?? undefined}
                   onModelChange={setSelectedVoiceModel}
                 />
               </div>

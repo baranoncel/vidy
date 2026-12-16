@@ -29,6 +29,9 @@ import { cn } from "@/lib/utils";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { useFeatureRun } from "@/lib/hooks/useFeatureRun";
+import { useFeatureModelOptions } from "@/lib/hooks/useFeatureModelOptions";
+import { categoriesForFeature } from "@/lib/feature-models";
+import { ModelPicker } from "@/components/ui/model-picker";
 
 interface ImageSession {
   id: string;
@@ -47,46 +50,7 @@ interface ImageSession {
   model?: string;
 }
 
-// Available image models
-const imageModels = [
-  { 
-    value: "flux-pro", 
-    label: "Flux Pro",
-    description: "Professional quality image generation",
-    icon: "⚡",
-    time: "30 sec.",
-    features: ["High Quality", "Style Control", "Aspect Ratios"],
-    credits: 5
-  },
-  { 
-    value: "ideogram", 
-    label: "Ideogram",
-    description: "Great for text in images and logos",
-    icon: "💡",
-    time: "20 sec.",
-    features: ["Text Rendering", "Logo Design", "Creative Styles"],
-    credits: 3
-  },
-  { 
-    value: "dall-e-3", 
-    label: "DALL·E 3",
-    description: "OpenAI's advanced image model",
-    icon: "🎨",
-    time: "25 sec.",
-    features: ["Natural Language", "Creative Concepts", "Fine Details"],
-    credits: 8
-  },
-  { 
-    value: "midjourney", 
-    label: "Midjourney",
-    description: "Artistic and creative image generation",
-    icon: "🌟",
-    time: "45 sec.",
-    features: ["Artistic Style", "Creative Vision", "High Quality"],
-    credits: 10,
-    badge: "Premium"
-  }
-];
+// Models are loaded live from the fal catalog via useFeatureModelOptions.
 
 // Generate AI-style names for image sessions
 const generateImageSessionName = (prompt: string, model: string): string => {
@@ -125,11 +89,21 @@ function ImagePageInner() {
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string>("new-session");
-  const [selectedModel, setSelectedModel] = useState("flux-pro");
+  const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [aspectRatio, setAspectRatio] = useState("1:1");
   const [stylePreset, setStylePreset] = useState("Default");
   const featureRun = useFeatureRun("image");
+  const modelOptions = useFeatureModelOptions(categoriesForFeature("image"), {
+    selectedSlug: selectedModel ?? undefined,
+  });
+  useEffect(() => {
+    if (modelOptions.loading) return;
+    if (!selectedModel || !modelOptions.options.some((o) => o.id === selectedModel)) {
+      setSelectedModel(modelOptions.defaultId);
+    }
+  }, [modelOptions.defaultId, modelOptions.loading, modelOptions.options, selectedModel]);
+  void showMoreOptions;
   
   // Sessions data
   const [sessions, setSessions] = useState<ImageSession[]>([
@@ -275,13 +249,13 @@ function ImagePageInner() {
     
     const newSession: ImageSession = {
       id: Date.now().toString(),
-      name: generateImageSessionName(finalPrompt, selectedModel),
+      name: generateImageSessionName(finalPrompt, selectedModel ?? "image"),
       prompt: finalPrompt,
       status: "generating",
       createdAt: new Date(),
       progress: 0,
       progressMessage: "AI is creating your image...",
-      model: selectedModel
+      model: selectedModel ?? undefined,
     };
 
     setSessions(prev => [newSession, ...prev]);
@@ -301,14 +275,17 @@ function ImagePageInner() {
     }, 800);
 
     try {
-      const result = await featureRun.run({
-        prompt: finalPrompt,
-        aspectRatio,
-        numImages: 1,
-      });
+      const result = await featureRun.run(
+        {
+          prompt: finalPrompt,
+          aspectRatio,
+          numImages: 1,
+        },
+        selectedModel ? { modelSlug: selectedModel } : {},
+      );
       clearInterval(progressInterval);
       const url = result?.outputUrl ?? null;
-      const selectedModelData = imageModels.find(m => m.value === selectedModel);
+      const selectedModelData = modelOptions.options.find((m) => m.id === selectedModel);
       setSessions(prev => prev.map(session => session.id === newSession.id ? {
         ...session,
         status: result?.status === "completed" ? "completed" : "failed",
@@ -316,13 +293,13 @@ function ImagePageInner() {
         progressMessage: result?.status === "completed" ? "Image generated successfully" : (result?.errorMessage || "Failed"),
         result: url ? {
           type: "image" as const,
-          content: `Generated with ${selectedModelData?.label || "Vidy"}`,
+          content: `Generated with ${selectedModelData?.name || "Vidy"}`,
           imageUrl: url,
           metadata: {
-            model: result?.modelSlug || selectedModel,
+            model: result?.modelSlug || selectedModel || undefined,
             aspectRatio,
             style: stylePreset,
-            credits: result?.finalCoins ?? result?.estCoins ?? selectedModelData?.credits ?? 0,
+            credits: result?.finalCoins ?? result?.estCoins ?? selectedModelData?.coinsPerStandardUnit ?? 0,
           },
         } : undefined,
       } : session));
@@ -381,44 +358,13 @@ function ImagePageInner() {
             {/* Left Panel - Generation Controls */}
             <div className="lg:col-span-1 space-y-4">
               {/* Model Selection */}
-              <div className="bg-white border rounded-lg p-4">
-                <h3 className="font-semibold text-gray-900 mb-3">AI Model</h3>
-                <div className="space-y-2">
-                  {imageModels.map((model) => (
-                    <div
-                      key={model.value}
-                      className={cn(
-                        "p-3 rounded-lg border cursor-pointer transition-all",
-                        selectedModel === model.value 
-                          ? "border-gray-900 bg-gray-50" 
-                          : "border-gray-200 hover:border-gray-300"
-                      )}
-                      onClick={() => setSelectedModel(model.value)}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-lg">{model.icon}</span>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium text-sm">{model.label}</span>
-                              {model.badge && (
-                                <span className="px-1.5 py-0.5 text-xs bg-blue-100 text-blue-600 rounded">
-                                  {model.badge}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-gray-600">{model.description}</p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-xs text-gray-500">{model.time}</div>
-                          <div className="text-xs font-medium">{model.credits} credits</div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <ModelPicker
+                options={modelOptions.options}
+                loading={modelOptions.loading}
+                selectedId={selectedModel}
+                onSelect={setSelectedModel}
+                coinUnitSuffix="/ image"
+              />
 
               {/* Options */}
               <div className="bg-white border rounded-lg p-4">

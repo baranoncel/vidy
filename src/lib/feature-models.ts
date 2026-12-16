@@ -251,4 +251,37 @@ export function isValidFeature(s: string): s is FeatureKey {
   return Object.prototype.hasOwnProperty.call(FEATURE_MODELS, s);
 }
 
+/**
+ * FalModel.category values to surface for each feature page. The model
+ * picker (`useFeatureModelOptions`) hits `/api/fal/models?category=X` for
+ * each entry and unions the results, so users always see the full live fal
+ * catalog filtered to what's relevant for the page they're on.
+ */
+export const FEATURE_CATEGORIES: Record<FeatureKey, string[]> = {
+  generate: ["video"],
+  video: ["video"],
+  image: ["image"],
+  "ugc-video": ["video"],
+  lipsync: ["lipsync"],
+  upscale: ["upscale"],
+  enhance: ["image", "upscale"],
+  tts: ["tts"],
+  audio: ["audio"],
+  dubbing: ["lipsync", "tts"],
+  captions: ["stt"],
+  clips: ["stt", "video"],
+  stories: ["video"],
+  "3d": ["3d"],
+  effects: ["effects", "video"],
+  realtime: ["image"],
+  style: ["image"],
+  train: ["training"],
+  edit: ["video", "image"],
+  "agent-step": [],
+};
+
+export function categoriesForFeature(feature: FeatureKey): string[] {
+  return FEATURE_CATEGORIES[feature] ?? [];
+}
+
 export type _Unused = FalUnit;
