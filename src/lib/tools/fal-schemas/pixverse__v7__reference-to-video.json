@@ -1,0 +1,305 @@
+{
+  "endpoint": "pixverse/v7/reference-to-video",
+  "input": {
+    "properties": {
+      "duration": {
+        "type": "integer",
+        "description": "The duration of the generated video in seconds. v7 supports values from 3 to 60 seconds",
+        "title": "Duration",
+        "maximum": 60,
+        "minimum": 3,
+        "default": 5
+      },
+      "video_references": {
+        "maxItems": 5,
+        "description": "Reference videos, each at least 3 seconds and 30 seconds combined. Provide at least one image or video reference.",
+        "title": "Video References",
+        "items": {
+          "$ref": "#/components/schemas/VideoReferenceV7"
+        },
+        "type": "array"
+      },
+      "aspect_ratio": {
+        "enum": [
+          "auto",
+          "16:9",
+          "4:3",
+          "3:2",
+          "21:9",
+          "1:1",
+          "9:16",
+          "3:4",
+          "2:3"
+        ],
+        "description": "The aspect ratio of the generated video. 'auto' lets the model choose.",
+        "title": "Aspect Ratio",
+        "type": "string",
+        "default": "auto"
+      },
+      "seed": {
+        "description": "\n            The same seed and the same prompt given to the same version of the model\n            will output the same video every time.\n        ",
+        "title": "Seed",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "audio_references": {
+        "maxItems": 5,
+        "description": "Reference audio clips, each at least 3 seconds and 30 seconds combined.",
+        "title": "Audio References",
+        "items": {
+          "$ref": "#/components/schemas/AudioReferenceV7"
+        },
+        "type": "array"
+      },
+      "image_references": {
+        "maxItems": 30,
+        "description": "Reference images. Provide at least one image or video reference.",
+        "examples": [
+          [
+            {
+              "image_url": "https://v3.fal.media/files/zebra/qL93Je8ezvzQgDOEzTjKF_KhGKZTEebZcDw6T5rwQPK_output.png",
+              "ref_name": "subject"
+            }
+          ]
+        ],
+        "title": "Image References",
+        "items": {
+          "$ref": "#/components/schemas/ImageReferenceV7"
+        },
+        "type": "array"
+      },
+      "prompt": {
+        "description": "Describe the role of each reference, using @ref_name to refer to it. Limited to 20000 characters.",
+        "examples": [
+          "Use @subject as the character reference, follow the camera movement of @motion, and sync the action to the beat of @sound."
+        ],
+        "title": "Prompt",
+        "type": "string"
+      },
+      "resolution": {
+        "enum": [
+          "480p",
+          "720p",
+          "1080p",
+          "2k"
+        ],
+        "description": "The resolution of the generated video",
+        "title": "Resolution",
+        "type": "string",
+        "default": "720p"
+      },
+      "enable_safety_checker": {
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker",
+        "type": "boolean",
+        "default": true
+      },
+      "generate_audio_switch": {
+        "description": "Enable audio generation (BGM, SFX, dialogue)",
+        "title": "Generate Audio Switch",
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "description": "The generated video",
+        "examples": [
+          {
+            "url": "https://storage.googleapis.com/falserverless/model_tests/video_models/output-4.mp4",
+            "content_type": "video/mp4",
+            "file_size": 5485412,
+            "file_name": "output.mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "VideoReferenceV7": {
+      "properties": {
+        "ref_name": {
+          "description": "A unique name for this reference. Use @ref_name in the prompt to refer to it.",
+          "examples": [
+            "motion"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ref Name"
+        },
+        "video_url": {
+          "description": "URL of the reference video (MP4 or MOV, 3 to 30 seconds, at most 1920px per side, at most 50MB)",
+          "examples": [
+            "https://v3.fal.media/files/rabbit/88-jI3VWXU4Q8kSNrWo3c_output.mp4"
+          ],
+          "title": "Video Url",
+          "type": "string"
+        }
+      },
+      "x-fal-order-properties": [
+        "video_url",
+        "ref_name"
+      ],
+      "title": "VideoReferenceV7",
+      "required": [
+        "video_url"
+      ],
+      "type": "object"
+    },
+    "AudioReferenceV7": {
+      "properties": {
+        "audio_url": {
+          "description": "URL of the reference audio (MP3, M4A, or WAV, 3 to 30 seconds, at most 15MB)",
+          "title": "Audio Url",
+          "type": "string"
+        },
+        "ref_name": {
+          "description": "A unique name for this reference. Use @ref_name in the prompt to refer to it.",
+          "examples": [
+            "sound"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ref Name"
+        }
+      },
+      "x-fal-order-properties": [
+        "audio_url",
+        "ref_name"
+      ],
+      "title": "AudioReferenceV7",
+      "required": [
+        "audio_url"
+      ],
+      "type": "object"
+    },
+    "ImageReferenceV7": {
+      "properties": {
+        "image_url": {
+          "description": "URL of the reference image",
+          "examples": [
+            "https://v3.fal.media/files/zebra/qL93Je8ezvzQgDOEzTjKF_KhGKZTEebZcDw6T5rwQPK_output.png"
+          ],
+          "title": "Image Url",
+          "type": "string"
+        },
+        "ref_name": {
+          "description": "A unique name for this reference. Use @ref_name in the prompt to refer to it.",
+          "examples": [
+            "subject"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ref Name"
+        }
+      },
+      "x-fal-order-properties": [
+        "image_url",
+        "ref_name"
+      ],
+      "title": "ImageReferenceV7",
+      "required": [
+        "image_url"
+      ],
+      "type": "object"
+    },
+    "File": {
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "title": "File",
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,472 @@
+{
+  "endpoint": "mureka/v9.5/generate/song",
+  "input": {
+    "properties": {
+      "melody_id": {
+        "description": "Melody ID returned by /files/upload with purpose='melody'. This cannot be combined with prompt, reference_id, or vocal_id.",
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Melody Id"
+      },
+      "lyrics": {
+        "description": "Lyrics to sing, up to 5,000 characters. Provide this for lyrics-to-song generation; otherwise provide prompt for prompt-to-song generation.",
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Lyrics"
+      },
+      "gender": {
+        "description": "Preferred vocal gender for lyrics-to-song generation. An uploaded or cloned voice takes precedence.",
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "female",
+              "male"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Gender"
+      },
+      "prompt": {
+        "description": "Describe the desired song, mood, instrumentation, and vocals. Required when lyrics is omitted, up to 2,000 characters. With lyrics, it acts as a music-style control and supports up to 1,024 characters.",
+        "examples": [
+          "A bright summer love song with a catchy chorus"
+        ],
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt"
+      },
+      "styles": {
+        "description": "One or more musical genres for prompt-to-song generation. This cannot be used when lyrics is provided.",
+        "examples": [
+          [
+            "pop",
+            "rock"
+          ]
+        ],
+        "anyOf": [
+          {
+            "items": {
+              "type": "string",
+              "enum": [
+                "pop",
+                "rock",
+                "jazz",
+                "r&b",
+                "edm",
+                "ambient",
+                "folk",
+                "latin",
+                "k-pop",
+                "j-pop",
+                "house",
+                "gospel",
+                "lo-fi"
+              ]
+            },
+            "type": "array",
+            "minItems": 1
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Styles"
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "default": true,
+        "title": "Enable Safety Checker"
+      },
+      "reference_id": {
+        "description": "Reference-music ID returned by /files/upload with purpose='reference'.",
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Reference Id"
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Audio format of the returned file. mp3 is compressed; wav and flac are lossless and much larger.",
+        "enum": [
+          "mp3",
+          "wav",
+          "flac"
+        ],
+        "default": "mp3",
+        "title": "Output Format"
+      },
+      "duration": {
+        "description": "Target song duration in seconds. If omitted, the model determines the duration automatically. The length of the lyrics also affects the target duration.",
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 120,
+            "maximum": 300
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Duration"
+      },
+      "vocal_id": {
+        "description": "Voice ID returned by /voice/clone.",
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Vocal Id"
+      }
+    },
+    "required": []
+  },
+  "output": {
+    "properties": {
+      "song_id": {
+        "description": "Reusable identifier for this audio. Pass it to endpoints that accept song_id.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Song Id"
+      },
+      "lyrics_sections": {
+        "description": "Timed lyric sections for the generated audio, when available.",
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/LyricsSection"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Lyrics Sections"
+      },
+      "audio": {
+        "description": "The generated audio file.",
+        "$ref": "#/components/schemas/File"
+      },
+      "flac_audio": {
+        "description": "Lossless FLAC version of the audio. Null when no FLAC render is available, such as for speech and podcast, or when FLAC is not the requested output_format and its render was not ready in time or could not be fetched.",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "duration": {
+        "description": "Duration of the generated audio in milliseconds, when available.",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Duration"
+      },
+      "wav_audio": {
+        "description": "Lossless WAV version of the audio. Null when no WAV render is available, such as for speech and podcast, or when WAV is not the requested output_format and its render was not ready in time or could not be fetched.",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "audio"
+    ]
+  },
+  "schemas": {
+    "LyricsSection": {
+      "properties": {
+        "section_type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "intro",
+                "verse",
+                "pre-chorus",
+                "chorus",
+                "bridge",
+                "break",
+                "outro"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Section Type"
+        },
+        "lines": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/LyricsLine"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lines"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "End"
+        }
+      },
+      "x-fal-order-properties": [
+        "section_type",
+        "start",
+        "end",
+        "lines"
+      ],
+      "type": "object",
+      "title": "LyricsSection"
+    },
+    "File": {
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    },
+    "LyricsLine": {
+      "properties": {
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        },
+        "words": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/LyricsWord"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Words"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "End"
+        }
+      },
+      "x-fal-order-properties": [
+        "start",
+        "end",
+        "text",
+        "words"
+      ],
+      "type": "object",
+      "title": "LyricsLine"
+    },
+    "LyricsWord": {
+      "properties": {
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "End"
+        }
+      },
+      "x-fal-order-properties": [
+        "start",
+        "end",
+        "text"
+      ],
+      "type": "object",
+      "title": "LyricsWord"
+    }
+  }
+}

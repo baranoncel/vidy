@@ -1,0 +1,75 @@
+{
+  "endpoint": "fal-ai/cohere-transcribe",
+  "input": {
+    "properties": {
+      "audio_url": {
+        "description": "URL of the audio file to transcribe. Supported formats: mp3, mp4, mpeg, mpga, m4a, wav, webm, ogg, flac.",
+        "title": "Audio Url",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/model_tests/whisper/dinner_conversation.mp3"
+        ],
+        "type": "string"
+      },
+      "max_new_tokens": {
+        "minimum": 1,
+        "description": "Maximum number of tokens to generate per audio chunk.",
+        "title": "Max New Tokens",
+        "maximum": 1014,
+        "type": "integer",
+        "default": 256
+      },
+      "language": {
+        "enum": [
+          "en",
+          "fr",
+          "de",
+          "it",
+          "es",
+          "pt",
+          "el",
+          "nl",
+          "pl",
+          "zh",
+          "ja",
+          "ko",
+          "vi",
+          "ar"
+        ],
+        "description": "Language of the audio (ISO 639-1 code). Supported: en, fr, de, it, es, pt, el, nl, pl, zh, ja, ko, vi, ar.",
+        "title": "Language",
+        "type": "string",
+        "default": "en"
+      },
+      "punctuation": {
+        "description": "Whether to include punctuation and capitalization in the output.",
+        "title": "Punctuation",
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "required": [
+      "audio_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "text": {
+        "description": "Transcribed text from the audio file.",
+        "title": "Text",
+        "type": "string"
+      },
+      "timings": {
+        "description": "Performance timing breakdown in seconds.",
+        "title": "Timings",
+        "additionalProperties": {
+          "type": "number"
+        },
+        "type": "object"
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "schemas": {}
+}

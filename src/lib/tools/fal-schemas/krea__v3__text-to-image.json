@@ -1,0 +1,265 @@
+{
+  "endpoint": "krea/v3/text-to-image",
+  "input": {
+    "properties": {
+      "negative_prompt": {
+        "description": "What to keep out of the image.",
+        "title": "Negative Prompt",
+        "maxLength": 1024,
+        "type": "string",
+        "default": ""
+      },
+      "seed": {
+        "description": "Latent noise seed. Use a new seed when editing a previous output again.",
+        "title": "Seed",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "output_format": {
+        "enum": [
+          "png",
+          "jpeg"
+        ],
+        "description": "Output image format.",
+        "title": "Output Format",
+        "type": "string",
+        "default": "png"
+      },
+      "image_size": {
+        "description": "Output size, rounded up to multiples of 16, at most 4,220,160 total pixels (1680\u00d72512). auto lets the prompt expander pick the aspect ratio at about 2048\u00d72048.",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageSize"
+          },
+          {
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9",
+              "auto"
+            ],
+            "type": "string"
+          }
+        ],
+        "x-fal": {
+          "min_width": 256,
+          "max_height": 3200,
+          "min_height": 256,
+          "multiple_of": 16,
+          "max_width": 3200,
+          "max_area": 4220160
+        },
+        "title": "Image Size",
+        "default": "auto"
+      },
+      "prompt": {
+        "description": "Description of the image to generate.",
+        "title": "Prompt",
+        "maxLength": 5000,
+        "examples": [
+          "A red fox curled up asleep in fresh snow at dawn, soft pink light on the pine trees behind it"
+        ],
+        "type": "string",
+        "minLength": 1
+      },
+      "reasoning_level": {
+        "enum": [
+          "medium",
+          "high"
+        ],
+        "description": "How much effort the prompt expander spends reasoning about the given prompt. Higher reasoning effort means slower generation time. `medium` is Krea's fast mode and `high` is Krea's high mode.",
+        "title": "Reasoning Level",
+        "type": "string",
+        "default": "medium"
+      },
+      "enable_safety_checker": {
+        "description": "Check output images for unsafe content. Disabling requires account authorization.",
+        "title": "Enable Safety Checker",
+        "type": "boolean",
+        "default": true
+      },
+      "sync_mode": {
+        "description": "Return images as data URIs instead of saving them in request history.",
+        "title": "Sync Mode",
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "has_nsfw_concepts": {
+        "description": "Safety result for each image.",
+        "title": "Has Nsfw Concepts",
+        "type": "array",
+        "items": {
+          "type": "boolean"
+        }
+      },
+      "prompt": {
+        "description": "Prompt used for generation, after expansion.",
+        "title": "Prompt",
+        "type": "string"
+      },
+      "images": {
+        "description": "Generated images.",
+        "title": "Images",
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ImageFile"
+        }
+      },
+      "seed": {
+        "description": "Latent noise seed used for generation.",
+        "title": "Seed",
+        "type": "integer"
+      },
+      "timings": {
+        "description": "Seconds spent in each generation stage; `inference` is the total GPU sampling time.",
+        "title": "Timings",
+        "additionalProperties": {
+          "type": "number"
+        },
+        "type": "object"
+      }
+    },
+    "required": [
+      "images",
+      "seed",
+      "prompt",
+      "timings",
+      "has_nsfw_concepts"
+    ]
+  },
+  "schemas": {
+    "ImageSize": {
+      "properties": {
+        "width": {
+          "exclusiveMinimum": 0,
+          "description": "The width of the generated image.",
+          "title": "Width",
+          "maximum": 14142,
+          "type": "integer",
+          "default": 512
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "description": "The height of the generated image.",
+          "title": "Height",
+          "maximum": 14142,
+          "type": "integer",
+          "default": 512
+        }
+      },
+      "x-fal-order-properties": [
+        "width",
+        "height"
+      ],
+      "title": "ImageSize",
+      "type": "object"
+    },
+    "ImageFile": {
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "width": {
+          "description": "The width of the image",
+          "title": "Width",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "height": {
+          "description": "The height of the image",
+          "title": "Height",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "title": "ImageFile",
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    }
+  }
+}

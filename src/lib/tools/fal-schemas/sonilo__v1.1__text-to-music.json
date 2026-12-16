@@ -1,0 +1,139 @@
+{
+  "endpoint": "sonilo/v1.1/text-to-music",
+  "input": {
+    "properties": {
+      "prompt": {
+        "examples": [
+          "A blend of R&B warmth, soul depth, neo-soul texture, gospel spirit, pop clarity, and jazz sophistication."
+        ],
+        "title": "Prompt",
+        "description": "Text prompt describing the music to generate.",
+        "type": "string"
+      },
+      "num_samples": {
+        "maximum": 3,
+        "default": 1,
+        "title": "Num Samples",
+        "description": "How many distinct music tracks to generate.",
+        "minimum": 1,
+        "type": "integer"
+      },
+      "duration": {
+        "maximum": 600,
+        "default": 90,
+        "title": "Duration",
+        "description": "Requested output duration in seconds (max 600). Also used for billing (one billable unit per second per sample, rounded up; each sample under 10s bills as 10s).",
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "audio": {
+        "examples": [
+          {
+            "file_name": "jazz1.m4a",
+            "url": "https://fal.media/files/lion/SI-MFSBz0WtUMW4dAhhQs_jazz1.m4a",
+            "file_size": 3363482,
+            "content_type": "audio/mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/Audio",
+        "description": "The first generated music track, for quick preview/playback."
+      },
+      "audios": {
+        "examples": [
+          [
+            {
+              "file_name": "jazz1.m4a",
+              "url": "https://fal.media/files/lion/SI-MFSBz0WtUMW4dAhhQs_jazz1.m4a",
+              "file_size": 3363482,
+              "content_type": "audio/mp4"
+            }
+          ]
+        ],
+        "title": "Audios",
+        "description": "All generated music tracks (AAC/m4a), one per sample.",
+        "items": {
+          "$ref": "#/components/schemas/Audio"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "audio",
+      "audios"
+    ]
+  },
+  "schemas": {
+    "Audio": {
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "url": {
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ]
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ]
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "Audio",
+      "type": "object",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ]
+    }
+  }
+}

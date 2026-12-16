@@ -1,0 +1,124 @@
+{
+  "endpoint": "veed/fabric-1.0/fast",
+  "input": {
+    "properties": {
+      "resolution": {
+        "title": "Resolution",
+        "description": "Resolution",
+        "enum": [
+          "720p",
+          "480p"
+        ],
+        "type": "string"
+      },
+      "image_url": {
+        "title": "Image Url",
+        "examples": [
+          "https://v3.fal.media/files/koala/NLVPfOI4XL1cWT2PmmqT3_Hope.png"
+        ],
+        "maxLength": 2083,
+        "minLength": 1,
+        "format": "uri",
+        "type": "string"
+      },
+      "audio_url": {
+        "title": "Audio Url",
+        "examples": [
+          "https://v3.fal.media/files/elephant/Oz_g4AwQvXtXpUHL3Pa7u_Hope.mp3"
+        ],
+        "maxLength": 2083,
+        "minLength": 1,
+        "format": "uri",
+        "type": "string"
+      }
+    },
+    "required": [
+      "image_url",
+      "audio_url",
+      "resolution"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "examples": [
+          {
+            "content_type": "video/mp4",
+            "url": "https://v3.fal.media/files/lion/Yha3swLpHm35hoJCs8oJQ_tmp618_yf2f.mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "type": "object",
+      "title": "File",
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "url": {
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

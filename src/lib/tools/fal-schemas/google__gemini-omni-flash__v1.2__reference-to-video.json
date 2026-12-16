@@ -1,0 +1,145 @@
+{
+  "endpoint": "google/gemini-omni-flash/v1.2/reference-to-video",
+  "input": {
+    "properties": {
+      "prompt": {
+        "description": "The text prompt describing the video. Reference media is sent in list order before the prompt.",
+        "examples": [
+          "A cat inspired by <IMAGE_REF_0> walks through the setting in <VIDEO_REF_0>."
+        ],
+        "maxLength": 20000,
+        "title": "Prompt",
+        "type": "string"
+      },
+      "duration": {
+        "minimum": 3,
+        "description": "The duration of the generated video, in seconds.",
+        "maximum": 15,
+        "title": "Duration",
+        "type": "integer",
+        "default": 8
+      },
+      "aspect_ratio": {
+        "enum": [
+          "16:9",
+          "9:16"
+        ],
+        "description": "The aspect ratio of the generated video.",
+        "title": "Aspect Ratio",
+        "type": "string",
+        "default": "16:9"
+      },
+      "resolution": {
+        "enum": [
+          "360p",
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "description": "The resolution of the generated video.",
+        "title": "Resolution",
+        "type": "string",
+        "default": "720p"
+      },
+      "reference_video_urls": {
+        "maxItems": 3,
+        "description": "URLs of up to three reference videos. Each video must be at most 15 seconds long.",
+        "title": "Reference Video URLs",
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "image_urls": {
+        "maxItems": 10,
+        "description": "URLs of up to ten reference images to incorporate.",
+        "title": "Image URLs",
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "description": "The generated video.",
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        }
+      },
+      "title": "File",
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    }
+  }
+}

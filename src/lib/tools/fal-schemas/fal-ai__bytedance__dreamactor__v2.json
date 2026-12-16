@@ -1,0 +1,122 @@
+{
+  "endpoint": "fal-ai/bytedance/dreamactor/v2",
+  "input": {
+    "properties": {
+      "video_url": {
+        "title": "Video Url",
+        "type": "string",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_outputs/omnihuman_output.mp4"
+        ],
+        "description": "The URL of the driving template video providing motion, facial expressions, and lip movement reference. Max duration: 30 seconds. Format: mp4, mov or webm. Resolution: between 200x200 and 2048x1440. Supports full face and body driving."
+      },
+      "image_url": {
+        "title": "Image Url",
+        "type": "string",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/omnihuman.png"
+        ],
+        "description": "The URL of the reference image to animate. Supports real people, animation, pets, etc. Format: jpeg, jpg or png. Max size: 4.7 MB. Resolution: between 480x480 and 1920x1080 (larger images will be proportionally reduced)."
+      },
+      "trim_first_second": {
+        "title": "Trim First Second",
+        "type": "boolean",
+        "default": true,
+        "description": "Whether to crop the first second of the output video. The output has a 1-second transition at the beginning; enable this to remove it."
+      },
+      "enable_safety_checker": {
+        "title": "Enable Safety Checker",
+        "type": "boolean",
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening."
+      }
+    },
+    "required": [
+      "image_url",
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "url": "https://v3b.fal.media/files/b/0a8d6313/ONsZwYeJrFqi1W1jbnfYF_9HU7tPvX1hUlMMxXCepTz_video%20(1)%20(1).mp4"
+          }
+        ],
+        "description": "Generated video file."
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "type": "object",
+      "properties": {
+        "file_size": {
+          "title": "File Size",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes."
+        },
+        "content_type": {
+          "title": "Content Type",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file."
+        },
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "file_name": {
+          "title": "File Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided."
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

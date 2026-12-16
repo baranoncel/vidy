@@ -1,0 +1,231 @@
+{
+  "endpoint": "ideogram/v4.6",
+  "input": {
+    "properties": {
+      "image_size": {
+        "description": "Output size. auto lets the model pick a size of about 2K. Named presets use standard fal dimensions. Explicit dimensions must be at least 256 per side, multiples of 32, at most 4096 per side, with an aspect ratio within 1:6 and 6:1. Outputs larger than 2048x2048 in area are billed at the 4K price.",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageSize"
+          },
+          {
+            "enum": [
+              "auto",
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ],
+            "type": "string"
+          }
+        ],
+        "title": "Image Size",
+        "default": "auto"
+      },
+      "quality": {
+        "description": "Text-to-image quality. very_low renders at most 2K, so it rejects an explicit image_size larger than 2048x2048 in area.",
+        "type": "string",
+        "enum": [
+          "very_low",
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Quality",
+        "default": "medium"
+      },
+      "num_images": {
+        "maximum": 8,
+        "title": "Number of Images",
+        "description": "Number of images to generate.",
+        "type": "integer",
+        "minimum": 1,
+        "default": 1
+      },
+      "enable_safety_checker": {
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "default": true
+      },
+      "sync_mode": {
+        "description": "Return image data directly in the response.",
+        "type": "boolean",
+        "title": "Sync Mode",
+        "default": false
+      },
+      "enable_prompt_expansion": {
+        "description": "Enable partner prompt expansion.",
+        "type": "boolean",
+        "title": "Enable Prompt Expansion",
+        "default": true
+      },
+      "background": {
+        "description": "transparent returns an image with an alpha channel; opaque forces a solid background. Leave unset for the model default.",
+        "anyOf": [
+          {
+            "enum": [
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Background"
+      },
+      "prompt": {
+        "description": "The generation or editing prompt.",
+        "examples": [
+          "A colorful storefront with a sign reading hello"
+        ],
+        "minLength": 1,
+        "type": "string",
+        "maxLength": 10000,
+        "title": "Prompt"
+      },
+      "seed": {
+        "description": "Random seed. Omit to choose automatically.",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "seed": {
+        "description": "Seed used for the random number generator",
+        "type": "integer",
+        "title": "Seed",
+        "examples": [
+          123456
+        ]
+      },
+      "images": {
+        "items": {
+          "$ref": "#/components/schemas/File"
+        },
+        "type": "array",
+        "title": "Images",
+        "examples": [
+          [
+            {
+              "url": "https://v3.fal.media/files/penguin/lHdRabS80guysb8Zw1kul_image.png"
+            }
+          ]
+        ]
+      }
+    },
+    "required": [
+      "images",
+      "seed"
+    ]
+  },
+  "schemas": {
+    "ImageSize": {
+      "x-fal-order-properties": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "maximum": 14142,
+          "description": "The width of the generated image.",
+          "exclusiveMinimum": 0,
+          "type": "integer",
+          "title": "Width",
+          "default": 512
+        },
+        "height": {
+          "maximum": 14142,
+          "description": "The height of the generated image.",
+          "exclusiveMinimum": 0,
+          "type": "integer",
+          "title": "Height",
+          "default": 512
+        }
+      },
+      "type": "object",
+      "title": "ImageSize"
+    },
+    "File": {
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        }
+      },
+      "type": "object",
+      "title": "File"
+    }
+  }
+}

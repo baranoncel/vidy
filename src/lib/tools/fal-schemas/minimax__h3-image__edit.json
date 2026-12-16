@@ -1,0 +1,412 @@
+{
+  "endpoint": "minimax/h3-image/edit",
+  "input": {
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The edit to make. Refer to the input images as Image 1, Image 2, ... in `image_urls` order.",
+        "examples": [
+          "Put a red knitted scarf on the dog and keep everything else"
+        ],
+        "title": "Prompt",
+        "maxLength": 32000
+      },
+      "output_format": {
+        "enum": [
+          "jpeg",
+          "png",
+          "webp",
+          "jpg"
+        ],
+        "default": "png",
+        "type": "string",
+        "description": "The format of the generated image.",
+        "title": "Output Format"
+      },
+      "image_size": {
+        "default": "auto",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageSize"
+          },
+          {
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9",
+              "auto"
+            ],
+            "type": "string"
+          }
+        ],
+        "x-fal": {
+          "min_width": 468,
+          "max_aspect_ratio": 3,
+          "max_height": 7745,
+          "min_area": 655360,
+          "max_area": 20000000,
+          "min_aspect_ratio": 0.3333333333333333,
+          "min_height": 468,
+          "max_width": 7745
+        },
+        "description": "The size of the generated image. Output area must be 655360 to 20000000 pixels, inclusive, with aspect ratio between 1:3 and 3:1, inclusive. `auto` keeps the first image's aspect ratio, limited to 1:3..3:1, within a 2048x2048 area.",
+        "title": "Image Size"
+      },
+      "image_urls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "examples": [
+          [
+            "https://storage.googleapis.com/falserverless/example_inputs/dog.png"
+          ]
+        ],
+        "title": "Image URLs",
+        "maxItems": 16,
+        "description": "The images to edit or compose, at most 16, in the order the prompt cites them. Each side must be 128 to 8192 pixels.",
+        "minItems": 1
+      },
+      "num_images": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "description": "The number of images to generate, all from one expanded prompt.",
+        "title": "Number of Images",
+        "maximum": 10
+      },
+      "sync_mode": {
+        "type": "boolean",
+        "default": false,
+        "description": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history.",
+        "title": "Sync Mode"
+      },
+      "loras": {
+        "type": "array",
+        "maxItems": 4,
+        "items": {
+          "$ref": "#/components/schemas/LoRAInput"
+        },
+        "description": "Up to 4 LoRA adapters to apply. Requests with LoRAs bill a surcharge. With prompt expansion on, trigger words named in a LoRA's safetensors metadata (`trigger_phrase`, `modelspec.trigger_phrase` or kohya/ai-toolkit tags) are kept in the expanded prompt and never drawn as text. Keep each LoRA's trigger words in your prompt too: it follows the expanded one, unless together they exceed 32000 characters. A bare trigger word in your prompt is sent as `<trigger> style` so it is not drawn as text; quote it to have it drawn.",
+        "title": "LoRAs"
+      }
+    },
+    "required": [
+      "prompt",
+      "image_urls"
+    ]
+  },
+  "output": {
+    "properties": {
+      "has_nsfw_concepts": {
+        "type": "array",
+        "items": {
+          "type": "boolean"
+        },
+        "description": "Whether each generated image was flagged by the safety checker.",
+        "title": "Has Nsfw Concepts"
+      },
+      "usage": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageUsage"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Validated successful-image token usage, including prompt enhancement in input text tokens."
+      },
+      "actual_prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The expanded prompt when available; null when expansion was disabled or the partner omitted it.",
+        "title": "Actual Prompt"
+      },
+      "timings": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number"
+        },
+        "title": "Timings",
+        "description": "Seconds spent in each generation stage."
+      },
+      "images": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ImageFile"
+        },
+        "description": "The generated images.",
+        "title": "Images"
+      }
+    },
+    "required": [
+      "images",
+      "has_nsfw_concepts",
+      "timings"
+    ]
+  },
+  "schemas": {
+    "ImageSize": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "type": "integer",
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "description": "The height of the generated image.",
+          "title": "Height",
+          "maximum": 14142
+        },
+        "width": {
+          "type": "integer",
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "description": "The width of the generated image.",
+          "title": "Width",
+          "maximum": 14142
+        }
+      },
+      "x-fal-order-properties": [
+        "width",
+        "height"
+      ],
+      "title": "ImageSize"
+    },
+    "LoRAInput": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "examples": [],
+          "title": "Path",
+          "description": "HTTPS URL or HuggingFace repo id (owner/repo) of the LoRA safetensors file, at most 2.5 GB. Keys are `diffusion_model.<module>.lora_A.weight` / `.lora_B.weight` for the `attn.qkv_proj`, `attn.out_proj`, `mlp.fc1` and `mlp.fc2` projections of `blocks.0`-`blocks.49` and `token_refiner.blocks.0`-`1`, and optionally `condition_proj`, `video_patch_proj` and `final_layer.video_out`, as the MiniMax H3-Image trainer and ai-toolkit export."
+        },
+        "weight_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Name of the LoRA weight file. Only used when `path` is a HuggingFace repo and it holds more than one LoRA.",
+          "title": "Weight Name"
+        },
+        "scale": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0,
+          "description": "Strength of the LoRA (0.0 to 4.0).",
+          "title": "Scale",
+          "maximum": 4
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "description": "A MiniMax H3-Image LoRA adapter.",
+      "title": "LoRAInput",
+      "x-fal-order-properties": [
+        "path",
+        "weight_name",
+        "scale"
+      ]
+    },
+    "ImageUsage": {
+      "type": "object",
+      "description": "Successful-image usage, including the provider's enhancement conversion.\n\nTotals are checksums, not additional billable categories. Unknown provider\nfields are retained in the public usage object.",
+      "properties": {
+        "output_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Output Tokens"
+        },
+        "output_tokens_details": {
+          "$ref": "#/components/schemas/TokenDetails"
+        },
+        "input_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Input Tokens"
+        },
+        "total_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Total Tokens"
+        },
+        "input_tokens_details": {
+          "$ref": "#/components/schemas/InputTokenDetails"
+        },
+        "generated_images": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Generated Images"
+        }
+      },
+      "required": [
+        "generated_images",
+        "total_tokens",
+        "input_tokens",
+        "output_tokens",
+        "input_tokens_details",
+        "output_tokens_details"
+      ],
+      "additionalProperties": true,
+      "title": "ImageUsage",
+      "x-fal-order-properties": [
+        "generated_images",
+        "total_tokens",
+        "input_tokens",
+        "output_tokens",
+        "input_tokens_details",
+        "output_tokens_details"
+      ]
+    },
+    "ImageFile": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The height of the image",
+          "title": "Height"
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The width of the image",
+          "title": "Width"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "ImageFile"
+    },
+    "TokenDetails": {
+      "type": "object",
+      "properties": {
+        "image_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Image Tokens"
+        }
+      },
+      "x-fal-order-properties": [
+        "image_tokens"
+      ],
+      "additionalProperties": true,
+      "title": "TokenDetails",
+      "required": [
+        "image_tokens"
+      ]
+    },
+    "InputTokenDetails": {
+      "type": "object",
+      "properties": {
+        "image_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Image Tokens"
+        },
+        "text_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Text Tokens"
+        }
+      },
+      "x-fal-order-properties": [
+        "image_tokens",
+        "text_tokens"
+      ],
+      "additionalProperties": true,
+      "title": "InputTokenDetails",
+      "required": [
+        "image_tokens",
+        "text_tokens"
+      ]
+    }
+  }
+}

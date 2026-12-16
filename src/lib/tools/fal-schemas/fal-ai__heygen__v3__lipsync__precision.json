@@ -1,0 +1,183 @@
+{
+  "endpoint": "fal-ai/heygen/v3/lipsync/precision",
+  "input": {
+    "properties": {
+      "disable_music_track": {
+        "type": "boolean",
+        "title": "Disable Music Track",
+        "description": "Remove background music from the source video.",
+        "default": false
+      },
+      "enable_dynamic_duration": {
+        "type": "boolean",
+        "title": "Enable Dynamic Duration",
+        "description": "Allow duration adjustment to match the new audio.",
+        "default": true
+      },
+      "enable_caption": {
+        "type": "boolean",
+        "title": "Enable Caption",
+        "description": "Generate captions in the output video.",
+        "default": false
+      },
+      "video_url": {
+        "type": "string",
+        "examples": [
+          "https://v3b.fal.media/files/b/0a9004c7/FM7Q5tK2b59x66Bl8HC0Z_vt-lang-en.mp4"
+        ],
+        "title": "Video Url",
+        "description": "URL of the source video to lip-sync. The frame rate must be 120 fps or lower."
+      },
+      "enable_speech_enhancement": {
+        "type": "boolean",
+        "title": "Enable Speech Enhancement",
+        "description": "Enhance the replacement audio quality.",
+        "default": false
+      },
+      "audio_url": {
+        "type": "string",
+        "examples": [
+          "https://v3b.fal.media/files/b/example/new_audio.mp3"
+        ],
+        "title": "Audio Url",
+        "description": "URL of the replacement audio file."
+      },
+      "title": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Title",
+        "description": "Optional title for the lipsync job."
+      },
+      "end_time": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "End Time",
+        "description": "End time in seconds for partial lipsync."
+      },
+      "start_time": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Start Time",
+        "description": "Start time in seconds for partial lipsync."
+      }
+    },
+    "required": [
+      "video_url",
+      "audio_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "caption_file": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Generated caption file when enable_caption is enabled and HeyGen returns one."
+      },
+      "video": {
+        "examples": [
+          {
+            "url": "https://v3b.fal.media/files/b/0a8f61f5/SwAbhEQ0tNLthNkyTqCRn_overdubbed.mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/File",
+        "description": "The lip-synced video file with new audio synced."
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        }
+      },
+      "title": "File",
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ]
+    }
+  }
+}

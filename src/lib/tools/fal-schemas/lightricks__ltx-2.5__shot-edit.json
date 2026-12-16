@@ -1,0 +1,165 @@
+{
+  "endpoint": "lightricks/ltx-2.5/shot-edit",
+  "input": {
+    "properties": {
+      "effect_strength": {
+        "type": "number",
+        "title": "Effect Strength",
+        "default": 1,
+        "description": "How strongly the edit is applied.",
+        "maximum": 1.5,
+        "minimum": 0.5
+      },
+      "prompt": {
+        "title": "Prompt",
+        "examples": [
+          "Change the vest from brown leather to bright crimson red."
+        ],
+        "maxLength": 5000,
+        "description": "The visual change shown in the edited keyframes.",
+        "type": "string",
+        "minLength": 1
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "video_url": {
+        "examples": [
+          "https://v3b.fal.media/files/b/0ab48a41/R8I9Xhsvk-BE19iIFIhRf_ltx-2-5-shot-edit-source.mp4"
+        ],
+        "description": "URL of the source clip, at most 200 MB and 241 frames, with a constant 20-30 fps. Long side at most 1920 pixels, short side at most 1080 pixels.",
+        "title": "Video Url",
+        "type": "string"
+      },
+      "keyframes": {
+        "type": "array",
+        "examples": [
+          [
+            {
+              "image_url": "https://v3b.fal.media/files/b/0ab48a42/pGrHvfOmJRTpzwO2uG0BF_ltx-2-5-shot-edit-keyframe-red-vest.png",
+              "time": 0
+            }
+          ]
+        ],
+        "maxItems": 10,
+        "minItems": 1,
+        "description": "Up to 10 edited stills with their times in the source video. Each must map to a different source frame.",
+        "items": {
+          "$ref": "#/components/schemas/LTX25ShotEditKeyframe"
+        },
+        "title": "Keyframes"
+      }
+    },
+    "required": [
+      "video_url",
+      "prompt",
+      "keyframes"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "description": "Processed video."
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "LTX25ShotEditKeyframe": {
+      "title": "LTX25ShotEditKeyframe",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "image_url": {
+          "description": "URL of an edited still of the source video. Its aspect ratio must be within 1% of the source video's, and it must be at most 15 MB once converted to PNG.",
+          "title": "Image Url",
+          "type": "string"
+        },
+        "time": {
+          "type": "number",
+          "description": "Seconds from the start of the source video. Rounded to the nearest source frame.",
+          "title": "Time",
+          "minimum": 0
+        }
+      },
+      "x-fal-order-properties": [
+        "image_url",
+        "time"
+      ],
+      "required": [
+        "image_url",
+        "time"
+      ]
+    },
+    "File": {
+      "title": "File",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

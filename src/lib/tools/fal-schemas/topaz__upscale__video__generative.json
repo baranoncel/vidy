@@ -1,0 +1,183 @@
+{
+  "endpoint": "topaz/upscale/video/generative",
+  "input": {
+    "properties": {
+      "model": {
+        "type": "string",
+        "default": "Starlight 2.7",
+        "description": "Generative diffusion enhancement model. Starlight 2.7 (default) is Topaz's newest precise upscaler; Starlight Precise 2.6 adds realism to AI-generated video; Starlight Fast 3 runs up to 4x faster than Starlight Precise 2.6 at the same price; Starlight HQ maximizes quality on high-resolution sources; Starlight Mini restores archival footage; Starlight Sharp is fast restoration with sharper detail; Starlight Fast 2 is the fastest, cheapest diffusion upscaler.",
+        "title": "Model",
+        "enum": [
+          "Starlight 2.7",
+          "Starlight Precise 2.6",
+          "Starlight Fast 3",
+          "Starlight HQ",
+          "Starlight Mini",
+          "Starlight Sharp",
+          "Starlight Fast 2"
+        ]
+      },
+      "video_url": {
+        "examples": [
+          "https://v3.fal.media/files/kangaroo/y5-1YTGpun17eSeggZMzX_video-1733468228.mp4"
+        ],
+        "description": "URL of the video to upscale",
+        "title": "Video Url",
+        "type": "string"
+      },
+      "softness": {
+        "description": "How much softening the model applies to the output, from 1 (sharpest) to 5 (softest). Starlight Precise 2.6 only; leave unset for Topaz's default.",
+        "title": "Softness",
+        "anyOf": [
+          {
+            "maximum": 5,
+            "type": "number",
+            "minimum": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "ten_bit_output": {
+        "default": false,
+        "description": "Encode the output as 10-bit H.265 (Main 10) instead of 8-bit. Use it for 10-bit sources so their extra precision survives; cannot be combined with H264_output.",
+        "title": "Ten Bit Output",
+        "type": "boolean"
+      },
+      "upscale_factor": {
+        "title": "Upscale Factor",
+        "maximum": 4,
+        "default": 2,
+        "description": "Factor to upscale the video by (e.g. 2.0 doubles width and height)",
+        "type": "number",
+        "minimum": 1
+      },
+      "H264_output": {
+        "default": false,
+        "description": "Whether to use H264 codec for output video. Default is H265.",
+        "title": "H264 Output",
+        "type": "boolean"
+      },
+      "target_fps": {
+        "description": "Target FPS for the output. Frame interpolation is enabled only when this differs from the source FPS.",
+        "title": "Target Fps",
+        "anyOf": [
+          {
+            "maximum": 60,
+            "type": "integer",
+            "minimum": 16
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "sharpness": {
+        "description": "Output sharpness, from 1 (softer, more natural) to 5 (sharpest, Topaz's default). Starlight 2.7 only; leave unset for Topaz's default.",
+        "title": "Sharpness",
+        "anyOf": [
+          {
+            "maximum": 5,
+            "type": "integer",
+            "minimum": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "url": "https://v3.fal.media/files/penguin/ztj_LB4gQlW6HIfVs8zX4_upscaled.mp4"
+          }
+        ],
+        "description": "The upscaled video file"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

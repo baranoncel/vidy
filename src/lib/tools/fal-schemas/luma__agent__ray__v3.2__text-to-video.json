@@ -1,0 +1,171 @@
+{
+  "endpoint": "luma/agent/ray/v3.2/text-to-video",
+  "input": {
+    "properties": {
+      "prompt": {
+        "description": "Text prompt describing the video to generate.",
+        "examples": [
+          "A herd of wild horses galloping across a dusty desert plain under a blazing midday sun, their manes flying in the wind; wide tracking shot."
+        ],
+        "minLength": 1,
+        "type": "string",
+        "maxLength": 6000,
+        "title": "Prompt"
+      },
+      "exr_export": {
+        "description": "Also export an EXR file alongside the MP4. Requires hdr=true and HDR access.",
+        "type": "boolean",
+        "title": "Exr Export",
+        "default": false
+      },
+      "enable_safety_checker": {
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "default": true
+      },
+      "aspect_ratio": {
+        "description": "Aspect ratio of the generated video.",
+        "enum": [
+          "3:4",
+          "4:3",
+          "1:1",
+          "9:16",
+          "16:9",
+          "21:9"
+        ],
+        "examples": [
+          "16:9"
+        ],
+        "type": "string",
+        "title": "Aspect Ratio",
+        "default": "16:9"
+      },
+      "resolution": {
+        "description": "Resolution of the generated video. Higher resolutions cost more.",
+        "enum": [
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "type": "string",
+        "title": "Resolution",
+        "default": "540p"
+      },
+      "duration": {
+        "description": "Duration of the generated video.",
+        "enum": [
+          "5s",
+          "10s"
+        ],
+        "type": "string",
+        "title": "Duration",
+        "default": "5s"
+      },
+      "loop": {
+        "description": "Generate a seamless loop. Only valid for 5s, standard-dynamic-range generations without an end frame.",
+        "type": "boolean",
+        "title": "Loop",
+        "default": false
+      },
+      "hdr": {
+        "description": "Generate an HDR-encoded MP4. Requires HDR access on the account and a resolution of 720p or 1080p; not supported with 10s or loop.",
+        "type": "boolean",
+        "title": "Hdr",
+        "default": false
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "exr_file": {
+        "description": "The generated EXR sidecar when exr_export is true. This may be a single EXR file or a ZIP package depending on Luma's export shape.",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "video": {
+        "description": "The generated video.",
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        }
+      },
+      "type": "object",
+      "title": "File"
+    }
+  }
+}

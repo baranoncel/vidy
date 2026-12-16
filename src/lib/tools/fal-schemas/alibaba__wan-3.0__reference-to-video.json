@@ -1,0 +1,323 @@
+{
+  "endpoint": "alibaba/wan-3.0/reference-to-video",
+  "input": {
+    "properties": {
+      "prompt": {
+        "description": "Text prompt directing how the reference media is used. Reference media can be addressed positionally, e.g. 'the subject in Image 1 walks past Video 1'.",
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 20000
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt",
+        "examples": [
+          "The cyclist in Image 1 rides down a forest trail at sunset"
+        ]
+      },
+      "reference_image_urls": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 10,
+        "description": "Up to 10 reference image URLs.",
+        "type": "array",
+        "title": "Reference Image Urls",
+        "examples": [
+          [
+            "https://storage.googleapis.com/falserverless/example_inputs/hailuo23/pro_i2v_in.jpg"
+          ]
+        ]
+      },
+      "aspect_ratio": {
+        "description": "Output aspect ratio, or adaptive selection.",
+        "enum": [
+          "adaptive",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ],
+        "type": "string",
+        "title": "Aspect Ratio",
+        "default": "adaptive"
+      },
+      "enable_safety_checker": {
+        "description": "Enable content moderation for input and output. Disabling it requires account authorization; unauthorized requests are always checked.",
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "default": true
+      },
+      "enable_thinking": {
+        "description": "Enable enhanced reasoning before generation.",
+        "type": "boolean",
+        "title": "Enable Thinking",
+        "default": false
+      },
+      "web_url": {
+        "description": "Public webpage URL to base the video on. Requires enable_thinking=true. Only pages that do not require login can be read.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Web Url"
+      },
+      "file_url": {
+        "description": "Document URL to base the video on. Requires enable_thinking=true.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "File Url"
+      },
+      "audio": {
+        "description": "Include generated audio.",
+        "type": "boolean",
+        "title": "Audio",
+        "default": true
+      },
+      "enable_prompt_expansion": {
+        "description": "Enable intelligent prompt rewriting. Disabling it can save roughly 20-60 seconds of latency but is likely to degrade generation quality.",
+        "type": "boolean",
+        "title": "Enable Prompt Expansion",
+        "default": true
+      },
+      "reference_video_urls": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 5,
+        "description": "Up to 5 reference video URLs totaling at most 15 seconds. Each clip must be at least 16 fps. Input video duration is billed in addition to output duration.",
+        "type": "array",
+        "title": "Reference Video Urls"
+      },
+      "resolution": {
+        "description": "Output video resolution tier.",
+        "enum": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "type": "string",
+        "title": "Resolution",
+        "default": "1080p"
+      },
+      "seed": {
+        "anyOf": [
+          {
+            "maximum": 2147483647,
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed"
+      },
+      "duration": {
+        "description": "Output duration in seconds. Set to null for smart duration, which lets the model pick a length from the prompt and reference media.",
+        "anyOf": [
+          {
+            "maximum": 30,
+            "type": "integer",
+            "minimum": 2
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Duration",
+        "default": 5
+      },
+      "reference_audio_urls": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 5,
+        "description": "Up to 5 reference audio URLs totaling at most 15 seconds.",
+        "type": "array",
+        "title": "Reference Audio Urls"
+      }
+    },
+    "required": []
+  },
+  "output": {
+    "properties": {
+      "seed": {
+        "description": "The seed used for generation.",
+        "type": "integer",
+        "title": "Seed"
+      },
+      "video": {
+        "description": "The generated video file.",
+        "$ref": "#/components/schemas/VideoFile"
+      },
+      "actual_prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Actual Prompt"
+      },
+      "duration": {
+        "description": "Generated video duration in seconds.",
+        "type": "number",
+        "title": "Duration"
+      }
+    },
+    "required": [
+      "video",
+      "seed",
+      "duration"
+    ]
+  },
+  "schemas": {
+    "VideoFile": {
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height",
+        "fps",
+        "duration",
+        "num_frames"
+      ],
+      "properties": {
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "height": {
+          "description": "The height of the video",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Height"
+        },
+        "width": {
+          "description": "The width of the video",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Width"
+        },
+        "num_frames": {
+          "description": "The number of frames in the video",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Num Frames"
+        },
+        "fps": {
+          "description": "The FPS of the video",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fps"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "duration": {
+          "description": "The duration of the video",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duration"
+        }
+      },
+      "type": "object",
+      "title": "VideoFile"
+    }
+  }
+}

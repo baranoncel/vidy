@@ -1,0 +1,124 @@
+{
+  "endpoint": "fal-ai/minimax/hailuo-2.3/standard/text-to-video",
+  "input": {
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "examples": [
+          "An intense electrical storm rages over a modern city skyline at night. Multiple lightning bolts strike simultaneously, illuminating the towering skyscrapers in brilliant white flashes. Thunder clouds roil and churn overhead while constant lightning creates a strobe effect. Rain pours in heavy sheets, visible in the glow of city lights. The camera captures the drama from across a river as lightning reflects in the water. Lightning branches across the sky in intricate patterns. Atmosphere: dramatic, powerful, electrifying urban storm."
+        ],
+        "maxLength": 2000,
+        "title": "Prompt",
+        "minLength": 1
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "duration": {
+        "type": "string",
+        "default": "6",
+        "description": "The duration of the video in seconds.",
+        "title": "Duration",
+        "enum": [
+          "6",
+          "10"
+        ]
+      },
+      "prompt_optimizer": {
+        "default": true,
+        "description": "Whether to use the model's prompt optimizer",
+        "title": "Prompt Optimizer",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "url": "https://storage.googleapis.com/falserverless/example_outputs/hailuo23/standard_t2v_out.mp4"
+          }
+        ],
+        "description": "The generated video"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        }
+      },
+      "title": "File",
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

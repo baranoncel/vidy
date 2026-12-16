@@ -1,0 +1,125 @@
+{
+  "endpoint": "fal-ai/minimax/hailuo-2.3-fast/pro/image-to-video",
+  "input": {
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "examples": [
+          "Subject-tracking orbit: camera glides parallel to astronaut, Earth rotates beneath, sun crest reveals lens flare, astronaut tethers and spins slowly, 8K 60 fps slow-motion, ends with spacecraft blackout on sun disk"
+        ],
+        "maxLength": 2000,
+        "description": "Text prompt for video generation",
+        "title": "Prompt",
+        "minLength": 1
+      },
+      "image_url": {
+        "_fal_ui_field": "image",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/hailuo23/fast_pro_i2v_in.jpg"
+        ],
+        "description": "URL of the image to use as the first frame",
+        "title": "Image Url",
+        "type": "string"
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "prompt_optimizer": {
+        "default": true,
+        "description": "Whether to use the model's prompt optimizer",
+        "title": "Prompt Optimizer",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "url": "https://storage.googleapis.com/falserverless/example_outputs/hailuo23/fast_pro_i2v_out.mp4"
+          }
+        ],
+        "description": "The generated video"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        }
+      },
+      "title": "File",
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

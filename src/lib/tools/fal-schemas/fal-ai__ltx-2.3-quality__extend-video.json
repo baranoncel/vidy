@@ -1,0 +1,314 @@
+{
+  "endpoint": "fal-ai/ltx-2.3-quality/extend-video",
+  "input": {
+    "properties": {
+      "enable_safety_checker": {
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "description": "Whether to enable the safety checker.",
+        "default": true
+      },
+      "end_image_strength": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "title": "End Image Strength",
+        "description": "Conditioning strength of the optional end keyframe. 1.0 = exact match, lower = more freedom for the model.",
+        "default": 1
+      },
+      "num_frames": {
+        "default": 121,
+        "type": "integer",
+        "minimum": 9,
+        "maximum": 481,
+        "title": "Number of Frames",
+        "description": "The number of frames to generate for the extension segment, including num_context_frames of overlap with the source video. The new content adds approximately (num_frames - num_context_frames) / frames_per_second seconds. The stable generation budget caps the resolution x frames volume: at 24 fps roughly 20s at 480p-class, 11s at 720p-class and 5s at 1080p-class; a request above the budget returns a 422 (lower num_frames or use a smaller resolution)."
+      },
+      "video_strength": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "title": "Video Strength",
+        "description": "Conditioning strength of the source context frames. 1.0 keeps the overlap locked to the source for a seamless transition; lower values give the model more freedom.",
+        "default": 1
+      },
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "title": "Enable Prompt Expansion",
+        "description": "Whether to enable prompt expansion.",
+        "default": true
+      },
+      "num_context_frames": {
+        "type": "integer",
+        "minimum": 9,
+        "maximum": 121,
+        "title": "Number of Context Frames",
+        "description": "The number of source frames used as context/overlap for the extension. Snapped down to the LTX temporal grid (8k+1) and clamped to the frames available in the source video.",
+        "default": 25
+      },
+      "end_image_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "End Image URL",
+        "description": "Optional keyframe image for the far end of the extension: the final frame for forward extension, or the new first frame for backward extension."
+      },
+      "video_url": {
+        "type": "string",
+        "examples": [
+          "https://v3b.fal.media/files/b/0a8824b1/sdm0KfmenrlywesfzY1Y1_if6euPp1.mp4"
+        ],
+        "title": "Video URL",
+        "description": "The URL of the video to extend."
+      },
+      "extend_direction": {
+        "default": "forward",
+        "type": "string",
+        "enum": [
+          "forward",
+          "backward"
+        ],
+        "title": "Extend Direction",
+        "description": "Direction to extend the video. 'forward' continues from the end of the video, 'backward' generates a new beginning."
+      },
+      "guidance_scale": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 20,
+        "title": "Guidance Scale",
+        "description": "Classifier-free guidance scale. The default is tuned for fast, high-quality generation.",
+        "default": 1
+      },
+      "video_quality": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "maximum"
+        ],
+        "title": "Video Quality",
+        "description": "The quality preset of the generated video.",
+        "default": "high"
+      },
+      "negative_prompt": {
+        "type": "string",
+        "title": "Negative Prompt",
+        "description": "The negative prompt to steer generation away from.",
+        "default": "color distortion, overexposure, static, blurry details, subtitles, style, artwork, painting, frame, still, dim overall tone, worst quality, low quality, JPEG compression artifacts, ugly, mutilated, extra fingers, poorly drawn hands, poorly drawn face, deformed, disfigured, malformed limbs, fused fingers, motionless frame, cluttered background, three legs, crowded background, walking backwards"
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "minimum": 8,
+        "maximum": 30,
+        "title": "Number of Inference Steps",
+        "description": "Number of inference steps. Defaults to 15 and can be increased up to 30.",
+        "default": 15
+      },
+      "seed": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed",
+        "description": "Random seed for reproducibility. If None, a random seed is chosen."
+      },
+      "sync_mode": {
+        "type": "boolean",
+        "title": "Sync Mode",
+        "description": "If True, the media is returned as a data URI inline in the response. Useful for short-lived requests and tests.",
+        "default": false
+      },
+      "video_write_mode": {
+        "type": "string",
+        "enum": [
+          "fast",
+          "balanced",
+          "small"
+        ],
+        "title": "Video Write Mode",
+        "description": "The write mode of the generated video.",
+        "default": "balanced"
+      },
+      "match_input_fps": {
+        "default": true,
+        "type": "boolean",
+        "title": "Match Input FPS",
+        "description": "When enabled, the output FPS matches the source video's FPS (rounded to an integer and clamped to the supported range) instead of frames_per_second."
+      },
+      "generate_audio": {
+        "default": true,
+        "type": "boolean",
+        "title": "Generate Audio",
+        "description": "Whether to generate new audio for the extension segment (crossfaded with the source audio at the seam). When disabled, the source video's own audio track is preserved and the extension stays silent."
+      },
+      "resolution": {
+        "default": "auto",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageSize"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "auto",
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ]
+          }
+        ],
+        "title": "Resolution",
+        "description": "The size of the generated video. 'auto' follows the source video size/aspect up to the LTX limits; the source is scaled to the final size in the stitched output. Sizes are 32px-aligned (e.g. 1920x1080 is delivered as 1888x1056). Higher resolutions reduce the maximum stable extension length; lower resolutions can run longer."
+      },
+      "frames_per_second": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 60,
+        "title": "FPS",
+        "description": "Frames per second of the generated video.",
+        "default": 24
+      },
+      "prompt": {
+        "type": "string",
+        "examples": [
+          "Continue the scene naturally, maintaining the same style and motion."
+        ],
+        "title": "Prompt",
+        "description": "The prompt describing how the video should continue."
+      }
+    },
+    "required": [
+      "prompt",
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "The prompt used for generation (after any expansion)."
+      },
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "description": "The generated video."
+      },
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "description": "The seed actually used for generation."
+      }
+    },
+    "required": [
+      "video",
+      "seed",
+      "prompt"
+    ]
+  },
+  "schemas": {
+    "ImageSize": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "exclusiveMinimum": 0,
+          "type": "integer",
+          "maximum": 14142,
+          "title": "Height",
+          "description": "The height of the generated image.",
+          "default": 512
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "type": "integer",
+          "maximum": 14142,
+          "title": "Width",
+          "description": "The width of the generated image.",
+          "default": 512
+        }
+      },
+      "title": "ImageSize",
+      "x-fal-order-properties": [
+        "width",
+        "height"
+      ]
+    },
+    "File": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        }
+      },
+      "title": "File",
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ]
+    }
+  }
+}

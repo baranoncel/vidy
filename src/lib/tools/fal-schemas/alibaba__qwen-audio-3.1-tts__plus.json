@@ -1,0 +1,249 @@
+{
+  "endpoint": "alibaba/qwen-audio-3.1-tts/plus",
+  "input": {
+    "properties": {
+      "language": {
+        "enum": [
+          "Auto",
+          "Chinese",
+          "English",
+          "Spanish",
+          "Russian",
+          "Italian",
+          "French",
+          "Korean",
+          "Japanese",
+          "German",
+          "Portuguese",
+          "Vietnamese",
+          "Indonesian",
+          "Arabic",
+          "Malay",
+          "Thai",
+          "Filipino",
+          "Other",
+          "Cantonese",
+          "Northeastern Chinese",
+          "Gansu",
+          "Guizhou",
+          "Henan",
+          "Hebei",
+          "Hubei",
+          "Hunan",
+          "Ningxia",
+          "Shaanxi",
+          "Shanxi",
+          "Shandong",
+          "Qingdao",
+          "Sichuan",
+          "Chongqing",
+          "Yunnan",
+          "Jiangxi",
+          "Zhejiang",
+          "Ningbo",
+          "Shanghainese"
+        ],
+        "default": "Auto",
+        "type": "string",
+        "description": "Language or Chinese dialect of the input text. `Auto` lets the model treat the text as Mandarin or English. Set this when the text is another language or dialect, or when numbers and abbreviations should be read in a specific language.",
+        "title": "Language",
+        "examples": [
+          "English"
+        ]
+      },
+      "instruction": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 1000
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Optional natural-language direction for emotion, pace, or role (for example, 'Speak gently at a slower pace'). Do not repeat the language or dialect already set in `language`.",
+        "title": "Instruction",
+        "examples": [
+          "Speak warmly and a little slower."
+        ]
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker"
+      },
+      "text": {
+        "type": "string",
+        "minLength": 1,
+        "examples": [
+          "Hello! This is Qwen Audio 3.1 speaking on fal."
+        ],
+        "description": "The text to convert to speech.",
+        "maxLength": 20000,
+        "title": "Text"
+      },
+      "voice": {
+        "enum": [
+          "longanhuan_v3.1",
+          "longanlingxin_v3.1",
+          "longanfengyue_v3.1",
+          "xunanchuan_v3.1"
+        ],
+        "default": "longanhuan_v3.1",
+        "type": "string",
+        "description": "The voice used for speech synthesis. See the [Qwen-Audio-TTS voice list](https://docs.qwencloud.com/developer-guides/speech/voice-list/qwen-audio-tts). A voice must belong to the variant you are calling. Plus offers four system voices: longanhuan_v3.1, longanlingxin_v3.1, longanfengyue_v3.1, and xunanchuan_v3.1.",
+        "title": "Voice",
+        "examples": [
+          "longanhuan_v3.1"
+        ]
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "output": {
+    "properties": {
+      "audio": {
+        "$ref": "#/components/schemas/AudioFile",
+        "description": "The generated speech audio file.",
+        "examples": [
+          {
+            "content_type": "audio/wav",
+            "file_name": "RwjZQP_bmh5TiabAJZTGR_Poqdraw8.wav",
+            "channels": 1,
+            "duration": 4.4,
+            "sample_rate": 24000,
+            "url": "https://v3b.fal.media/files/b/0ab5867a/RwjZQP_bmh5TiabAJZTGR_Poqdraw8.wav"
+          }
+        ]
+      }
+    },
+    "required": [
+      "audio"
+    ]
+  },
+  "schemas": {
+    "AudioFile": {
+      "type": "object",
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The duration of the audio",
+          "title": "Duration"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "bitrate": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The bitrate of the audio (e.g., '192k' or 192000)",
+          "title": "Bitrate"
+        },
+        "sample_rate": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sample rate of the audio",
+          "title": "Sample Rate"
+        },
+        "channels": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of channels in the audio",
+          "title": "Channels"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "duration",
+        "channels",
+        "sample_rate",
+        "bitrate"
+      ],
+      "title": "AudioFile"
+    }
+  }
+}

@@ -1,0 +1,215 @@
+{
+  "endpoint": "heygen/heygen-voice",
+  "input": {
+    "properties": {
+      "reference_audio_url": {
+        "description": "Recording of a single speaker to clone instead of using a public voice. Only the first 3 minutes are used.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Reference Audio Url"
+      },
+      "text": {
+        "type": "string",
+        "description": "The text to speak.",
+        "maxLength": 5000,
+        "examples": [
+          "Hello! This is HeyGen Voice, speaking on fal."
+        ],
+        "minLength": 1,
+        "title": "Text"
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "default": true,
+        "title": "Enable Safety Checker"
+      },
+      "expressiveness_boost": {
+        "type": "number",
+        "description": "How expressive the delivery is.",
+        "maximum": 1,
+        "minimum": 0,
+        "default": 1,
+        "title": "Expressiveness Boost"
+      },
+      "voice": {
+        "type": "string",
+        "description": "HeyGen public voice. Ignored when reference_audio_url is set.",
+        "enum": [
+          "Jonah",
+          "Nadine",
+          "Tabitha",
+          "Soren",
+          "Elowen",
+          "Vincent",
+          "Jocelyn",
+          "Marielle",
+          "Corinne",
+          "Lucian",
+          "Kieran",
+          "Hugh",
+          "Noelle",
+          "Bram",
+          "Ewan",
+          "Iona",
+          "Cecily",
+          "Simon",
+          "Weston",
+          "Felicity",
+          "Gareth",
+          "Rory",
+          "Meredith",
+          "Sabrina"
+        ],
+        "default": "Jonah",
+        "title": "Voice"
+      },
+      "language": {
+        "description": "Language of the text. Detected from the text when omitted.",
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "ar",
+              "be",
+              "bg",
+              "ca",
+              "cs",
+              "da",
+              "de",
+              "el",
+              "en",
+              "es",
+              "fa",
+              "fi",
+              "fr",
+              "he",
+              "hi",
+              "hr",
+              "hu",
+              "id",
+              "it",
+              "ja",
+              "ko",
+              "mk",
+              "ms",
+              "nl",
+              "pl",
+              "pt",
+              "ro",
+              "ru",
+              "sk",
+              "sl",
+              "sr",
+              "sv",
+              "ta",
+              "th",
+              "tl",
+              "tr",
+              "uk",
+              "vi",
+              "zh"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Language"
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "output": {
+    "properties": {
+      "audio": {
+        "description": "Generated speech as a 44.1 kHz WAV file.",
+        "$ref": "#/components/schemas/File"
+      },
+      "duration": {
+        "type": "number",
+        "description": "Duration of the audio in seconds.",
+        "title": "Duration"
+      }
+    },
+    "required": [
+      "audio",
+      "duration"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "properties": {
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        }
+      },
+      "type": "object",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    }
+  }
+}

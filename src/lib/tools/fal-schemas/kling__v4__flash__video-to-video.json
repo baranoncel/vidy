@@ -1,0 +1,347 @@
+{
+  "endpoint": "kling/v4/flash/video-to-video",
+  "input": {
+    "properties": {
+      "video_urls": {
+        "anyOf": [
+          {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "limit_description": "Max file size: 300.0MB, Min width: 700px, Min height: 700px, Max width: 4553px, Max height: 4553px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Min duration: 3.0s, Max duration: 20.05s, Min FPS: 23.9, Max FPS: 60.05, Timeout: 30.0s",
+              "type": "string",
+              "_fal_ui_field": "video",
+              "x-fal": {
+                "max_width": 4553,
+                "max_height": 4553,
+                "max_duration": 20.05,
+                "min_width": 700,
+                "min_aspect_ratio": 0.4,
+                "max_fps": 60.05,
+                "min_height": 700,
+                "min_fps": 23.9,
+                "timeout": 30,
+                "max_file_size": 314572800,
+                "min_duration": 3,
+                "max_aspect_ratio": 2.5
+              },
+              "ui": {
+                "field": "video"
+              }
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          null
+        ],
+        "title": "Video Urls",
+        "description": "Reference videos, referenced as @Video2, @Video3, ... (max 4). The source, reference and element videos must total at most 20s."
+      },
+      "video_url": {
+        "type": "string",
+        "examples": [
+          "https://v3b.fal.media/files/b/0aad8e8d/Nig30TEV-F60iywH0q2z6_source_video.mp4"
+        ],
+        "x-fal": {
+          "max_width": 4553,
+          "max_height": 4553,
+          "max_duration": 20.05,
+          "min_width": 700,
+          "min_aspect_ratio": 0.4,
+          "max_fps": 60.05,
+          "min_height": 700,
+          "min_fps": 23.9,
+          "timeout": 30,
+          "max_file_size": 314572800,
+          "min_duration": 3,
+          "max_aspect_ratio": 2.5
+        },
+        "title": "Video Url",
+        "description": "The video to edit (3-20s), referenced as @Video1.\n\nMax file size: 300.0MB, Min width: 700px, Min height: 700px, Max width: 4553px, Max height: 4553px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Min duration: 3.0s, Max duration: 20.05s, Min FPS: 23.9, Max FPS: 60.05, Timeout: 30.0s"
+      },
+      "elements": {
+        "anyOf": [
+          {
+            "type": "array",
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/KlingV4FlashElement"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          null
+        ],
+        "title": "Elements",
+        "description": "Characters/objects, referenced as @Element1, @Element2, ... (max 7). Up to 3 may be video elements. Flash does not accept voices."
+      },
+      "keep_audio": {
+        "type": "boolean",
+        "title": "Keep Audio",
+        "description": "Keep the original audio of the source video instead of generating new audio. Cannot be combined with voices.",
+        "default": false
+      },
+      "duration": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          8
+        ],
+        "title": "Duration",
+        "description": "Output duration in seconds (3-20). Defaults to the source video's length."
+      },
+      "resolution": {
+        "default": "720p",
+        "type": "string",
+        "enum": [
+          "720p"
+        ],
+        "title": "Resolution",
+        "description": "Output resolution. Flash is 720p only."
+      },
+      "prompt": {
+        "type": "string",
+        "examples": [
+          "The blocky car proxy is the KESSEL R4 rally car from @Image1 - chalk-white body with the diagonal signal-orange and charcoal band, black 27 on a white roundel on the doors, slim LED headlamps joined by a light bar, roof scoop, rear wing, red mudflaps, white six-spoke gravel wheels. The grey road ribbon is the loose ochre-grey gravel stage and the cones and cylinders are the pine and birch forest of @Image2, on a crisp autumn morning with low sun raking through the trees and hanging dust. The mannequin proxies behind the rope are rally spectators in muted outdoor jackets and beanies behind red-and-white tape. Keep the exact blocking, timing, camera position and pan of the playblast. Physically real gravel rally: the car slides through the hairpin with opposite lock, rear wheels throwing a thick fan of gravel and a rolling dust cloud that drifts across the spectators; stones rattle off the bank; the suspension works over the ruts; spectators flinch, cheer and raise phones. Sound: a turbocharged four-cylinder rally engine on anti-lag with pops and bangs, gravel spray, crowd cheering. No text other than the number 27, no sponsor logos."
+        ],
+        "maxLength": 26000,
+        "description": "Edit instruction. Reference the source video as @Video1.",
+        "title": "Prompt"
+      },
+      "image_urls": {
+        "anyOf": [
+          {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "limit_description": "Max file size: 30.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s",
+              "type": "string",
+              "_fal_ui_field": "image",
+              "x-fal": {
+                "timeout": 20,
+                "min_height": 300,
+                "max_file_size": 31457280,
+                "min_aspect_ratio": 0.4,
+                "max_aspect_ratio": 2.5,
+                "min_width": 300
+              },
+              "ui": {
+                "field": "image"
+              }
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          [
+            "https://v3b.fal.media/files/b/0aad8e8d/cWf3NfeTaRd6UzjMUpBDV_image_1.png",
+            "https://v3b.fal.media/files/b/0aad8e8d/Lf2iDZzwyoaqzTBkzg7OB_image_2.png"
+          ]
+        ],
+        "title": "Image Urls",
+        "description": "Reference images, referenced as @Image1, @Image2, ... (max 10)."
+      }
+    },
+    "required": [
+      "prompt",
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "examples": [
+          {
+            "file_name": "output.mp4",
+            "url": "https://v3b.fal.media/files/b/0ab1204d/IVTSiS7Vp0-ChChUzFh12_output.mp4",
+            "file_size": 18009112,
+            "content_type": "video/mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/File",
+        "description": "The generated video."
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "KlingV4FlashElement": {
+      "type": "object",
+      "properties": {
+        "video_url": {
+          "anyOf": [
+            {
+              "limit_description": "Max file size: 300.0MB, Min width: 700px, Min height: 700px, Max width: 4553px, Max height: 4553px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Min duration: 3.0s, Max duration: 8.05s, Min FPS: 23.9, Max FPS: 60.05, Timeout: 30.0s",
+              "type": "string",
+              "x-fal": {
+                "max_width": 4553,
+                "max_height": 4553,
+                "max_duration": 8.05,
+                "min_width": 700,
+                "min_aspect_ratio": 0.4,
+                "max_fps": 60.05,
+                "min_height": 700,
+                "min_fps": 23.9,
+                "timeout": 30,
+                "max_file_size": 314572800,
+                "min_duration": 3,
+                "max_aspect_ratio": 2.5
+              },
+              "ui": {
+                "field": "video"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Video Url",
+          "description": "A video of the element, used instead of images (3-8s)."
+        },
+        "reference_image_urls": {
+          "anyOf": [
+            {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "limit_description": "Max file size: 30.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s",
+                "type": "string",
+                "_fal_ui_field": "image",
+                "x-fal": {
+                  "timeout": 20,
+                  "min_height": 300,
+                  "max_file_size": 31457280,
+                  "min_aspect_ratio": 0.4,
+                  "max_aspect_ratio": 2.5,
+                  "min_width": 300
+                },
+                "ui": {
+                  "field": "image"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reference Image Urls",
+          "description": "Additional views of the element from different angles (1-3)."
+        },
+        "frontal_image_url": {
+          "anyOf": [
+            {
+              "limit_description": "Max file size: 30.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s",
+              "type": "string",
+              "x-fal": {
+                "timeout": 20,
+                "min_height": 300,
+                "max_file_size": 31457280,
+                "min_aspect_ratio": 0.4,
+                "max_aspect_ratio": 2.5,
+                "min_width": 300
+              },
+              "ui": {
+                "field": "image"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Frontal Image Url",
+          "description": "The frontal image of the element (main view)."
+        }
+      },
+      "x-fal-order-properties": [
+        "frontal_image_url",
+        "reference_image_urls",
+        "video_url"
+      ],
+      "description": "A Kling 4.0 element without a bound voice; Flash takes no voices.",
+      "title": "KlingV4FlashElement"
+    },
+    "File": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    }
+  }
+}

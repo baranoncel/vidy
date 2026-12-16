@@ -1,0 +1,213 @@
+{
+  "endpoint": "kling/v4/text-to-image",
+  "input": {
+    "properties": {
+      "series_amount": {
+        "default": 4,
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 10
+          },
+          {
+            "const": "auto",
+            "type": "string"
+          }
+        ],
+        "description": "Number of images in the series (2-10), or 'auto' to let the model choose. Only used when result_type is 'series'.",
+        "title": "Series Amount"
+      },
+      "prompt": {
+        "examples": [
+          "High fashion model wearing a dress made of living moss, standing in an abandoned greenhouse, shafts of light, editorial photography."
+        ],
+        "type": "string",
+        "title": "Prompt",
+        "description": "Text prompt for image generation.",
+        "minLength": 1,
+        "maxLength": 50000
+      },
+      "resolution": {
+        "default": "2K",
+        "title": "Resolution",
+        "type": "string",
+        "description": "Output resolution.",
+        "enum": [
+          "2K",
+          "4K",
+          "8K"
+        ]
+      },
+      "result_type": {
+        "default": "single",
+        "title": "Result Type",
+        "type": "string",
+        "description": "'single' returns independent images; 'series' returns a coherent set of related images.",
+        "enum": [
+          "single",
+          "series"
+        ]
+      },
+      "num_images": {
+        "maximum": 9,
+        "title": "Num Images",
+        "type": "integer",
+        "default": 1,
+        "description": "Number of independent images to generate (1-9). Only used when result_type is 'single'.",
+        "minimum": 1
+      },
+      "sync_mode": {
+        "title": "Sync Mode",
+        "type": "boolean",
+        "description": "If `True`, the media will be returned as a data URI.",
+        "default": false
+      },
+      "aspect_ratio": {
+        "default": "auto",
+        "title": "Aspect Ratio",
+        "type": "string",
+        "description": "Aspect ratio of generated images. 'auto' picks one from the input content.",
+        "enum": [
+          "auto",
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9"
+        ]
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "images": {
+        "examples": [
+          [
+            {
+              "content_type": "image/png",
+              "url": "https://v3b.fal.media/files/b/0a8d069f/8kVewB_BV3u0f8vORGZYy_4b654d5a07b64b498ebdb091a76611ad.png",
+              "file_size": 1748857,
+              "file_name": "4b654d5a07b64b498ebdb091a76611ad.png"
+            }
+          ]
+        ],
+        "type": "array",
+        "title": "Images",
+        "description": "The generated images. A series is returned in order.",
+        "items": {
+          "$ref": "#/components/schemas/Image"
+        }
+      }
+    },
+    "required": [
+      "images"
+    ]
+  },
+  "schemas": {
+    "Image": {
+      "title": "Image",
+      "type": "object",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "height": {
+          "examples": [
+            1024
+          ],
+          "description": "The height of the image in pixels.",
+          "title": "Height",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "width": {
+          "examples": [
+            1024
+          ],
+          "description": "The width of the image in pixels.",
+          "title": "Width",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "Represents an image file."
+    }
+  }
+}

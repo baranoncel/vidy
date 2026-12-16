@@ -1,0 +1,135 @@
+{
+  "endpoint": "fal-ai/rife/video",
+  "input": {
+    "properties": {
+      "video_url": {
+        "type": "string",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/interpolation-video-input.mp4"
+        ],
+        "title": "Video URL",
+        "description": "The URL of the video to use for interpolation."
+      },
+      "loop": {
+        "type": "boolean",
+        "default": false,
+        "description": "If True, the final frame will be looped back to the first frame to create a seamless loop. If False, the final frame will not loop back.",
+        "title": "Loop"
+      },
+      "fps": {
+        "type": "integer",
+        "default": 8,
+        "minimum": 1,
+        "description": "Frames per second for the output video. Only applicable if use_calculated_fps is False.",
+        "title": "Frames Per Second",
+        "maximum": 60
+      },
+      "use_calculated_fps": {
+        "type": "boolean",
+        "default": true,
+        "description": "If True, the function will use the calculated FPS of the input video multiplied by the number of frames to determine the output FPS. If False, the passed FPS will be used.",
+        "title": "Use Calculated FPS"
+      },
+      "num_frames": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "description": "The number of frames to generate between the input video frames.",
+        "title": "Number of Frames",
+        "maximum": 4
+      },
+      "use_scene_detection": {
+        "type": "boolean",
+        "default": false,
+        "description": "If True, the input video will be split into scenes before interpolation. This removes smear frames between scenes, but can result in false positives if the scene detection is not accurate. If False, the entire video will be treated as a single scene.",
+        "title": "Use Scene Detection"
+      }
+    },
+    "required": [
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "url": "https://storage.googleapis.com/falserverless/example_outputs/rife-video-output.mp4"
+          }
+        ],
+        "description": "The generated video file with interpolated frames."
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "type": "object",
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    }
+  }
+}

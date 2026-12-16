@@ -1,0 +1,223 @@
+{
+  "endpoint": "minimax/h3-max-turbo/extend-video",
+  "input": {
+    "properties": {
+      "enable_prompt_expansion": {
+        "default": true,
+        "title": "Enable Prompt Expansion",
+        "type": "boolean",
+        "description": "Automatically enhance the prompt using the source video to help keep the continuation consistent. May increase processing time."
+      },
+      "prompt": {
+        "minLength": 1,
+        "maxLength": 50000,
+        "title": "Prompt",
+        "examples": [
+          "The red panda keeps walking along the log, then looks up at a bird."
+        ],
+        "type": "string",
+        "description": "What happens next. Describe the continuation, not the source."
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "title": "Enable Safety Checker",
+        "type": "boolean",
+        "description": "Moderate the source video and the prompt."
+      },
+      "duration": {
+        "description": "Seconds of new footage to add. The continuation clip also includes 1.625 seconds from the source's ending and may be longer because of frame rounding.",
+        "minimum": 0.71,
+        "default": 5,
+        "title": "Duration",
+        "type": "number",
+        "maximum": 15
+      },
+      "seed": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed",
+        "description": "Seed for the continuation. Random when omitted."
+      },
+      "output": {
+        "enum": [
+          "extended",
+          "continuation"
+        ],
+        "default": "extended",
+        "title": "Output",
+        "type": "string",
+        "description": "'extended' returns the source and new footage as one video. 'continuation' returns a clip that starts with a 1.625-second repeat of the source's ending, then shows the new footage."
+      },
+      "reference_audio_urls": {
+        "maxItems": 3,
+        "items": {
+          "type": "string"
+        },
+        "title": "Reference Audio URLs",
+        "type": "array",
+        "description": "Optional audio references for the continuation (2\u201315 seconds each, 15 seconds combined). The full extended video retains its original source soundtrack, and its ending still conditions the transition. These clips guide the newly generated audio instead of using that soundtrack as an audio reference. Assign each clip a role in the prompt, such as 'Audio 1 for the voice' and 'Audio 2 for background music'."
+      },
+      "video_url": {
+        "minLength": 1,
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/flux-3-red-panda.mp4"
+        ],
+        "title": "Video Url",
+        "type": "string",
+        "description": "URL of the video to extend. Must be 1.625 s to 60 s long, up to 50 MB, aspect ratio between 0.4 and 2.5."
+      },
+      "aspect_ratio": {
+        "enum": [
+          "auto",
+          "21:9",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ],
+        "default": "auto",
+        "title": "Aspect Ratio",
+        "type": "string",
+        "description": "Output aspect ratio. 'auto' follows the source video. Other values crop the video to fit the selected ratio."
+      },
+      "resolution": {
+        "enum": [
+          "480P",
+          "768P",
+          "1080P",
+          "2K"
+        ],
+        "default": "768P",
+        "title": "Resolution",
+        "type": "string",
+        "description": "Output video resolution."
+      }
+    },
+    "required": [
+      "video_url",
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "timings": {
+        "title": "Timings",
+        "additionalProperties": {
+          "type": "number"
+        },
+        "type": "object"
+      },
+      "source": {
+        "title": "Source",
+        "type": "object",
+        "description": "Source video information: width, height, frame rate, duration, and audio."
+      },
+      "duration": {
+        "title": "Duration",
+        "type": "number",
+        "description": "Seconds of returned video."
+      },
+      "seed": {
+        "title": "Seed",
+        "type": "integer",
+        "description": "Seed used for the continuation."
+      },
+      "video": {
+        "description": "The returned video. In 'continuation' mode, it includes the 1.625-second repeat at the start.",
+        "$ref": "#/components/schemas/File"
+      },
+      "expanded_prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Expanded Prompt",
+        "description": "The prompt used after expansion, or null when unchanged."
+      }
+    },
+    "required": [
+      "video",
+      "seed",
+      "duration",
+      "source"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        }
+      },
+      "title": "File",
+      "type": "object",
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

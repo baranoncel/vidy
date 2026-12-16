@@ -1,0 +1,243 @@
+{
+  "endpoint": "fal-ai/inworld-tts",
+  "input": {
+    "properties": {
+      "sample_rate_hertz": {
+        "type": "integer",
+        "enum": [
+          8000,
+          16000,
+          24000,
+          32000,
+          40000,
+          48000
+        ],
+        "title": "Sample Rate Hertz",
+        "description": "The sample rate in Hz for the output audio.",
+        "default": 48000
+      },
+      "text": {
+        "type": "string",
+        "examples": [
+          "Hello! This is a demo of Inworld's TTS."
+        ],
+        "maxLength": 2000,
+        "description": "The text to synthesize into speech. Maximum 2000 characters.",
+        "title": "Text"
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "default": true
+      },
+      "voice": {
+        "type": "string",
+        "enum": [
+          "Loretta (en)",
+          "Darlene (en)",
+          "Marlene (en)",
+          "Hank (en)",
+          "Evelyn (en)",
+          "Celeste (en)",
+          "Pippa (en)",
+          "Tessa (en)",
+          "Liam (en)",
+          "Callum (en)",
+          "Hamish (en)",
+          "Abby (en)",
+          "Graham (en)",
+          "Rupert (en)",
+          "Mortimer (en)",
+          "Snik (en)",
+          "Anjali (en)",
+          "Saanvi (en)",
+          "Arjun (en)",
+          "Claire (en)",
+          "Oliver (en)",
+          "Simon (en)",
+          "Elliot (en)",
+          "James (en)",
+          "Serena (en)",
+          "Gareth (en)",
+          "Vinny (en)",
+          "Lauren (en)",
+          "Jessica (en)",
+          "Ethan (en)",
+          "Tyler (en)",
+          "Jason (en)",
+          "Chloe (en)",
+          "Veronica (en)",
+          "Victoria (en)",
+          "Miranda (en)",
+          "Sebastian (en)",
+          "Victor (en)",
+          "Malcolm (en)",
+          "Kayla (en)",
+          "Nate (en)",
+          "Jake (en)",
+          "Brian (en)",
+          "Amina (en)",
+          "Kelsey (en)",
+          "Derek (en)",
+          "Grant (en)",
+          "Evan (en)",
+          "Alex (en)",
+          "Ashley (en)",
+          "Craig (en)",
+          "Deborah (en)",
+          "Dennis (en)",
+          "Edward (en)",
+          "Elizabeth (en)",
+          "Hades (en)",
+          "Julia (en)",
+          "Pixie (en)",
+          "Mark (en)",
+          "Olivia (en)",
+          "Priya (en)",
+          "Ronald (en)",
+          "Sarah (en)",
+          "Shaun (en)",
+          "Theodore (en)",
+          "Timothy (en)",
+          "Wendy (en)",
+          "Dominus (en)",
+          "Hana (en)",
+          "Clive (en)",
+          "Carter (en)",
+          "Blake (en)",
+          "Luna (en)",
+          "Yichen (zh)",
+          "Xiaoyin (zh)",
+          "Xinyi (zh)",
+          "Jing (zh)",
+          "Erik (nl)",
+          "Katrien (nl)",
+          "Lennart (nl)",
+          "Lore (nl)",
+          "Alain (fr)",
+          "H\u00e9l\u00e8ne (fr)",
+          "Mathieu (fr)",
+          "\u00c9tienne (fr)",
+          "Johanna (de)",
+          "Josef (de)",
+          "Gianni (it)",
+          "Orietta (it)",
+          "Asuka (ja)",
+          "Satoshi (ja)",
+          "Hyunwoo (ko)",
+          "Minji (ko)",
+          "Seojun (ko)",
+          "Yoona (ko)",
+          "Szymon (pl)",
+          "Wojciech (pl)",
+          "Heitor (pt)",
+          "Mait\u00ea (pt)",
+          "Diego (es)",
+          "Lupita (es)",
+          "Miguel (es)",
+          "Rafael (es)",
+          "Svetlana (ru)",
+          "Elena (ru)",
+          "Dmitry (ru)",
+          "Nikolai (ru)",
+          "Riya (hi)",
+          "Manoj (hi)",
+          "Yael (he)",
+          "Oren (he)",
+          "Nour (ar)",
+          "Omar (ar)"
+        ],
+        "title": "Voice",
+        "description": "The voice to use for synthesis.",
+        "default": "Craig (en)"
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "output": {
+    "properties": {
+      "audio": {
+        "examples": [
+          {
+            "url": "https://v3b.fal.media/files/b/0a920730/38aud4s6sF7bOWFoQHaJk_tmpvv2htrpc.wav"
+          }
+        ],
+        "$ref": "#/components/schemas/File",
+        "description": "Generated audio file."
+      }
+    },
+    "required": [
+      "audio"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    }
+  }
+}

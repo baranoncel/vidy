@@ -1,0 +1,168 @@
+{
+  "endpoint": "minimax/h3-max/recast",
+  "input": {
+    "properties": {
+      "prompt": {
+        "description": "Optional: who becomes whom, or what else to keep or change.",
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 2000
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt"
+      },
+      "reference_image_urls": {
+        "minItems": 1,
+        "type": "array",
+        "maxItems": 4,
+        "title": "Reference Image URLs",
+        "items": {
+          "type": "string"
+        },
+        "description": "One photo per new person. By default they replace the main people in the video from left to right, each in every shot they appear in.",
+        "examples": [
+          [
+            "https://v3b.fal.media/files/b/0aac8d26/HVno2j68vj7tkAwGo3Qii_Nolan%203.jpg"
+          ]
+        ]
+      },
+      "enhance_realism": {
+        "type": "boolean",
+        "description": "More natural skin textures and better blending of the new people into the scene. Off unless set.",
+        "examples": [
+          true
+        ],
+        "default": false,
+        "title": "Enhance Realism"
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "default": true,
+        "title": "Enable Safety Checker"
+      },
+      "resolution": {
+        "type": "string",
+        "enum": [
+          "768P",
+          "1080P"
+        ],
+        "default": "1080P",
+        "title": "Resolution"
+      },
+      "video_url": {
+        "type": "string",
+        "description": "The source video, 5 to 30 seconds long, with no single shot longer than 15 seconds.",
+        "examples": [
+          "https://v3b.fal.media/files/b/0aac8cc6/lOHY4Mitfg5x1UDerR3RB_dw9Hs7ChHU-Fqwzz0W9cq_video.mp4"
+        ],
+        "title": "Video URL"
+      },
+      "seed": {
+        "description": "Random seed. Leave empty for a random one.",
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed"
+      }
+    },
+    "required": [
+      "video_url",
+      "reference_image_urls"
+    ]
+  },
+  "output": {
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "description": "The seed used.",
+        "title": "Seed"
+      },
+      "video": {
+        "description": "The recast video, with the source sound.",
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video",
+      "seed"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    }
+  }
+}

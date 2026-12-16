@@ -1,0 +1,233 @@
+{
+  "endpoint": "luma/agent/ray/v3.2/image-to-video",
+  "input": {
+    "properties": {
+      "resolution": {
+        "description": "Resolution of the generated video. Higher resolutions cost more.",
+        "enum": [
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "type": "string",
+        "title": "Resolution",
+        "default": "540p"
+      },
+      "hdr": {
+        "description": "Generate an HDR-encoded MP4. Requires HDR access on the account and a resolution of 720p or 1080p; not supported with loop.",
+        "type": "boolean",
+        "title": "Hdr",
+        "default": false
+      },
+      "aspect_ratio": {
+        "description": "Aspect ratio of the generated video.",
+        "enum": [
+          "3:4",
+          "4:3",
+          "1:1",
+          "9:16",
+          "16:9",
+          "21:9"
+        ],
+        "examples": [
+          "16:9"
+        ],
+        "type": "string",
+        "title": "Aspect Ratio",
+        "default": "16:9"
+      },
+      "enable_safety_checker": {
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "default": true
+      },
+      "keyframe_indexes": {
+        "description": "Output-frame positions (duration x 24fps: 5s -> 0-120, 10s -> 0-240) where each keyframes[i] is anchored. Non-negative, unique, and the same length as keyframes.",
+        "anyOf": [
+          {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "minItems": 1
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Keyframe Indexes"
+      },
+      "exr_export": {
+        "description": "Also export an EXR file alongside the MP4. Requires hdr=true and HDR access.",
+        "type": "boolean",
+        "title": "Exr Export",
+        "default": false
+      },
+      "end_image_url": {
+        "description": "Optional URL of an image used as the last frame. When set, the model interpolates between image_url and end_image_url. Cannot be combined with keyframes.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "End Image Url"
+      },
+      "image_url": {
+        "description": "URL of the image used as the first frame of the video. Provide either image_url (optionally with end_image_url) or keyframes \u2014 the two anchoring modes are mutually exclusive.",
+        "anyOf": [
+          {
+            "minLength": 1,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Image Url",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/gallery/example_inputs_liuyifei.png"
+        ]
+      },
+      "prompt": {
+        "description": "Text prompt describing the motion/scene to generate.",
+        "examples": [
+          "Low-angle shot of a majestic tiger prowling through a snowy landscape, leaving paw prints on the white blanket."
+        ],
+        "minLength": 1,
+        "type": "string",
+        "maxLength": 6000,
+        "title": "Prompt"
+      },
+      "duration": {
+        "description": "Duration of the generated video. 10s requires multi-keyframe input (keyframes / keyframe_indexes); it is not supported with a single image_url / end_image_url anchor.",
+        "enum": [
+          "5s",
+          "10s"
+        ],
+        "type": "string",
+        "title": "Duration",
+        "default": "5s"
+      },
+      "loop": {
+        "description": "Generate a seamless loop. Only valid for standard-dynamic-range generations without an end frame or keyframes.",
+        "type": "boolean",
+        "title": "Loop",
+        "default": false
+      },
+      "keyframes": {
+        "description": "Multi-keyframe image-to-video guide frames: 1-64 image URLs pinned at the positions given by keyframe_indexes. Mutually exclusive with image_url, end_image_url, and loop; unlocks 10s and HDR. Provide keyframes and keyframe_indexes together (same length).",
+        "anyOf": [
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "minItems": 1
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Keyframes"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "exr_file": {
+        "description": "The generated EXR sidecar when exr_export is true. This may be a single EXR file or a ZIP package depending on Luma's export shape.",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "video": {
+        "description": "The generated video.",
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        }
+      },
+      "type": "object",
+      "title": "File"
+    }
+  }
+}

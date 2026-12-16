@@ -1,0 +1,126 @@
+{
+  "endpoint": "fal-ai/qwen-3-tts/clone-voice/1.7b",
+  "input": {
+    "properties": {
+      "audio_url": {
+        "description": "URL to the reference audio file used for voice cloning. Must be at most 300 seconds (5 minutes) long; a short clip of clean speech is sufficient.",
+        "_fal_ui_field": "audio",
+        "type": "string",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/qwen3-tts/clone_in.mp3"
+        ],
+        "title": "Audio Url"
+      },
+      "reference_text": {
+        "description": "Optional reference text that was used when creating the speaker embedding. Providing this can improve synthesis quality when using a cloned voice.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Reference Text",
+        "examples": [
+          "Okay. Yeah. I resent you. I love you. I respect you. But you know what? You blew it! And it is all thanks to you."
+        ]
+      },
+      "enable_safety_checker": {
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "default": true
+      }
+    },
+    "required": [
+      "audio_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "speaker_embedding": {
+        "description": "The generated speaker embedding file in safetensors format.",
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "file_size": 16288,
+            "content_type": "application/x-safetensors",
+            "url": "https://storage.googleapis.com/falserverless/example_outputs/qwen3-tts/clone_out.safetensors",
+            "file_name": "tmpe71u7t4j.safetensors"
+          }
+        ]
+      }
+    },
+    "required": [
+      "speaker_embedding"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        }
+      },
+      "type": "object",
+      "title": "File"
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "endpoint": "lightricks/ltx-2.5/upscale",
+  "input": {
+    "properties": {
+      "enable_safety_checker": {
+        "default": true,
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "video_url": {
+        "description": "URL of an H.264 or HEVC video, at most 200 MB. Input must have at least 2 frames and 1 fps, a short side of at least 480 pixels, a long side at most 7680 and short side at most 4320 pixels. Maximum frames: 2401 for 1080p, 601 for 4k, 241 for 8k. Output keeps input audio in stereo and rounds input fps to an integer.",
+        "title": "Video Url",
+        "type": "string"
+      },
+      "resolution": {
+        "type": "string",
+        "description": "Target output resolution.",
+        "title": "Resolution",
+        "enum": [
+          "1080p",
+          "4k",
+          "8k"
+        ]
+      }
+    },
+    "required": [
+      "video_url",
+      "resolution"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "description": "Processed video."
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

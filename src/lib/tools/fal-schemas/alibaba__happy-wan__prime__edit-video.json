@@ -1,0 +1,227 @@
+{
+  "endpoint": "alibaba/happy-wan/prime/edit-video",
+  "input": {
+    "properties": {
+      "video_url": {
+        "title": "Video URL",
+        "type": "string",
+        "description": "Video to edit. This is Video 1 in the prompt. Its duration is billed in addition to the output, which follows the source length."
+      },
+      "reference_image_urls": {
+        "maxItems": 50,
+        "title": "Reference Image URLs",
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "description": "Up to 50 reference image URLs. Image 1 is the first URL."
+      },
+      "reference_video_urls": {
+        "maxItems": 9,
+        "title": "Reference Video URLs",
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "description": "Extra reference videos. Video 1 is video_url; these continue from Video 2. All clips together must total at most 45 seconds."
+      },
+      "audio": {
+        "default": true,
+        "title": "Audio",
+        "type": "boolean",
+        "description": "Include an audio track on the output video."
+      },
+      "reference_audio_urls": {
+        "maxItems": 10,
+        "title": "Reference Audio URLs",
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "description": "Up to 10 reference audio URLs (wav or mp3), each 2-45 seconds and at most 15 MB, totaling at most 45 seconds. Audio 1 is the first URL."
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "title": "Enable Safety Checker",
+        "type": "boolean",
+        "description": "Enable fal content moderation for input and output. Disabling it requires account authorization; unauthorized requests are always checked. The upstream safety check cannot be disabled."
+      },
+      "prompt": {
+        "minLength": 1,
+        "examples": [
+          "Convert the entire scene to a clay style"
+        ],
+        "description": "What to change. For example, 'convert the scene to claymation'.",
+        "pattern": "\\S",
+        "maxLength": 25000,
+        "title": "Prompt",
+        "type": "string"
+      },
+      "resolution": {
+        "enum": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "1080p",
+        "title": "Resolution",
+        "type": "string",
+        "description": "Output video resolution tier."
+      }
+    },
+    "required": [
+      "prompt",
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "duration": {
+        "title": "Duration",
+        "type": "number",
+        "description": "Generated video duration in seconds."
+      },
+      "video": {
+        "title": "Video",
+        "description": "The generated video file.",
+        "$ref": "#/components/schemas/VideoFile"
+      }
+    },
+    "required": [
+      "video",
+      "duration"
+    ]
+  },
+  "schemas": {
+    "VideoFile": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height",
+        "fps",
+        "duration",
+        "num_frames"
+      ],
+      "properties": {
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duration",
+          "description": "The duration of the video"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Height",
+          "description": "The height of the video"
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fps",
+          "description": "The FPS of the video"
+        },
+        "num_frames": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Num Frames",
+          "description": "The number of frames in the video"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Width",
+          "description": "The width of the video"
+        }
+      },
+      "title": "VideoFile",
+      "type": "object",
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

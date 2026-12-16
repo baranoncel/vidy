@@ -1,0 +1,215 @@
+{
+  "endpoint": "pixverse/v6/max/text-to-video",
+  "input": {
+    "properties": {
+      "negative_prompt": {
+        "description": "Negative prompt to be used for the generation. Limited to 2048 UTF-8 encoded bytes. Because the limit counts bytes rather than characters, emoji and non-Latin or accented characters (which use multiple bytes each) can push a visually short prompt over the cap.",
+        "examples": [
+          "blurry, low quality, low resolution, pixelated, noisy, grainy, out of focus, poorly lit, poorly exposed, poorly composed, poorly framed, poorly cropped, poorly color corrected, poorly color graded"
+        ],
+        "title": "Negative Prompt",
+        "type": "string",
+        "default": ""
+      },
+      "style": {
+        "description": "The style of the generated video",
+        "title": "Style",
+        "anyOf": [
+          {
+            "enum": [
+              "anime",
+              "3d_animation",
+              "clay",
+              "comic",
+              "cyberpunk"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "duration": {
+        "type": "integer",
+        "description": "The duration of the generated video in seconds. v6 supports values from 1 to 15 seconds",
+        "title": "Duration",
+        "maximum": 15,
+        "minimum": 1,
+        "default": 5
+      },
+      "aspect_ratio": {
+        "enum": [
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16",
+          "2:3",
+          "3:2",
+          "21:9"
+        ],
+        "description": "The aspect ratio of the generated video",
+        "title": "Aspect Ratio",
+        "type": "string",
+        "default": "16:9"
+      },
+      "seed": {
+        "description": "\n            The same seed and the same prompt given to the same version of the model\n            will output the same video every time.\n        ",
+        "title": "Seed",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "thinking_type": {
+        "description": "Prompt optimization mode: 'enabled' to optimize, 'disabled' to turn off, 'auto' for model decision",
+        "title": "Thinking Type",
+        "anyOf": [
+          {
+            "enum": [
+              "enabled",
+              "disabled",
+              "auto"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "generate_multi_clip_switch": {
+        "description": "Enable multi-clip generation with dynamic camera changes",
+        "title": "Generate Multi Clip Switch",
+        "type": "boolean",
+        "default": false
+      },
+      "prompt": {
+        "description": "Text prompt for the video generation. Limited to 2048 UTF-8 encoded bytes. Because the limit counts bytes rather than characters, emoji and non-Latin or accented characters (which use multiple bytes each) can push a visually short prompt over the cap.",
+        "examples": [
+          "Epic low-cut camera capture of a girl clad in ultraviolet threads, Peter Max art style depiction, luminous diamond skin glistening under a vast moon's radiance, embodied in a superhuman flight among mystical ruins, symbolizing a deity's ritual ascent, hyper-detailed"
+        ],
+        "title": "Prompt",
+        "type": "string"
+      },
+      "resolution": {
+        "enum": [
+          "360p",
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "description": "The resolution of the generated video",
+        "title": "Resolution",
+        "type": "string",
+        "default": "720p"
+      },
+      "enable_safety_checker": {
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker",
+        "type": "boolean",
+        "default": true
+      },
+      "generate_audio_switch": {
+        "description": "Enable audio generation (BGM, SFX, dialogue)",
+        "title": "Generate Audio Switch",
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "description": "The generated video",
+        "examples": [
+          {
+            "url": "https://storage.googleapis.com/falserverless/model_tests/video_models/output-4.mp4",
+            "content_type": "video/mp4",
+            "file_size": 5485412,
+            "file_name": "output.mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "title": "File",
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    }
+  }
+}

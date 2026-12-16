@@ -1,0 +1,236 @@
+{
+  "endpoint": "fal-ai/sync-lipsync/react-1",
+  "input": {
+    "properties": {
+      "enable_safety_checker": {
+        "type": "boolean",
+        "default": true,
+        "title": "Enable Safety Checker"
+      },
+      "audio_url": {
+        "type": "string",
+        "description": "URL to the input audio. Must be **15 seconds or shorter**.",
+        "title": "Audio Url",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/react_1/input.mp3"
+        ]
+      },
+      "model_mode": {
+        "enum": [
+          "lips",
+          "face",
+          "head"
+        ],
+        "default": "face",
+        "type": "string",
+        "description": "Controls the edit region and movement scope for the model. Available options:\n- `lips`: Only lipsync using react-1 (minimal facial changes).\n- `face`: Lipsync + facial expressions without head movements.\n- `head`: Lipsync + facial expressions + natural talking head movements.",
+        "title": "Model Mode"
+      },
+      "lipsync_mode": {
+        "enum": [
+          "cut_off",
+          "loop",
+          "bounce",
+          "silence",
+          "remap"
+        ],
+        "default": "bounce",
+        "type": "string",
+        "description": "Lipsync mode when audio and video durations are out of sync.",
+        "title": "Lipsync Mode"
+      },
+      "video_url": {
+        "type": "string",
+        "description": "URL to the input video. Must be **15 seconds or shorter**.",
+        "title": "Video Url",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/react_1/input.mp4"
+        ]
+      },
+      "emotion": {
+        "enum": [
+          "happy",
+          "sad",
+          "angry",
+          "disgusted",
+          "surprised",
+          "neutral"
+        ],
+        "type": "string",
+        "description": "Emotion prompt for the generation. Currently supports single-word emotions only.",
+        "title": "Emotion",
+        "examples": [
+          "neutral"
+        ]
+      },
+      "temperature": {
+        "type": "number",
+        "minimum": 0,
+        "default": 0.5,
+        "description": "Controls the expresiveness of the lipsync.",
+        "title": "Temperature",
+        "maximum": 1
+      }
+    },
+    "required": [
+      "video_url",
+      "audio_url",
+      "emotion"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/VideoFile",
+        "description": "The generated video with synchronized lip and facial movements.",
+        "examples": [
+          {
+            "content_type": "video/mp4",
+            "url": "https://storage.googleapis.com/falserverless/example_outputs/react_1/output.mp4",
+            "file_name": "output.mp4",
+            "duration": 7.041667,
+            "height": 1088,
+            "fps": 24,
+            "width": 1920,
+            "num_frames": 169
+          }
+        ]
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "VideoFile": {
+      "type": "object",
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The duration of the video",
+          "title": "Duration"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The height of the video",
+          "title": "Height"
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The FPS of the video",
+          "title": "Fps"
+        },
+        "num_frames": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of frames in the video",
+          "title": "Num Frames"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The width of the video",
+          "title": "Width"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height",
+        "fps",
+        "duration",
+        "num_frames"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "VideoFile"
+    }
+  }
+}

@@ -1,0 +1,354 @@
+{
+  "endpoint": "minimax/h3-image/highspeed/text-to-image",
+  "input": {
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The prompt to generate an image from. With prompt expansion on, it is rewritten into the long, complete description the model works best with; with it off, it is used verbatim.",
+        "examples": [
+          "A rustic farm-to-table feast on a weathered wooden table, overhead food photograph, warm side light"
+        ],
+        "title": "Prompt",
+        "maxLength": 32000
+      },
+      "output_format": {
+        "enum": [
+          "jpeg",
+          "png",
+          "webp",
+          "jpg"
+        ],
+        "default": "png",
+        "type": "string",
+        "description": "The format of the generated image.",
+        "title": "Output Format"
+      },
+      "image_size": {
+        "default": {
+          "height": 2048,
+          "width": 2048
+        },
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageSize"
+          },
+          {
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ],
+            "type": "string"
+          }
+        ],
+        "x-fal": {
+          "min_width": 468,
+          "max_aspect_ratio": 3,
+          "max_height": 7745,
+          "min_area": 655360,
+          "max_area": 20000000,
+          "min_aspect_ratio": 0.3333333333333333,
+          "min_height": 468,
+          "max_width": 7745
+        },
+        "description": "The exact output size. Output area must be 655360 to 20000000 pixels, inclusive, with aspect ratio between 1:3 and 3:1, inclusive.",
+        "title": "Image Size"
+      },
+      "num_images": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "description": "The number of images to generate, all from one expanded prompt.",
+        "title": "Number of Images",
+        "maximum": 10
+      },
+      "sync_mode": {
+        "type": "boolean",
+        "default": false,
+        "description": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history.",
+        "title": "Sync Mode"
+      },
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "default": true,
+        "description": "Rewrite the prompt with a language model into a detailed image description before generation. If expansion fails, the request fails instead of generating from the unexpanded prompt.",
+        "title": "Enable Prompt Expansion"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "has_nsfw_concepts": {
+        "type": "array",
+        "items": {
+          "type": "boolean"
+        },
+        "description": "Whether each generated image was flagged by the safety checker.",
+        "title": "Has Nsfw Concepts"
+      },
+      "usage": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageUsage"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Validated successful-image token usage, including prompt enhancement in input text tokens."
+      },
+      "actual_prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The expanded prompt when available; null when expansion was disabled or the partner omitted it.",
+        "title": "Actual Prompt"
+      },
+      "timings": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number"
+        },
+        "title": "Timings",
+        "description": "Seconds spent in each generation stage."
+      },
+      "images": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ImageFile"
+        },
+        "description": "The generated images.",
+        "title": "Images"
+      }
+    },
+    "required": [
+      "images",
+      "has_nsfw_concepts",
+      "timings"
+    ]
+  },
+  "schemas": {
+    "ImageSize": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "type": "integer",
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "description": "The height of the generated image.",
+          "title": "Height",
+          "maximum": 14142
+        },
+        "width": {
+          "type": "integer",
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "description": "The width of the generated image.",
+          "title": "Width",
+          "maximum": 14142
+        }
+      },
+      "x-fal-order-properties": [
+        "width",
+        "height"
+      ],
+      "title": "ImageSize"
+    },
+    "ImageUsage": {
+      "type": "object",
+      "description": "Successful-image usage, including the provider's enhancement conversion.\n\nTotals are checksums, not additional billable categories. Unknown provider\nfields are retained in the public usage object.",
+      "properties": {
+        "output_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Output Tokens"
+        },
+        "output_tokens_details": {
+          "$ref": "#/components/schemas/TokenDetails"
+        },
+        "input_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Input Tokens"
+        },
+        "total_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Total Tokens"
+        },
+        "input_tokens_details": {
+          "$ref": "#/components/schemas/InputTokenDetails"
+        },
+        "generated_images": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Generated Images"
+        }
+      },
+      "required": [
+        "generated_images",
+        "total_tokens",
+        "input_tokens",
+        "output_tokens",
+        "input_tokens_details",
+        "output_tokens_details"
+      ],
+      "additionalProperties": true,
+      "title": "ImageUsage",
+      "x-fal-order-properties": [
+        "generated_images",
+        "total_tokens",
+        "input_tokens",
+        "output_tokens",
+        "input_tokens_details",
+        "output_tokens_details"
+      ]
+    },
+    "ImageFile": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The height of the image",
+          "title": "Height"
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The width of the image",
+          "title": "Width"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "ImageFile"
+    },
+    "TokenDetails": {
+      "type": "object",
+      "properties": {
+        "image_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Image Tokens"
+        }
+      },
+      "x-fal-order-properties": [
+        "image_tokens"
+      ],
+      "additionalProperties": true,
+      "title": "TokenDetails",
+      "required": [
+        "image_tokens"
+      ]
+    },
+    "InputTokenDetails": {
+      "type": "object",
+      "properties": {
+        "image_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Image Tokens"
+        },
+        "text_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "title": "Text Tokens"
+        }
+      },
+      "x-fal-order-properties": [
+        "image_tokens",
+        "text_tokens"
+      ],
+      "additionalProperties": true,
+      "title": "InputTokenDetails",
+      "required": [
+        "image_tokens",
+        "text_tokens"
+      ]
+    }
+  }
+}

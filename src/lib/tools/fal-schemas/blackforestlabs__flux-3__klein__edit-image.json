@@ -1,0 +1,441 @@
+{
+  "endpoint": "blackforestlabs/flux-3/klein/edit-image",
+  "input": {
+    "properties": {
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "description": "If set to true, the prompt is expanded into a detailed caption (grounded in the reference images when editing) before generation.",
+        "default": true,
+        "title": "Enable Prompt Expansion"
+      },
+      "bounding_boxes": {
+        "description": "Optional layout, with (0, 0) at the top-left of each image: keep, move, resize or remove objects from the references, or place new ones. Name boxes in the prompt by label, e.g. `<dragon>`.",
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/EditBoundingBox"
+            },
+            "type": "array",
+            "maxItems": 32
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Bounding Boxes"
+      },
+      "image_size": {
+        "description": "The size of the generated image, 256 to 4096 pixels per side. If not set, a single reference image's own size (scaled to at most 4 megapixels) is used, or the first reference image's size (at most 1 megapixel) when several are given.",
+        "x-fal": {
+          "max_area": 16777216,
+          "multiple_of": 16,
+          "max_height": 4096,
+          "min_height": 256,
+          "max_width": 4096,
+          "min_width": 256
+        },
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageSize"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Image Size"
+      },
+      "prompt": {
+        "type": "string",
+        "description": "A complete caption of the target image with the edit folded in. Refer to the references by their order: the first image, the second image.",
+        "examples": [
+          "A miniature grey amigurumi knight figure crocheted from thick woolen yarn stands on a cliff of stacked yarn skeins at night, lit by a full moon, next to a large fluffy knitted dragon in terracotta and mustard yarn, with a soft out-of-focus backdrop of indigo knitted yarn."
+        ],
+        "title": "Prompt"
+      },
+      "sync_mode": {
+        "type": "boolean",
+        "description": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history.",
+        "default": false,
+        "title": "Sync Mode"
+      },
+      "seed": {
+        "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed"
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to true, the safety checker will be enabled.",
+        "default": true,
+        "title": "Enable Safety Checker"
+      },
+      "output_format": {
+        "type": "string",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ],
+        "description": "The format of the generated image.",
+        "default": "png",
+        "title": "Output Format"
+      },
+      "image_urls": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "description": "The reference images to edit or compose from (up to 10).",
+        "minItems": 1,
+        "examples": [
+          [
+            "https://storage.googleapis.com/falserverless/example_inputs/z-image-turbo-i2i-input.png"
+          ]
+        ],
+        "maxItems": 10,
+        "title": "Image URLs"
+      },
+      "num_images": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4,
+        "description": "The number of images to generate.",
+        "default": 1,
+        "title": "Number of Images"
+      }
+    },
+    "required": [
+      "prompt",
+      "image_urls"
+    ]
+  },
+  "output": {
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "description": "The prompt used for generating the image.",
+        "title": "Prompt"
+      },
+      "has_nsfw_concepts": {
+        "items": {
+          "type": "boolean"
+        },
+        "type": "array",
+        "description": "Whether the generated images contain NSFW concepts.",
+        "title": "Has Nsfw Concepts"
+      },
+      "seed": {
+        "type": "integer",
+        "description": "Seed used to generate the first image.",
+        "title": "Seed"
+      },
+      "timings": {
+        "type": "object",
+        "description": "The timings of the generation process.",
+        "additionalProperties": {
+          "type": "number"
+        },
+        "title": "Timings"
+      },
+      "images": {
+        "items": {
+          "$ref": "#/components/schemas/ImageFile"
+        },
+        "type": "array",
+        "description": "The generated images.",
+        "title": "Images"
+      }
+    },
+    "required": [
+      "images",
+      "timings",
+      "seed",
+      "has_nsfw_concepts",
+      "prompt"
+    ]
+  },
+  "schemas": {
+    "EditBoundingBox": {
+      "properties": {
+        "box": {
+          "description": "Where the object goes in the output image, as on text-to-image. Use instead of `source_box`/`target_box`.",
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Box"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_image_index": {
+          "description": "0-based index into `image_urls` of the reference the object comes from. Leave unset for a new object.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Image Index"
+        },
+        "label": {
+          "description": "Short name for the object in this box, e.g. `dragon`. Write `<dragon>` in the prompt to tie the box to those words; a box the prompt doesn't name is added to the scene. Defaults to `obj_<n>`.",
+          "examples": [
+            "dragon"
+          ],
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Label"
+        },
+        "description": {
+          "type": "string",
+          "description": "What to draw in this box: the object and its look.",
+          "maxLength": 500,
+          "examples": [
+            "a large fluffy knitted dragon in terracotta and mustard yarn"
+          ],
+          "title": "Description"
+        },
+        "target_box": {
+          "description": "Where the object goes in the output image. Leave unset to remove a referenced object; set both boxes to move or resize it.",
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Box"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_box": {
+          "description": "Where the object is in the reference image. Requires `source_image_index`.",
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Box"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object",
+      "x-fal-order-properties": [
+        "label",
+        "description",
+        "box",
+        "source_image_index",
+        "source_box",
+        "target_box"
+      ],
+      "required": [
+        "description"
+      ],
+      "title": "EditBoundingBox"
+    },
+    "ImageSize": {
+      "properties": {
+        "height": {
+          "title": "Height",
+          "type": "integer",
+          "description": "The height of the generated image.",
+          "maximum": 14142,
+          "default": 512,
+          "exclusiveMinimum": 0
+        },
+        "width": {
+          "title": "Width",
+          "type": "integer",
+          "description": "The width of the generated image.",
+          "maximum": 14142,
+          "default": 512,
+          "exclusiveMinimum": 0
+        }
+      },
+      "type": "object",
+      "x-fal-order-properties": [
+        "width",
+        "height"
+      ],
+      "title": "ImageSize"
+    },
+    "ImageFile": {
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "width": {
+          "description": "The width of the image",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Width"
+        },
+        "height": {
+          "description": "The height of the image",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Height"
+        }
+      },
+      "type": "object",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "ImageFile"
+    },
+    "Box": {
+      "properties": {
+        "x_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "examples": [
+            0.3
+          ],
+          "description": "Left edge as a fraction of the image width (0-1).",
+          "title": "X Min"
+        },
+        "y_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "examples": [
+            0.4
+          ],
+          "description": "Top edge as a fraction of the image height (0-1).",
+          "title": "Y Min"
+        },
+        "x_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "examples": [
+            0.7
+          ],
+          "description": "Right edge as a fraction of the image width (0-1).",
+          "title": "X Max"
+        },
+        "y_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "examples": [
+            0.9
+          ],
+          "description": "Bottom edge as a fraction of the image height (0-1).",
+          "title": "Y Max"
+        }
+      },
+      "type": "object",
+      "x-fal-order-properties": [
+        "x_min",
+        "y_min",
+        "x_max",
+        "y_max"
+      ],
+      "required": [
+        "x_min",
+        "y_min",
+        "x_max",
+        "y_max"
+      ],
+      "title": "Box"
+    }
+  }
+}

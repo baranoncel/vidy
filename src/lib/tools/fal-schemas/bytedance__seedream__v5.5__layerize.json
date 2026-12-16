@@ -1,0 +1,466 @@
+{
+  "endpoint": "bytedance/seedream/v5.5/layerize",
+  "input": {
+    "properties": {
+      "watermark": {
+        "description": "Whether to add the provider's visible watermark.",
+        "title": "Watermark",
+        "type": "boolean",
+        "default": false
+      },
+      "enable_text_recognition": {
+        "description": "If `True`, formatted text layers include a rich-text OCR result in `text_recognition`.",
+        "title": "Enable Text Recognition",
+        "type": "boolean",
+        "default": false
+      },
+      "output_format": {
+        "enum": [
+          "jpeg",
+          "png"
+        ],
+        "description": "Format of the base image. Separated layers always use PNG.",
+        "title": "Output Format",
+        "type": "string",
+        "default": "png"
+      },
+      "max_images": {
+        "minimum": 2,
+        "description": "Maximum number of output images, including the base image. Higher values usually produce a finer decomposition. Above 30, images are always returned as URLs and `sync_mode` is ignored.",
+        "title": "Max Images",
+        "maximum": 100,
+        "type": "integer",
+        "default": 30
+      },
+      "image_size": {
+        "enum": [
+          "auto",
+          "auto_1K",
+          "auto_1.5K",
+          "auto_2K"
+        ],
+        "description": "Resolution tier for the output base image and layers. `auto` adapts to the input image while preserving each element's aspect ratio.",
+        "examples": [
+          "auto"
+        ],
+        "title": "Image Size",
+        "type": "string",
+        "default": "auto"
+      },
+      "prompt": {
+        "description": "Optional instructions describing which elements to separate. When empty, the model automatically separates the major elements. Normalized `<bbox>left top right bottom</bbox>` tags may be used for precise coordinate targeting.",
+        "examples": [
+          "Return name and description in english."
+        ],
+        "title": "Prompt",
+        "type": "string",
+        "default": ""
+      },
+      "image_url": {
+        "description": "URL of the image to decompose into a base image and independently editable layers. The image must contain between 512x512 and 6000x6000 total pixels, have an aspect ratio between 1/16 and 16, and be no larger than 30 MB.",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/kontext_example_input.webp"
+        ],
+        "title": "Image Url",
+        "type": "string"
+      },
+      "enable_safety_checker": {
+        "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked.",
+        "examples": [
+          true
+        ],
+        "title": "Enable Safety Checker",
+        "type": "boolean",
+        "default": true
+      },
+      "sync_mode": {
+        "description": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history.",
+        "title": "Sync Mode",
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "images": {
+        "description": "The same images as `layers`, in the same order, flattened for gallery rendering.",
+        "title": "Images",
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Image"
+        }
+      },
+      "layers": {
+        "description": "The base image followed by up to 99 separated layers, ordered by increasing z_index.",
+        "title": "Layers",
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SeedDream55Layer"
+        }
+      }
+    },
+    "required": [
+      "images",
+      "layers"
+    ]
+  },
+  "schemas": {
+    "Image": {
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "width": {
+          "description": "The width of the image in pixels.",
+          "examples": [
+            1024
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Width"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "height": {
+          "description": "The height of the image in pixels.",
+          "examples": [
+            1024
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Height"
+        }
+      },
+      "description": "Represents an image file.",
+      "title": "Image",
+      "required": [
+        "url"
+      ],
+      "type": "object",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ]
+    },
+    "SeedDream55Layer": {
+      "properties": {
+        "image": {
+          "description": "The generated base image or separated layer.",
+          "$ref": "#/components/schemas/Image"
+        },
+        "name": {
+          "description": "Model-generated label for the layer. Omitted for the base image.",
+          "title": "Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "description": "Detailed model-generated description of the layer. Omitted for the base image.",
+          "title": "Description",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text_recognition": {
+          "description": "Rich-text OCR result. Present only for formatted text layers when `enable_text_recognition` is set.",
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SeedDream55TextRecognition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "z_index": {
+          "description": "Stacking order from bottom to top. The base image always has z_index 0.",
+          "title": "Z Index",
+          "maximum": 99,
+          "type": "integer",
+          "minimum": 0
+        },
+        "bounding_box": {
+          "description": "The layer's position in the base image coordinate system. Omitted for the base image.",
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SeedDream50ProLayerBoundingBox"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "x-fal-order-properties": [
+        "image",
+        "z_index",
+        "bounding_box",
+        "name",
+        "description",
+        "text_recognition"
+      ],
+      "title": "SeedDream55Layer",
+      "required": [
+        "image",
+        "z_index"
+      ],
+      "type": "object"
+    },
+    "SeedDream55TextRecognition": {
+      "properties": {
+        "text": {
+          "description": "Full text of the layer, lines separated by `\\n`.",
+          "title": "Text",
+          "type": "string"
+        },
+        "lines": {
+          "description": "Text lines in order.",
+          "title": "Lines",
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SeedDream55TextLine"
+          }
+        }
+      },
+      "x-fal-order-properties": [
+        "text",
+        "lines"
+      ],
+      "title": "SeedDream55TextRecognition",
+      "required": [
+        "text",
+        "lines"
+      ],
+      "type": "object"
+    },
+    "SeedDream50ProLayerBoundingBox": {
+      "properties": {
+        "absolute": {
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Layer bounds as [left, top, right, bottom] pixel coordinates in the output base image coordinate system.",
+          "title": "Absolute",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "normalized": {
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Layer bounds as [left, top, right, bottom] coordinates normalized to the integer range [0, 1000].",
+          "title": "Normalized",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "x-fal-order-properties": [
+        "absolute",
+        "normalized"
+      ],
+      "title": "SeedDream50ProLayerBoundingBox",
+      "required": [
+        "absolute",
+        "normalized"
+      ],
+      "type": "object"
+    },
+    "SeedDream55TextLine": {
+      "properties": {
+        "runs": {
+          "description": "Styled fragments in order.",
+          "title": "Runs",
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SeedDream55TextRun"
+          }
+        },
+        "bounding_box": {
+          "description": "The line's position in the base image coordinate system.",
+          "$ref": "#/components/schemas/SeedDream50ProLayerBoundingBox"
+        }
+      },
+      "x-fal-order-properties": [
+        "bounding_box",
+        "runs"
+      ],
+      "title": "SeedDream55TextLine",
+      "required": [
+        "bounding_box",
+        "runs"
+      ],
+      "type": "object"
+    },
+    "SeedDream55TextRun": {
+      "properties": {
+        "text": {
+          "description": "Text fragment that shares one style.",
+          "title": "Text",
+          "type": "string"
+        },
+        "style": {
+          "description": "Approximate visual style.",
+          "$ref": "#/components/schemas/SeedDream55TextStyle"
+        }
+      },
+      "x-fal-order-properties": [
+        "text",
+        "style"
+      ],
+      "title": "SeedDream55TextRun",
+      "required": [
+        "text",
+        "style"
+      ],
+      "type": "object"
+    },
+    "SeedDream55TextStyle": {
+      "properties": {
+        "shadow": {
+          "description": "Whether the text has a drop shadow or glow.",
+          "title": "Shadow",
+          "type": "boolean",
+          "default": false
+        },
+        "strikethrough": {
+          "description": "Whether the text has a strikethrough.",
+          "title": "Strikethrough",
+          "type": "boolean",
+          "default": false
+        },
+        "italic": {
+          "description": "Whether the text is italic.",
+          "title": "Italic",
+          "type": "boolean",
+          "default": false
+        },
+        "translucent": {
+          "description": "Whether the text strokes are translucent.",
+          "title": "Translucent",
+          "type": "boolean",
+          "default": false
+        },
+        "underline": {
+          "description": "Whether the text is underlined.",
+          "title": "Underline",
+          "type": "boolean",
+          "default": false
+        },
+        "similar_font_family": {
+          "description": "Closest matching font, or `unknown` when it cannot be recognized.",
+          "title": "Similar Font Family",
+          "type": "string",
+          "default": "unknown"
+        },
+        "bold": {
+          "description": "Whether the text is bold.",
+          "title": "Bold",
+          "type": "boolean",
+          "default": false
+        },
+        "foreground_color": {
+          "description": "Text color as uppercase `#RRGGBB`.",
+          "title": "Foreground Color",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "x-fal-order-properties": [
+        "similar_font_family",
+        "foreground_color",
+        "bold",
+        "italic",
+        "underline",
+        "strikethrough",
+        "shadow",
+        "translucent"
+      ],
+      "title": "SeedDream55TextStyle",
+      "type": "object"
+    }
+  }
+}

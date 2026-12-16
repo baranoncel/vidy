@@ -1,0 +1,145 @@
+{
+  "endpoint": "lightricks/ltx-2.5/alpha-gen",
+  "input": {
+    "properties": {
+      "enable_safety_checker": {
+        "default": true,
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "video_url": {
+        "description": "URL of the source video. Short side must be 480\u20132160 pixels, long side at most 3840 pixels, and long-to-short-side ratio at most 32:9. Maximum frames depend on short side: 3072 up to 1080p, 2800 up to 1440p, and 720 above 1440p (4K).",
+        "title": "Video Url",
+        "type": "string"
+      },
+      "keyframes": {
+        "description": "Optional rough masks (up to 5) selecting which subject to isolate in the matte. Each mask must map to a different source frame. Omit for automatic main-subject selection.",
+        "anyOf": [
+          {
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/LTX25AlphaGenKeyframe"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Keyframes"
+      }
+    },
+    "required": [
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "matte_video": {
+        "$ref": "#/components/schemas/File",
+        "description": "Grayscale foreground alpha matte, MP4."
+      },
+      "cutout_video": {
+        "$ref": "#/components/schemas/File",
+        "description": "Foreground cutout, ProRes 4444 MOV with straight alpha."
+      }
+    },
+    "required": [
+      "matte_video",
+      "cutout_video"
+    ]
+  },
+  "schemas": {
+    "LTX25AlphaGenKeyframe": {
+      "title": "LTX25AlphaGenKeyframe",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mask_url": {
+          "description": "URL of a rough mask selecting the subject on this frame (white to keep, black to exclude). Converted to an 8-bit RGB PNG with no alpha channel, at most 15 MB, matching the video's aspect ratio within 1%.",
+          "title": "Mask Url",
+          "type": "string"
+        },
+        "time": {
+          "type": "number",
+          "description": "Seconds from the start of the source video. Rounded to the nearest source frame.",
+          "title": "Time",
+          "minimum": 0
+        }
+      },
+      "x-fal-order-properties": [
+        "mask_url",
+        "time"
+      ],
+      "required": [
+        "mask_url",
+        "time"
+      ]
+    },
+    "File": {
+      "title": "File",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

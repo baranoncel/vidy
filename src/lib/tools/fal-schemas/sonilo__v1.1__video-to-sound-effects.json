@@ -1,0 +1,263 @@
+{
+  "endpoint": "sonilo/v1.1/video-to-sound-effects",
+  "input": {
+    "properties": {
+      "audio_format": {
+        "enum": [
+          "wav",
+          "mp3",
+          "aac",
+          "flac"
+        ],
+        "default": "aac",
+        "description": "Format of the returned audio file: aac (default), mp3, wav, or flac. (The video with sound is always AAC.)",
+        "type": "string",
+        "title": "Audio Format"
+      },
+      "prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Optional. Describe the kind of sound you want; it steers the generated audio for every scene. Leave empty to caption the video automatically.",
+        "title": "Prompt"
+      },
+      "video_url": {
+        "examples": [
+          "https://storage.googleapis.com/falserverless/model_tests/video_models/mmaudio_input.mp4"
+        ],
+        "description": "The video to add sound to (public URL, or upload a file). The generated audio matches the video's length.",
+        "type": "string",
+        "title": "Video Url"
+      },
+      "keep_speech_vocal": {
+        "default": false,
+        "description": "Keep the original video's speech/vocals. When on, the source audio is separated (music source separation) and the isolated vocals are kept as recorded, with the generated sound mixed in at a level matched to the voice; the rest of the original soundtrack (music, ambience) is dropped. Applies to the returned audio and video. When off (default), the result carries only the generated sound.",
+        "type": "boolean",
+        "title": "Keep Speech Vocal"
+      },
+      "segments": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/components/schemas/SfxSegment"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Optional. Split the video into time ranges, each with its own sound description. Leave empty to split into scenes automatically.",
+        "title": "Segments"
+      }
+    },
+    "required": [
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "audios": {
+        "items": {
+          "$ref": "#/components/schemas/Audio"
+        },
+        "description": "All generated sounds, one per sample.",
+        "type": "array",
+        "title": "Audios"
+      },
+      "audio": {
+        "description": "The generated sound, in your chosen audio format.",
+        "$ref": "#/components/schemas/Audio"
+      },
+      "segments": {
+        "items": {
+          "$ref": "#/components/schemas/SfxOutputSegment"
+        },
+        "description": "The segments the audio was generated in, in source video order.",
+        "type": "array",
+        "title": "Segments"
+      }
+    },
+    "required": [
+      "audio",
+      "audios",
+      "segments"
+    ]
+  },
+  "schemas": {
+    "SfxSegment": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "default": 0,
+          "description": "Segment start time in seconds (from video start). The FIRST segment's start must be 0.",
+          "type": "number",
+          "title": "Start"
+        },
+        "prompt": {
+          "default": "",
+          "description": "SFX / foley description for this segment.",
+          "type": "string",
+          "title": "Prompt"
+        },
+        "end": {
+          "minimum": 0,
+          "default": 0,
+          "description": "Segment end time in seconds. Must equal the next segment's start (contiguous; no gaps/overlaps); the last segment's end must be <= the video duration.",
+          "type": "number",
+          "title": "End"
+        }
+      },
+      "title": "SfxSegment",
+      "x-fal-order-properties": [
+        "start",
+        "end",
+        "prompt"
+      ]
+    },
+    "Audio": {
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        }
+      },
+      "title": "Audio"
+    },
+    "SfxOutputSegment": {
+      "properties": {
+        "start": {
+          "description": "Start in seconds on the source video timeline.",
+          "type": "number",
+          "title": "Start"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/SfxSegmentMeta"
+        },
+        "index": {
+          "description": "Position of the segment, in source video order.",
+          "type": "integer",
+          "title": "Index"
+        },
+        "end": {
+          "description": "End in seconds on the source video timeline.",
+          "type": "number",
+          "title": "End"
+        }
+      },
+      "required": [
+        "index",
+        "start",
+        "end",
+        "meta"
+      ],
+      "type": "object",
+      "title": "SfxOutputSegment",
+      "x-fal-order-properties": [
+        "index",
+        "start",
+        "end",
+        "meta"
+      ]
+    },
+    "SfxSegmentMeta": {
+      "type": "object",
+      "properties": {
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "description": "Short display labels for the sounds in this segment; may be empty.",
+          "type": "array",
+          "title": "Tags"
+        },
+        "skip_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why the segment was left silent, when it was.",
+          "title": "Skip Reason"
+        },
+        "skipped": {
+          "default": false,
+          "description": "Whether this segment was left silent. Always false on sfx-v1.0, which generates every segment.",
+          "type": "boolean",
+          "title": "Skipped"
+        }
+      },
+      "title": "SfxSegmentMeta",
+      "x-fal-order-properties": [
+        "tags",
+        "skipped",
+        "skip_reason"
+      ]
+    }
+  }
+}

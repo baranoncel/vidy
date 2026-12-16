@@ -1,0 +1,216 @@
+{
+  "endpoint": "fal-ai/kling-video/v3/turbo/standard/image-to-video",
+  "input": {
+    "properties": {
+      "image_url": {
+        "limit_description": "Max file size: 50.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s",
+        "_fal_ui_field": "image",
+        "examples": [
+          "https://v3b.fal.media/files/b/0a9ea079/Y8Pn9lNLLpGQtECV5LgX3_d6533d99ec5f45d88923f8e2bc41ad8d.png"
+        ],
+        "description": "First-frame reference image. Formats: .jpg/.jpeg/.png; max 50MB; min 300px per side; aspect ratio within 1:2.5 to 2.5:1.",
+        "type": "string",
+        "x-fal": {
+          "timeout": 20,
+          "min_height": 300,
+          "max_file_size": 52428800,
+          "min_aspect_ratio": 0.4,
+          "max_aspect_ratio": 2.5,
+          "min_width": 300
+        },
+        "title": "Image Url"
+      },
+      "duration": {
+        "default": "5",
+        "type": "string",
+        "enum": [
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15"
+        ],
+        "title": "Duration",
+        "description": "Video length in seconds."
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "description": "Disabling safety checks requires account authorization; unauthorized requests are always checked.",
+        "default": true
+      },
+      "prompt": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 3072
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          "He sways gently into the note, cheeks pressing, sweat glistening, smoke drifting through the warm light. The camera eases in slowly. Photorealistic, soulful, moody."
+        ],
+        "title": "Prompt",
+        "description": "Optional text prompt. For best results keep the prompt under 2500 characters. Mutually exclusive with `multi_prompt`."
+      },
+      "multi_prompt": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KlingV3MultiPromptElement"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          null
+        ],
+        "title": "Multi Prompt",
+        "description": "Multi-shot storyboard (1-6 shots). Each shot has its own prompt and duration; the total duration must not exceed 15s. Mutually exclusive with `prompt`."
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "examples": [
+          {
+            "file_name": "output.mp4",
+            "url": "https://v3b.fal.media/files/b/0a9ea0a1/Ayb-2fiZBthFQp-kLrw4M_output.mp4",
+            "file_size": 9274380,
+            "content_type": "video/mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/File",
+        "description": "The generated video"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "KlingV3MultiPromptElement": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+            "14",
+            "15"
+          ],
+          "title": "Duration",
+          "description": "The duration of this shot in seconds",
+          "default": "5"
+        },
+        "prompt": {
+          "type": "string",
+          "title": "Prompt",
+          "description": "The prompt for this shot."
+        }
+      },
+      "x-fal-order-properties": [
+        "prompt",
+        "duration"
+      ],
+      "required": [
+        "prompt"
+      ],
+      "title": "KlingV3MultiPromptElement"
+    },
+    "File": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    }
+  }
+}

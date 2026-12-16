@@ -1,0 +1,213 @@
+{
+  "endpoint": "microsoft/mai-image-2.7/text-to-image",
+  "input": {
+    "properties": {
+      "image_size": {
+        "default": "square_hd",
+        "description": "The size of the generated image. Each side must be at least 768 pixels and the total pixel count at most 4,194,304 (2048x2048). Custom sizes are rounded down to a multiple of 16.",
+        "title": "Image Size",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageSize"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "square_hd",
+              "portrait_4_3",
+              "landscape_4_3",
+              "portrait_3_2",
+              "landscape_3_2",
+              "portrait_16_9",
+              "landscape_16_9"
+            ]
+          }
+        ]
+      },
+      "background": {
+        "type": "string",
+        "default": "opaque",
+        "description": "Use \"transparent\" for a transparent background (requires png or webp output).",
+        "title": "Background",
+        "enum": [
+          "opaque",
+          "transparent"
+        ]
+      },
+      "sync_mode": {
+        "default": false,
+        "description": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history.",
+        "title": "Sync Mode",
+        "type": "boolean"
+      },
+      "prompt": {
+        "type": "string",
+        "examples": [
+          "A ceramic teapot beside a sunlit window, realistic photography."
+        ],
+        "maxLength": 20000,
+        "description": "The text prompt to generate an image from.",
+        "title": "Prompt",
+        "minLength": 1
+      },
+      "output_format": {
+        "type": "string",
+        "default": "png",
+        "description": "The format of the generated image.",
+        "title": "Output Format",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      },
+      "resolution": {
+        "type": "string",
+        "default": "1K",
+        "description": "Resolution of preset image sizes: \"1K\" (about 1 megapixel) or \"2K\" (each side doubled). Ignored for custom sizes.",
+        "title": "Resolution",
+        "enum": [
+          "1K",
+          "2K"
+        ]
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "images": {
+        "title": "Images",
+        "description": "The generated images.",
+        "items": {
+          "$ref": "#/components/schemas/ImageFile"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "images"
+    ]
+  },
+  "schemas": {
+    "ImageSize": {
+      "x-fal-order-properties": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "height": {
+          "type": "integer",
+          "description": "The height of the generated image.",
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "maximum": 14142
+        },
+        "width": {
+          "type": "integer",
+          "description": "The width of the generated image.",
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "maximum": 14142
+        }
+      },
+      "title": "ImageSize",
+      "type": "object"
+    },
+    "ImageFile": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "type": "object",
+      "properties": {
+        "height": {
+          "description": "The height of the image",
+          "title": "Height",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "width": {
+          "description": "The width of the image",
+          "title": "Width",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "title": "ImageFile",
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

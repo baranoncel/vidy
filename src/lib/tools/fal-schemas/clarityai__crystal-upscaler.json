@@ -1,0 +1,170 @@
+{
+  "endpoint": "clarityai/crystal-upscaler",
+  "input": {
+    "properties": {
+      "scale_factor": {
+        "description": "Scale factor",
+        "minimum": 1,
+        "default": 2,
+        "title": "Scale Factor",
+        "type": "number",
+        "maximum": 200
+      },
+      "image_url": {
+        "description": "URL to the input image",
+        "examples": [
+          "https://v3b.fal.media/files/b/zebra/eW3waMFDT-2_7Pq8j3r9d_upscaled.png"
+        ],
+        "title": "Image Url",
+        "type": "string",
+        "max_file_size": 104857600
+      },
+      "creativity": {
+        "description": "Creativity level for upscaling",
+        "minimum": 0,
+        "default": 0,
+        "title": "Creativity",
+        "type": "number",
+        "maximum": 10
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "output_format": {
+        "enum": [
+          "png",
+          "jpg"
+        ],
+        "default": "jpg",
+        "title": "Output Format",
+        "type": "string",
+        "description": "Output image format"
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "images": {
+        "examples": [
+          [
+            "https://v3b.fal.media/files/b/penguin/sVriwxLaU3fVTz5B-xBBC_upscaled.png"
+          ]
+        ],
+        "items": {
+          "$ref": "#/components/schemas/Image"
+        },
+        "title": "Images",
+        "type": "array",
+        "description": "List of upscaled images"
+      }
+    },
+    "required": [
+      "images"
+    ]
+  },
+  "schemas": {
+    "Image": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "description": "Represents an image file.",
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            1024
+          ],
+          "title": "Height",
+          "description": "The height of the image in pixels."
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            1024
+          ],
+          "title": "Width",
+          "description": "The width of the image in pixels."
+        }
+      },
+      "title": "Image",
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    }
+  }
+}

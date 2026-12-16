@@ -1,0 +1,137 @@
+{
+  "endpoint": "kandinsky/video-sr/v2",
+  "input": {
+    "properties": {
+      "upscale_factor": {
+        "enum": [
+          2,
+          2.25,
+          4
+        ],
+        "description": "Total upscale factor applied to the input resolution. One of 2, 2.25 or 4.",
+        "title": "Upscale Factor",
+        "type": "number",
+        "default": 2
+      },
+      "enable_safety_checker": {
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker",
+        "type": "boolean",
+        "default": true
+      },
+      "sync_mode": {
+        "description": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history.",
+        "title": "Sync Mode",
+        "type": "boolean",
+        "default": false
+      },
+      "seed": {
+        "description": "The random seed used for the generation process.",
+        "title": "Seed",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "video_url": {
+        "description": "The video to upscale. It is resampled to 24 fps and may have up to 361 frames (15 s at 24 fps) after resampling; clips are trimmed to 1 + 8k frames. Audio is preserved.",
+        "title": "Video Url",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/seedvr-input.mp4"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "seed": {
+        "description": "The random seed used for the generation process.",
+        "title": "Seed",
+        "type": "integer"
+      },
+      "video": {
+        "description": "The upscaled video.",
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video",
+      "seed"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ]
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ]
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "title": "File",
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    }
+  }
+}

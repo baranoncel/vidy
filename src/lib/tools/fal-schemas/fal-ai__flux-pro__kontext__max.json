@@ -1,0 +1,268 @@
+{
+  "endpoint": "fal-ai/flux-pro/kontext/max",
+  "input": {
+    "properties": {
+      "guidance_scale": {
+        "description": "\n            The CFG (Classifier Free Guidance) scale is a measure of how close you want\n            the model to stick to your prompt when looking for a related image to show you.\n        ",
+        "maximum": 20,
+        "title": "Guidance scale (CFG)",
+        "type": "number",
+        "minimum": 1,
+        "default": 3.5
+      },
+      "num_images": {
+        "description": "The number of images to generate.",
+        "maximum": 4,
+        "title": "Num Images",
+        "type": "integer",
+        "minimum": 1,
+        "default": 1
+      },
+      "safety_tolerance": {
+        "description": "The safety tolerance level for the generated image. 1 being the most strict and 5 being the most permissive.",
+        "enum": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ],
+        "type": "string",
+        "title": "Safety Tolerance",
+        "default": "2"
+      },
+      "enhance_prompt": {
+        "description": "Whether to enhance the prompt for better results.",
+        "type": "boolean",
+        "title": "Enhance Prompt",
+        "default": false
+      },
+      "aspect_ratio": {
+        "description": "The aspect ratio of the generated image.",
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "3:2",
+              "1:1",
+              "2:3",
+              "3:4",
+              "9:16",
+              "9:21"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Aspect Ratio"
+      },
+      "output_format": {
+        "description": "The format of the generated image.",
+        "enum": [
+          "jpeg",
+          "png"
+        ],
+        "type": "string",
+        "title": "Output Format",
+        "default": "jpeg"
+      },
+      "sync_mode": {
+        "description": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history.",
+        "type": "boolean",
+        "title": "Sync Mode",
+        "default": false
+      },
+      "image_url": {
+        "description": "Image prompt for the omni model.",
+        "minLength": 1,
+        "type": "string",
+        "title": "Image URL",
+        "examples": [
+          "https://v3.fal.media/files/rabbit/rmgBxhwGYb2d3pl3x9sKf_output.png"
+        ]
+      },
+      "prompt": {
+        "description": "The prompt to generate an image from.",
+        "type": "string",
+        "title": "Prompt",
+        "examples": [
+          "Put a donut next to the flour."
+        ]
+      },
+      "seed": {
+        "description": "\n            The same seed and the same prompt given to the same version of the model\n            will output the same image every time.\n        ",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed"
+      }
+    },
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "has_nsfw_concepts": {
+        "description": "Whether the generated images contain NSFW concepts.",
+        "items": {
+          "type": "boolean"
+        },
+        "type": "array",
+        "title": "Has Nsfw Concepts"
+      },
+      "timings": {
+        "additionalProperties": {
+          "type": "number"
+        },
+        "type": "object",
+        "title": "Timings"
+      },
+      "seed": {
+        "description": "\n            Seed of the generated Image. It will be the same value of the one passed in the\n            input or the randomly generated that was used in case none was passed.\n        ",
+        "type": "integer",
+        "title": "Seed"
+      },
+      "images": {
+        "description": "The generated image files info.",
+        "items": {
+          "$ref": "#/components/schemas/fal__toolkit__image__image__Image"
+        },
+        "type": "array",
+        "title": "Images",
+        "examples": [
+          [
+            {
+              "width": 1024,
+              "height": 1024,
+              "url": "https://fal.media/files/tiger/7dSJbIU_Ni-0Zp9eaLsvR_fe56916811d84ac69c6ffc0d32dca151.jpg"
+            }
+          ]
+        ]
+      },
+      "prompt": {
+        "description": "The prompt used for generating the image.",
+        "type": "string",
+        "title": "Prompt"
+      }
+    },
+    "required": [
+      "images",
+      "timings",
+      "seed",
+      "has_nsfw_concepts",
+      "prompt"
+    ]
+  },
+  "schemas": {
+    "fal__toolkit__image__image__Image": {
+      "description": "Represents an image file.",
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "height": {
+          "description": "The height of the image in pixels.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Height",
+          "examples": [
+            1024
+          ]
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "width": {
+          "description": "The width of the image in pixels.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Width",
+          "examples": [
+            1024
+          ]
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        }
+      },
+      "type": "object",
+      "title": "Image"
+    }
+  }
+}

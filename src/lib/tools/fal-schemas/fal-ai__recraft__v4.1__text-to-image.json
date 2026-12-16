@@ -1,0 +1,220 @@
+{
+  "endpoint": "fal-ai/recraft/v4.1/text-to-image",
+  "input": {
+    "properties": {
+      "enable_safety_checker": {
+        "title": "Enable Safety Checker",
+        "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked.",
+        "type": "boolean",
+        "default": true
+      },
+      "background_color": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/RGBColor"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The preferable background color of the generated images."
+      },
+      "image_size": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageSize"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ]
+          }
+        ],
+        "examples": [
+          "landscape_16_9"
+        ],
+        "title": "Image Size",
+        "default": "square_hd"
+      },
+      "prompt": {
+        "examples": [
+          "Tilt-shift miniature effect on a real Portuguese fishing village at golden hour, colorful boats in the harbor appearing toy-like, selective focus band across the middle, saturated primary colors of blue red and yellow boats against white buildings, 90mm tilt-shift lens, the familiar made fantastical, Wes Anderson color sensibility"
+        ],
+        "type": "string",
+        "title": "Prompt",
+        "maxLength": 10000,
+        "minLength": 1
+      },
+      "colors": {
+        "default": [],
+        "title": "Colors",
+        "description": "An array of preferable colors",
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RGBColor"
+        }
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "images": {
+        "examples": [
+          [
+            {
+              "content_type": "image/webp",
+              "url": "https://storage.googleapis.com/falserverless/example_outputs/recraft-v4/standard-output.webp",
+              "file_size": 272628,
+              "file_name": "image.webp"
+            }
+          ]
+        ],
+        "type": "array",
+        "title": "Images",
+        "items": {
+          "$ref": "#/components/schemas/File"
+        }
+      }
+    },
+    "required": [
+      "images"
+    ]
+  },
+  "schemas": {
+    "RGBColor": {
+      "title": "RGBColor",
+      "type": "object",
+      "x-fal-order-properties": [
+        "r",
+        "g",
+        "b"
+      ],
+      "properties": {
+        "b": {
+          "default": 0,
+          "title": "B",
+          "description": "Blue color value",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "g": {
+          "default": 0,
+          "title": "G",
+          "description": "Green color value",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "r": {
+          "default": 0,
+          "title": "R",
+          "description": "Red color value",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      }
+    },
+    "ImageSize": {
+      "title": "ImageSize",
+      "type": "object",
+      "x-fal-order-properties": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "height": {
+          "default": 512,
+          "title": "Height",
+          "description": "The height of the generated image.",
+          "exclusiveMinimum": 0,
+          "type": "integer",
+          "maximum": 14142
+        },
+        "width": {
+          "default": 512,
+          "title": "Width",
+          "description": "The width of the generated image.",
+          "exclusiveMinimum": 0,
+          "type": "integer",
+          "maximum": 14142
+        }
+      }
+    },
+    "File": {
+      "title": "File",
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type"
+        },
+        "url": {
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name"
+        }
+      }
+    }
+  }
+}

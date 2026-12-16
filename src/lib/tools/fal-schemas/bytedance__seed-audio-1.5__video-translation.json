@@ -1,0 +1,512 @@
+{
+  "endpoint": "bytedance/seed-audio-1.5/video-translation",
+  "input": {
+    "properties": {
+      "subtitle_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Optional UTF-8 SRT subtitle file in the target language. When provided, machine translation is skipped and the video is dubbed from these subtitles. Each segment must be at most 15 seconds. Cannot be combined with glossaries.",
+        "title": "Subtitle URL"
+      },
+      "output_format": {
+        "type": "string",
+        "default": "mp3",
+        "enum": [
+          "wav",
+          "mp3",
+          "pcm",
+          "ogg_opus"
+        ],
+        "description": "Output audio format.",
+        "title": "Output Format"
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker"
+      },
+      "video_url": {
+        "type": "string",
+        "description": "Source video to dub, with Chinese or English speech (mp4 or mov, 4-360s, 12-60fps, aspect ratio 0.4-2.5, 172800-2086876 total pixels, up to 200MB).",
+        "title": "Video URL",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_outputs/omnihuman_output.mp4"
+        ]
+      },
+      "dialogue_enhancement": {
+        "type": "string",
+        "default": "off",
+        "enum": [
+          "off",
+          "low",
+          "medium",
+          "high"
+        ],
+        "description": "Dialogue enhancement level applied to the dubbed audio.",
+        "title": "Dialogue Enhancement"
+      },
+      "target_language": {
+        "type": "string",
+        "enum": [
+          "zh",
+          "en",
+          "ja",
+          "ko",
+          "de",
+          "fr",
+          "pt-BR",
+          "th",
+          "id",
+          "vi",
+          "ms",
+          "fil",
+          "it",
+          "ru",
+          "nl",
+          "pl",
+          "tr",
+          "sv",
+          "es-ES",
+          "es-MX",
+          "ar",
+          "pt-PT",
+          "fi",
+          "da",
+          "no",
+          "cs",
+          "hu",
+          "el",
+          "ro",
+          "hi"
+        ],
+        "description": "Language to dub the video into.",
+        "title": "Target Language",
+        "examples": [
+          "es-ES"
+        ]
+      },
+      "glossaries": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SeedAudio15Glossary"
+        },
+        "description": "Fixed translations for specific terms. Cannot be combined with subtitle_url.",
+        "title": "Glossaries"
+      },
+      "sample_rate": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "enum": [
+              8000,
+              16000,
+              24000,
+              32000,
+              44100,
+              48000
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Sample rate of the output audio in Hz. Defaults to 44100, or 48000 for ogg_opus (the only rate ogg_opus supports).",
+        "title": "Sample Rate"
+      }
+    },
+    "required": [
+      "video_url",
+      "target_language"
+    ]
+  },
+  "output": {
+    "properties": {
+      "source_subtitles": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Source-language subtitles (SRT)."
+      },
+      "audio": {
+        "$ref": "#/components/schemas/AudioFile",
+        "description": "The dubbed audio track."
+      },
+      "video": {
+        "$ref": "#/components/schemas/VideoFile",
+        "description": "The dubbed video."
+      },
+      "subtitles": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Target-language subtitles (SRT)."
+      }
+    },
+    "required": [
+      "video",
+      "audio"
+    ]
+  },
+  "schemas": {
+    "SeedAudio15Glossary": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Translation to use for the term.",
+          "minLength": 1,
+          "title": "Target"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Term in the source language.",
+          "minLength": 1,
+          "title": "Source"
+        }
+      },
+      "x-fal-order-properties": [
+        "source",
+        "target"
+      ],
+      "required": [
+        "source",
+        "target"
+      ],
+      "title": "SeedAudio15Glossary"
+    },
+    "File": {
+      "type": "object",
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    },
+    "AudioFile": {
+      "type": "object",
+      "properties": {
+        "bitrate": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The bitrate of the audio (e.g., '192k' or 192000)",
+          "title": "Bitrate"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The duration of the audio",
+          "title": "Duration"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "sample_rate": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sample rate of the audio",
+          "title": "Sample Rate"
+        },
+        "channels": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of channels in the audio",
+          "title": "Channels"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "duration",
+        "channels",
+        "sample_rate",
+        "bitrate"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "AudioFile"
+    },
+    "VideoFile": {
+      "type": "object",
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The duration of the video",
+          "title": "Duration"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The height of the video",
+          "title": "Height"
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The FPS of the video",
+          "title": "Fps"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The width of the video",
+          "title": "Width"
+        },
+        "num_frames": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of frames in the video",
+          "title": "Num Frames"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height",
+        "fps",
+        "duration",
+        "num_frames"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "VideoFile"
+    }
+  }
+}

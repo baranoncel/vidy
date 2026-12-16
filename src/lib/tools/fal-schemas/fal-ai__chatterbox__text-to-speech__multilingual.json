@@ -1,0 +1,213 @@
+{
+  "endpoint": "fal-ai/chatterbox/text-to-speech/multilingual",
+  "input": {
+    "properties": {
+      "custom_audio_language": {
+        "anyOf": [
+          {
+            "enum": [
+              "english",
+              "arabic",
+              "danish",
+              "german",
+              "greek",
+              "spanish",
+              "finnish",
+              "french",
+              "hebrew",
+              "hindi",
+              "italian",
+              "japanese",
+              "korean",
+              "malay",
+              "dutch",
+              "norwegian",
+              "polish",
+              "portuguese",
+              "russian",
+              "swedish",
+              "swahili",
+              "turkish",
+              "chinese"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Custom Audio Language",
+        "description": "If using a custom audio URL, specify the language of the audio here. Ignored if voice is not a custom url."
+      },
+      "exaggeration": {
+        "description": "Controls speech expressiveness and emotional intensity (0.25-2.0). 0.5 is neutral, higher values increase expressiveness. Extreme values may be unstable.",
+        "minimum": 0.25,
+        "default": 0.5,
+        "title": "Exaggeration",
+        "type": "number",
+        "maximum": 2
+      },
+      "temperature": {
+        "description": "Controls randomness and variation in generation (0.05-2.0). Higher values create more varied speech patterns.",
+        "minimum": 0.05,
+        "default": 0.8,
+        "title": "Temperature",
+        "type": "number",
+        "maximum": 2
+      },
+      "voice": {
+        "description": "Language code for synthesis, or a reference audio URL with custom_audio_language selected. Invalid reference audio is rejected with a non-billable 422 error.",
+        "default": "english",
+        "examples": [
+          "english",
+          "arabic",
+          "danish",
+          "german",
+          "greek",
+          "spanish",
+          "finnish",
+          "french",
+          "hebrew",
+          "hindi",
+          "italian",
+          "japanese",
+          "korean",
+          "malay",
+          "dutch",
+          "norwegian",
+          "polish",
+          "portuguese",
+          "russian",
+          "swedish",
+          "swahili",
+          "turkish",
+          "chinese"
+        ],
+        "title": "Voice",
+        "type": "string"
+      },
+      "seed": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed",
+        "description": "Random seed for reproducible results. Set to 0 for random generation, or provide a specific number for consistent outputs."
+      },
+      "text": {
+        "examples": [
+          "Last month, we reached a new milestone with two billion views on our YouTube channel.",
+          "Le mois dernier, nous avons atteint un nouveau jalon avec deux milliards de vues sur notre cha\u00eene YouTube."
+        ],
+        "title": "Text",
+        "maxLength": 300,
+        "type": "string",
+        "description": "The text to be converted to speech (maximum 300 characters). Supports 23 languages including English, French, German, Spanish, Italian, Portuguese, Hindi, Arabic, Chinese, Japanese, Korean, and more."
+      },
+      "cfg_scale": {
+        "description": "Configuration/pace weight controlling generation guidance (0.0-1.0). Use 0.0 for language transfer to mitigate accent inheritance.",
+        "minimum": 0,
+        "default": 0.5,
+        "title": "CFG Scale",
+        "type": "number",
+        "maximum": 1
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "title": "Enable Safety Checker",
+        "type": "boolean",
+        "description": "Check input content for safety. Disabling requires account authorization."
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "output": {
+    "properties": {
+      "audio": {
+        "examples": [
+          {
+            "url": "https://v3.fal.media/files/example/multilingual_speech_output.wav"
+          }
+        ],
+        "description": "The generated multilingual speech audio file",
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "audio"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        }
+      },
+      "title": "File",
+      "type": "object",
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

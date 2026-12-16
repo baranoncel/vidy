@@ -1,0 +1,243 @@
+{
+  "endpoint": "hunyuan-3d/v3.6/image-to-3d",
+  "input": {
+    "properties": {
+      "texture_resolution": {
+        "default": "4k",
+        "title": "Texture Resolution",
+        "type": "string",
+        "description": "Texture map resolution. Normal only.",
+        "enum": [
+          "2k",
+          "4k",
+          "8k"
+        ]
+      },
+      "enable_pbr": {
+        "title": "Enable Pbr",
+        "type": "boolean",
+        "description": "Generate PBR material maps. Normal only.",
+        "default": false
+      },
+      "seamless_texture": {
+        "title": "Seamless Texture",
+        "type": "boolean",
+        "description": "Prefer fewer texture seams over retaining detail. Normal only.",
+        "default": false
+      },
+      "view_images": {
+        "examples": [
+          null
+        ],
+        "description": "Additional views of the object, at most one image per view. When non-empty, the model generates from all views.",
+        "anyOf": [
+          {
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ViewImage"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "View Images"
+      },
+      "texture_format": {
+        "default": "jpeg",
+        "title": "Texture Format",
+        "type": "string",
+        "description": "Texture map image format. Normal only.",
+        "enum": [
+          "png",
+          "jpeg",
+          "jpg",
+          "webp"
+        ]
+      },
+      "image_url": {
+        "examples": [
+          "https://v3b.fal.media/files/b/0a8c3155/BTXNRrzOFsO6OvdSxdXmv_6ZcaGmrY.png"
+        ],
+        "type": "string",
+        "description": "Front view image of the object. JPG, PNG or WEBP, 128-5000 px per side, under 10 MB.",
+        "title": "Image Url"
+      },
+      "ao_strength": {
+        "default": 0,
+        "title": "Ao Strength",
+        "type": "number",
+        "description": "Ambient occlusion strength. Normal with view_images only.",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "face_count": {
+        "default": 2000000,
+        "title": "Face Count",
+        "type": "integer",
+        "description": "Target face count of the generated mesh.",
+        "minimum": 1000,
+        "maximum": 2000000
+      },
+      "generate_type": {
+        "default": "Normal",
+        "title": "Generate Type",
+        "type": "string",
+        "description": "Normal generates a textured model. Geometry generates an untextured model and ignores every texture option.",
+        "enum": [
+          "Normal",
+          "Geometry"
+        ]
+      },
+      "face_strict_mode": {
+        "title": "Face Strict Mode",
+        "type": "boolean",
+        "description": "Force the exact target face count. Otherwise the model adjusts the face count to the geometric error.",
+        "default": false
+      },
+      "bake_lighting": {
+        "title": "Bake Lighting",
+        "type": "boolean",
+        "description": "Keep the input image's lighting and shadows in the texture. Otherwise an unlit albedo texture is generated. Normal only.",
+        "default": false
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "thumbnail": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Preview image of the generated model."
+      },
+      "model_obj_zip": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "ZIP archive with the OBJ model, its MTL file and texture maps."
+      },
+      "model_glb": {
+        "$ref": "#/components/schemas/File",
+        "description": "Generated 3D model in GLB format."
+      }
+    },
+    "required": [
+      "model_glb"
+    ]
+  },
+  "schemas": {
+    "ViewImage": {
+      "title": "ViewImage",
+      "type": "object",
+      "x-fal-order-properties": [
+        "view",
+        "image_url"
+      ],
+      "required": [
+        "view",
+        "image_url"
+      ],
+      "properties": {
+        "image_url": {
+          "title": "Image Url",
+          "type": "string",
+          "description": "Image of the object from this view. JPG or PNG, 128-5000 px per side."
+        },
+        "view": {
+          "title": "View",
+          "type": "string",
+          "description": "Camera view of the image.",
+          "enum": [
+            "back",
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "left_front",
+            "right_front"
+          ]
+        }
+      }
+    },
+    "File": {
+      "title": "File",
+      "type": "object",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        }
+      }
+    }
+  }
+}

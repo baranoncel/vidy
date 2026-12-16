@@ -1,0 +1,179 @@
+{
+  "endpoint": "sonilo/v1.1/video-to-music",
+  "input": {
+    "properties": {
+      "prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt",
+        "description": "Optional text prompt steering the musical style. If omitted, a prompt is generated automatically from the video."
+      },
+      "video_url": {
+        "examples": [
+          "https://v3b.fal.media/files/b/0a9ddd00/2QssaYyFxstvVlmIraSns_Sonilo_Demo_Original_1.mp4"
+        ],
+        "title": "Video Url",
+        "description": "Public http(s) URL of the source video to score.",
+        "type": "string"
+      },
+      "prompt_influence": {
+        "maximum": 1,
+        "default": 0.5,
+        "title": "Prompt Influence",
+        "description": "Turn it up to match the text prompt",
+        "minimum": 0,
+        "type": "number"
+      },
+      "num_samples": {
+        "maximum": 3,
+        "default": 1,
+        "title": "Num Samples",
+        "description": "How many distinct music tracks to generate for the video.",
+        "minimum": 1,
+        "type": "integer"
+      },
+      "duration": {
+        "anyOf": [
+          {
+            "maximum": 600,
+            "minimum": 1,
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Duration",
+        "description": "Optional. Length (seconds) of the video segment to score. When set, scores a segment of this length starting at Start Offset (or from the beginning if Start Offset is unset). Defaults (None) to the rest of the video: the whole video when Start Offset is unset, or from Start Offset to the end when it is set."
+      },
+      "start_offset": {
+        "anyOf": [
+          {
+            "maximum": 600,
+            "minimum": 0,
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Start Offset",
+        "description": "Optional. Start scoring from this offset (seconds) into the video. Requires Start Offset + Duration <= Video Duration."
+      }
+    },
+    "required": [
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "audio": {
+        "examples": [
+          {
+            "file_name": "Sonilo_Demo_Original_1_gen.m4a",
+            "url": "https://v3b.fal.media/files/b/0a9ddd01/p5KXdY9tTYJH4f-ZQnZJ__Sonilo_Demo_Original_1_gen.m4a",
+            "file_size": 1138270,
+            "content_type": "audio/mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/Audio",
+        "description": "The first generated music track, for quick preview/playback."
+      },
+      "audios": {
+        "examples": [
+          [
+            {
+              "file_name": "Sonilo_Demo_Original_1_gen.m4a",
+              "url": "https://v3b.fal.media/files/b/0a9ddd01/p5KXdY9tTYJH4f-ZQnZJ__Sonilo_Demo_Original_1_gen.m4a",
+              "file_size": 1138270,
+              "content_type": "audio/mp4"
+            }
+          ]
+        ],
+        "title": "Audios",
+        "description": "All generated music tracks (AAC/m4a), one per sample.",
+        "items": {
+          "$ref": "#/components/schemas/Audio"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "audio",
+      "audios"
+    ]
+  },
+  "schemas": {
+    "Audio": {
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "url": {
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ]
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ]
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "Audio",
+      "type": "object",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ]
+    }
+  }
+}

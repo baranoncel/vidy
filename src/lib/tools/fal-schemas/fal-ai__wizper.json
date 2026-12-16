@@ -1,0 +1,354 @@
+{
+  "endpoint": "fal-ai/wizper",
+  "input": {
+    "properties": {
+      "chunk_level": {
+        "const": "segment",
+        "title": "Chunk Level",
+        "description": "Level of the chunks to return.",
+        "type": "string",
+        "default": "segment"
+      },
+      "task": {
+        "title": "Task",
+        "description": "Task to perform on the audio file. Either transcribe or translate.",
+        "type": "string",
+        "enum": [
+          "transcribe",
+          "translate"
+        ],
+        "default": "transcribe"
+      },
+      "version": {
+        "const": "3",
+        "title": "Version",
+        "description": "Version of the model to use. All of the models are the Whisper large variant.",
+        "type": "string",
+        "default": "3"
+      },
+      "max_segment_len": {
+        "maximum": 29,
+        "title": "Max Segment Len",
+        "minimum": 10,
+        "description": "Maximum speech segment duration in seconds before splitting.",
+        "type": "integer",
+        "default": 29
+      },
+      "audio_url": {
+        "title": "Audio Url",
+        "description": "URL of the audio file to transcribe. Supported formats: mp3, mp4, mpeg, mpga, m4a, wav or webm.",
+        "type": "string",
+        "examples": [
+          "https://ihlhivqvotguuqycfcvj.supabase.co/storage/v1/object/public/public-text-to-speech/scratch-testing/earth-history-19mins.mp3"
+        ]
+      },
+      "merge_chunks": {
+        "title": "Merge Chunks",
+        "description": "Whether to merge consecutive chunks. When enabled, chunks are merged if their combined duration does not exceed max_segment_len.",
+        "type": "boolean",
+        "default": true
+      },
+      "language": {
+        "examples": [
+          null
+        ],
+        "title": "Language",
+        "description": "\n        Language of the audio file.\n        If translate is selected as the task, the audio will be translated to\n        English, regardless of the language selected. If `None` is passed,\n        the language will be automatically detected. This will also increase\n        the inference time.\n        ",
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "af",
+              "am",
+              "ar",
+              "as",
+              "az",
+              "ba",
+              "be",
+              "bg",
+              "bn",
+              "bo",
+              "br",
+              "bs",
+              "ca",
+              "cs",
+              "cy",
+              "da",
+              "de",
+              "el",
+              "en",
+              "es",
+              "et",
+              "eu",
+              "fa",
+              "fi",
+              "fo",
+              "fr",
+              "gl",
+              "gu",
+              "ha",
+              "haw",
+              "he",
+              "hi",
+              "hr",
+              "ht",
+              "hu",
+              "hy",
+              "id",
+              "is",
+              "it",
+              "ja",
+              "jw",
+              "ka",
+              "kk",
+              "km",
+              "kn",
+              "ko",
+              "la",
+              "lb",
+              "ln",
+              "lo",
+              "lt",
+              "lv",
+              "mg",
+              "mi",
+              "mk",
+              "ml",
+              "mn",
+              "mr",
+              "ms",
+              "mt",
+              "my",
+              "ne",
+              "nl",
+              "nn",
+              "no",
+              "oc",
+              "pa",
+              "pl",
+              "ps",
+              "pt",
+              "ro",
+              "ru",
+              "sa",
+              "sd",
+              "si",
+              "sk",
+              "sl",
+              "sn",
+              "so",
+              "sq",
+              "sr",
+              "su",
+              "sv",
+              "sw",
+              "ta",
+              "te",
+              "tg",
+              "th",
+              "tk",
+              "tl",
+              "tr",
+              "tt",
+              "uk",
+              "ur",
+              "uz",
+              "vi",
+              "yi",
+              "yo",
+              "zh"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": "en"
+      }
+    },
+    "required": [
+      "audio_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "languages": {
+        "title": "Languages",
+        "description": "List of languages that the audio file is inferred to be. Defaults to null.",
+        "items": {
+          "type": "string",
+          "enum": [
+            "af",
+            "am",
+            "ar",
+            "as",
+            "az",
+            "ba",
+            "be",
+            "bg",
+            "bn",
+            "bo",
+            "br",
+            "bs",
+            "ca",
+            "cs",
+            "cy",
+            "da",
+            "de",
+            "el",
+            "en",
+            "es",
+            "et",
+            "eu",
+            "fa",
+            "fi",
+            "fo",
+            "fr",
+            "gl",
+            "gu",
+            "ha",
+            "haw",
+            "he",
+            "hi",
+            "hr",
+            "ht",
+            "hu",
+            "hy",
+            "id",
+            "is",
+            "it",
+            "ja",
+            "jw",
+            "ka",
+            "kk",
+            "km",
+            "kn",
+            "ko",
+            "la",
+            "lb",
+            "ln",
+            "lo",
+            "lt",
+            "lv",
+            "mg",
+            "mi",
+            "mk",
+            "ml",
+            "mn",
+            "mr",
+            "ms",
+            "mt",
+            "my",
+            "ne",
+            "nl",
+            "nn",
+            "no",
+            "oc",
+            "pa",
+            "pl",
+            "ps",
+            "pt",
+            "ro",
+            "ru",
+            "sa",
+            "sd",
+            "si",
+            "sk",
+            "sl",
+            "sn",
+            "so",
+            "sq",
+            "sr",
+            "su",
+            "sv",
+            "sw",
+            "ta",
+            "te",
+            "tg",
+            "th",
+            "tk",
+            "tl",
+            "tr",
+            "tt",
+            "uk",
+            "ur",
+            "uz",
+            "vi",
+            "yi",
+            "yo",
+            "zh"
+          ]
+        },
+        "type": "array"
+      },
+      "text": {
+        "title": "Text",
+        "description": "Transcription of the audio file",
+        "type": "string"
+      },
+      "chunks": {
+        "title": "Chunks",
+        "description": "Timestamp chunks of the audio file",
+        "items": {
+          "$ref": "#/components/schemas/WhisperChunk"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "text",
+      "chunks",
+      "languages"
+    ]
+  },
+  "schemas": {
+    "WhisperChunk": {
+      "title": "WhisperChunk",
+      "properties": {
+        "text": {
+          "title": "Text",
+          "description": "Transcription of the chunk",
+          "type": "string"
+        },
+        "timestamp": {
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Start and end timestamp of the chunk",
+          "type": "array",
+          "title": "Timestamp",
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "x-fal-order-properties": [
+        "timestamp",
+        "text"
+      ],
+      "required": [
+        "timestamp",
+        "text"
+      ],
+      "type": "object"
+    }
+  }
+}

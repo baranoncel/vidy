@@ -1,0 +1,262 @@
+{
+  "endpoint": "lightricks/ltx-2.5/image-to-video/pro",
+  "input": {
+    "properties": {
+      "fps": {
+        "title": "Frames per Second",
+        "default": 25,
+        "description": "The frames per second of the generated video.",
+        "type": "integer",
+        "enum": [
+          24,
+          25,
+          50
+        ]
+      },
+      "duration": {
+        "default": "auto",
+        "description": "The duration of the generated video in seconds, up to 10 seconds. Set to 'auto' to let the model choose the duration automatically.",
+        "title": "Duration",
+        "enum": [
+          6,
+          8,
+          10,
+          "auto"
+        ]
+      },
+      "prompt": {
+        "title": "Prompt",
+        "examples": [
+          "Periscope-level shot from behind tall grass of two Maasai warriors mid-leap during an adumu jumping dance, bodies fully airborne against a golden savanna sunset, red shuka robes frozen in motion, dust kicked up from the earth catching backlight, 85mm f/1.4 isolating the pair from a blurred circle of onlookers, Steve McCurry meets Emmanuel Lubezki"
+        ],
+        "maxLength": 5000,
+        "description": "The prompt to use for the generated video",
+        "type": "string",
+        "minLength": 1
+      },
+      "camera_motion": {
+        "description": "Optional camera motion applied to the generated video.",
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "dolly_in",
+              "dolly_out",
+              "dolly_left",
+              "dolly_right",
+              "jib_up",
+              "jib_down",
+              "static",
+              "focus_shift"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Camera Motion"
+      },
+      "image_url": {
+        "examples": [
+          "https://v3b.fal.media/files/b/0a90dd31/uJG2pMMJMcnVeC4PmwnAF_image_004.png"
+        ],
+        "description": "The URL of the start image to use for the generated video.",
+        "title": "Start Image URL",
+        "type": "string"
+      },
+      "generate_audio": {
+        "default": true,
+        "description": "Whether to generate audio for the generated video",
+        "type": "boolean",
+        "title": "Generate Audio"
+      },
+      "end_image_url": {
+        "description": "The URL of the end image to use for the generated video. When provided, generates a transition video between start and end frames.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "End Image URL"
+      },
+      "aspect_ratio": {
+        "title": "Aspect Ratio",
+        "default": "auto",
+        "description": "The aspect ratio of the generated video. If 'auto', the aspect ratio will be determined automatically based on the input image.",
+        "type": "string",
+        "enum": [
+          "auto",
+          "16:9",
+          "9:16"
+        ]
+      },
+      "resolution": {
+        "title": "Resolution",
+        "default": "1080p",
+        "description": "The resolution of the generated video.",
+        "type": "string",
+        "enum": [
+          "720p",
+          "1080p"
+        ]
+      }
+    },
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/VideoFile",
+        "examples": [
+          {
+            "url": "https://v3b.fal.media/files/b/0a90dd31/VUCTD0YYJIp_K4qQkkneL_wMVDWNRn.mp4",
+            "file_name": "VUCTD0YYJIp_K4qQkkneL_wMVDWNRn.mp4",
+            "content_type": "video/mp4"
+          }
+        ],
+        "description": "The generated video file"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "VideoFile": {
+      "title": "VideoFile",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "fps": {
+          "description": "The FPS of the video",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fps"
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "height": {
+          "description": "The height of the video",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Height"
+        },
+        "num_frames": {
+          "description": "The number of frames in the video",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Num Frames"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "width": {
+          "description": "The width of the video",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Width"
+        },
+        "duration": {
+          "description": "The duration of the video",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duration"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height",
+        "fps",
+        "duration",
+        "num_frames"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

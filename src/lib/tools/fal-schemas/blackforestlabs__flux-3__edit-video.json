@@ -1,0 +1,125 @@
+{
+  "endpoint": "blackforestlabs/flux-3/edit-video",
+  "input": {
+    "properties": {
+      "safety_tolerance": {
+        "default": 2,
+        "title": "Safety Tolerance",
+        "type": "integer",
+        "description": "The safety tolerance level for the generated video. 0 is the strictest and 4 is the most permissive.",
+        "minimum": 0,
+        "maximum": 4
+      },
+      "video_url": {
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/flux-3-red-panda.mp4"
+        ],
+        "type": "string",
+        "description": "URL of the input video. MP4, under 50 MB and under 15 seconds.",
+        "title": "Video URL"
+      },
+      "prompt": {
+        "examples": [
+          "Make it snow heavily; give the scene a cold winter palette."
+        ],
+        "type": "string",
+        "description": "The text prompt describing how to change the input video. The clip is re-rendered preserving motion, timing, and framing.",
+        "title": "Prompt",
+        "maxLength": 4096
+      }
+    },
+    "required": [
+      "prompt",
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "url": "https://storage.googleapis.com/falserverless/example_outputs/veo3-i2v-output.mp4"
+          }
+        ],
+        "description": "The generated video."
+      },
+      "seed": {
+        "title": "Seed",
+        "type": "integer",
+        "description": "The seed used for the generation."
+      }
+    },
+    "required": [
+      "video",
+      "seed"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        }
+      }
+    }
+  }
+}

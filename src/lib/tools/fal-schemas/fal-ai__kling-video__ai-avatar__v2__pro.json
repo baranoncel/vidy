@@ -1,0 +1,130 @@
+{
+  "endpoint": "fal-ai/kling-video/ai-avatar/v2/pro",
+  "input": {
+    "properties": {
+      "image_url": {
+        "type": "string",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/kling_ai_avatar_input.jpg"
+        ],
+        "_fal_ui_field": "image",
+        "title": "Image Url",
+        "description": "The URL of the image to use as your avatar"
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "description": "Disabling safety checks requires account authorization; unauthorized requests are always checked.",
+        "default": true
+      },
+      "audio_url": {
+        "type": "string",
+        "examples": [
+          "https://v3.fal.media/files/rabbit/9_0ZG_geiWjZOmn9yscO6_output.mp3"
+        ],
+        "_fal_ui_field": "audio",
+        "title": "Audio Url",
+        "description": "The URL of the audio file."
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "The prompt to use for the video generation.",
+        "default": "."
+      }
+    },
+    "required": [
+      "image_url",
+      "audio_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "duration": {
+        "type": "number",
+        "title": "Duration",
+        "description": "Duration of the output video in seconds."
+      },
+      "video": {
+        "examples": [
+          {
+            "url": "https://v3.fal.media/files/penguin/ln3x7H1p1jL0Pwo7675NI_output.mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/File",
+        "description": "The generated video"
+      }
+    },
+    "required": [
+      "video",
+      "duration"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "endpoint": "fal-ai/kling-video/create-voice",
+  "input": {
+    "properties": {
+      "enable_safety_checker": {
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "description": "Disabling safety checks requires account authorization; unauthorized requests are always checked.",
+        "default": true
+      },
+      "voice_url": {
+        "type": "string",
+        "examples": [
+          "https://v3b.fal.media/files/b/0a867736/_Wo19V-XrOVYZt6jKE8t5_kling_video.wav"
+        ],
+        "_fal_ui_field": "audio",
+        "title": "Voice Url",
+        "description": "URL of the voice audio file. Supports .mp3/.wav audio or .mp4/.mov video. Duration must be 5-30 seconds with clean, single-voice audio."
+      }
+    },
+    "required": [
+      "voice_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "voice_id": {
+        "type": "string",
+        "examples": [
+          "829877809978941442"
+        ],
+        "title": "Voice Id",
+        "description": "Unique identifier for the created voice"
+      }
+    },
+    "required": [
+      "voice_id"
+    ]
+  },
+  "schemas": {}
+}

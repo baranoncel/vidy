@@ -1,0 +1,139 @@
+{
+  "endpoint": "topaz/interpolate/video",
+  "input": {
+    "properties": {
+      "slowdown_factor": {
+        "title": "Slowdown Factor",
+        "maximum": 8,
+        "default": 1,
+        "description": "Slow-motion factor: 2 makes the output twice as long at the target FPS (2x slow motion), up to 8x. 1 keeps the original speed. The extra generated frames are billed like interpolated frames.",
+        "type": "integer",
+        "minimum": 1
+      },
+      "target_fps": {
+        "title": "Target Fps",
+        "maximum": 120,
+        "default": 60,
+        "description": "Target frames per second for the interpolated output.",
+        "type": "integer",
+        "minimum": 16
+      },
+      "model": {
+        "type": "string",
+        "default": "Apollo",
+        "description": "Frame interpolation model. Apollo is general-purpose; Chronos targets real-world motion; Aion handles extreme/complex motion.",
+        "title": "Model",
+        "enum": [
+          "Apollo",
+          "Chronos",
+          "Aion"
+        ]
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "video_url": {
+        "examples": [
+          "https://v3.fal.media/files/kangaroo/y5-1YTGpun17eSeggZMzX_video-1733468228.mp4"
+        ],
+        "description": "URL of the video to retime / interpolate",
+        "title": "Video Url",
+        "type": "string"
+      },
+      "H264_output": {
+        "default": false,
+        "description": "Whether to use H264 codec for output video. Default is H265.",
+        "title": "H264 Output",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "url": "https://v3.fal.media/files/penguin/ztj_LB4gQlW6HIfVs8zX4_upscaled.mp4"
+          }
+        ],
+        "description": "The upscaled video file"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

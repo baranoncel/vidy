@@ -1,0 +1,301 @@
+{
+  "endpoint": "veed/dubbing",
+  "input": {
+    "properties": {
+      "target_language": {
+        "description": "Language to dub into. This model has no regional dialects: a regional tag such as 'fr-FR' is accepted and dubbed in the base language ('fr').",
+        "examples": [
+          "es"
+        ],
+        "title": "Target Language",
+        "enum": [
+          "af",
+          "ar",
+          "as",
+          "ast",
+          "az",
+          "be",
+          "bg",
+          "bn",
+          "bs",
+          "ca",
+          "ceb",
+          "cs",
+          "cy",
+          "da",
+          "de",
+          "el",
+          "en",
+          "es",
+          "et",
+          "fa",
+          "fi",
+          "fil",
+          "fr",
+          "ga",
+          "gl",
+          "gu",
+          "ha",
+          "he",
+          "hi",
+          "hr",
+          "hu",
+          "hy",
+          "id",
+          "is",
+          "it",
+          "ja",
+          "jv",
+          "ka",
+          "kk",
+          "kn",
+          "ko",
+          "ky",
+          "lb",
+          "ln",
+          "lt",
+          "lv",
+          "mi",
+          "mk",
+          "ml",
+          "mn",
+          "mr",
+          "ms",
+          "mt",
+          "my",
+          "ne",
+          "nl",
+          "no",
+          "ny",
+          "oc",
+          "or",
+          "pa",
+          "pl",
+          "ps",
+          "pt",
+          "ro",
+          "ru",
+          "sd",
+          "sk",
+          "sl",
+          "so",
+          "sr",
+          "sv",
+          "sw",
+          "ta",
+          "te",
+          "tg",
+          "th",
+          "tl",
+          "tr",
+          "uk",
+          "ur",
+          "uz",
+          "vi",
+          "yo",
+          "yue",
+          "zh"
+        ],
+        "type": "string"
+      },
+      "keyterms": {
+        "description": "Names and terms to get right in the dub, such as brand, product or people's names: they help the speech recognition catch these words and the translation keep them as written. Up to 1,000 terms, each at most 50 characters and 5 words, without the characters < > { } [ ] \\.",
+        "title": "Keyterms",
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 1000,
+        "type": "array"
+      },
+      "video_url": {
+        "description": "Video to dub, 8 seconds to 10 minutes long and with speech in its audio track. The speech is translated into the target language, and the speakers' lips are synced to the dubbed voices.",
+        "maxLength": 2083,
+        "examples": [
+          "https://v3.fal.media/files/monkey/q1fDPhrpfjfsaRmbhTed4_influencer.mp4"
+        ],
+        "minLength": 1,
+        "title": "Video Url",
+        "format": "uri",
+        "type": "string"
+      },
+      "source_language": {
+        "description": "Language spoken in the video. 'auto' (the default) detects it; set it explicitly if detection picks the wrong language.",
+        "title": "Source Language",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "af",
+          "ar",
+          "as",
+          "ast",
+          "az",
+          "be",
+          "bg",
+          "bn",
+          "bs",
+          "ca",
+          "ceb",
+          "cs",
+          "cy",
+          "da",
+          "de",
+          "el",
+          "en",
+          "es",
+          "et",
+          "fa",
+          "fi",
+          "fil",
+          "fr",
+          "ga",
+          "gl",
+          "gu",
+          "ha",
+          "he",
+          "hi",
+          "hr",
+          "hu",
+          "hy",
+          "id",
+          "is",
+          "it",
+          "ja",
+          "jv",
+          "ka",
+          "kk",
+          "kn",
+          "ko",
+          "ky",
+          "lb",
+          "ln",
+          "lt",
+          "lv",
+          "mi",
+          "mk",
+          "ml",
+          "mn",
+          "mr",
+          "ms",
+          "mt",
+          "my",
+          "ne",
+          "nl",
+          "no",
+          "ny",
+          "oc",
+          "or",
+          "pa",
+          "pl",
+          "ps",
+          "pt",
+          "ro",
+          "ru",
+          "sd",
+          "sk",
+          "sl",
+          "so",
+          "sr",
+          "sv",
+          "sw",
+          "ta",
+          "te",
+          "tg",
+          "th",
+          "tl",
+          "tr",
+          "uk",
+          "ur",
+          "uz",
+          "vi",
+          "yo",
+          "yue",
+          "zh"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "video_url",
+      "target_language"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "description": "The dubbed video, with the speakers' lips synced to the translated speech",
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "properties": {
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "type": "object"
+    }
+  }
+}

@@ -22,12 +22,16 @@ function clipBasis(model: ToolModel): string {
   const quality = model.fields.find((f) => f.kind === "select" && f.name === "resolution");
   const qualityLabel = quality?.kind === "select" ? quality.options.find((o) => o.value === quality.default)?.label : undefined;
   const sound = model.fields.some((f) => f.name === "audio") ? " with sound" : "";
-  return `for a ${clipSeconds(model)} s ${qualityLabel ? `${qualityLabel} ` : ""}clip${sound}`;
+  // Models with a fixed clip length have no length field.
+  const length = Number.isFinite(clipSeconds(model)) && clipSeconds(model) > 0 ? `${clipSeconds(model)} s ` : "";
+  return `for a ${length}${qualityLabel ? `${qualityLabel} ` : ""}clip${sound}`;
 }
 
 const PRICE_EXAMPLES: Record<string, PriceExample> = {
   "text-to-video": { basis: clipBasis, values: { audio: true } },
   "image-to-video": { basis: clipBasis, values: { audio: true } },
+  "frames-to-video": { basis: clipBasis, values: { audio: true } },
+  "reference-to-video": { basis: clipBasis, values: { audio: true } },
   "ai-image-generator": { basis: "per image", values: { count: 1 } },
   "ai-image-editor": { basis: "per image" },
   "text-to-speech": { basis: "per 1,000 characters", values: { text: "x".repeat(1000) } },

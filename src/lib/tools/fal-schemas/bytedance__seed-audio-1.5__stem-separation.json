@@ -1,0 +1,230 @@
+{
+  "endpoint": "bytedance/seed-audio-1.5/stem-separation",
+  "input": {
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "default": "Split this audio into separate tracks for vocals, sound effects, and background music, and provide the name and content description for each track.",
+        "description": "Which tracks to separate and how to describe them.",
+        "title": "Prompt",
+        "maxLength": 10000
+      },
+      "output_format": {
+        "type": "string",
+        "default": "mp3",
+        "enum": [
+          "wav",
+          "mp3",
+          "pcm",
+          "ogg_opus"
+        ],
+        "description": "Output audio format.",
+        "title": "Output Format"
+      },
+      "sample_rate": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "enum": [
+              8000,
+              16000,
+              24000,
+              32000,
+              44100,
+              48000
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Sample rate of the output audio in Hz. Defaults to 44100, or 48000 for ogg_opus (the only rate ogg_opus supports).",
+        "title": "Sample Rate"
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker"
+      },
+      "audio_url": {
+        "type": "string",
+        "description": "Audio to split into stems (wav or mp3, 2-360s, up to 90MB).",
+        "title": "Audio URL",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/qwen3-tts/clone_in.mp3"
+        ]
+      }
+    },
+    "required": [
+      "audio_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "stems": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SeedAudioStem"
+        },
+        "description": "The separated tracks.",
+        "title": "Stems"
+      }
+    },
+    "required": [
+      "stems"
+    ]
+  },
+  "schemas": {
+    "SeedAudioStem": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Track type, e.g. speaker, sfx or bgm.",
+          "title": "Type"
+        },
+        "audio": {
+          "$ref": "#/components/schemas/AudioFile",
+          "description": "The separated track."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the track's content.",
+          "title": "Description"
+        }
+      },
+      "x-fal-order-properties": [
+        "audio",
+        "type",
+        "description"
+      ],
+      "required": [
+        "audio",
+        "type",
+        "description"
+      ],
+      "title": "SeedAudioStem"
+    },
+    "AudioFile": {
+      "type": "object",
+      "properties": {
+        "bitrate": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The bitrate of the audio (e.g., '192k' or 192000)",
+          "title": "Bitrate"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The duration of the audio",
+          "title": "Duration"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "sample_rate": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sample rate of the audio",
+          "title": "Sample Rate"
+        },
+        "channels": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of channels in the audio",
+          "title": "Channels"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "duration",
+        "channels",
+        "sample_rate",
+        "bitrate"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "AudioFile"
+    }
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "endpoint": "bria/upscale/image/exact",
+  "input": {
+    "properties": {
+      "input_sharpness": {
+        "title": "Input Sharpness",
+        "maximum": 1,
+        "description": "How sharp the image really is, as its real resolution relative to its size: 1 for a sharp image, 0.5 for one enlarged 2x before it got here. Lower values make the model draw more of the detail itself, and limit the result's size: the model draws 4x the real resolution, or about 4K if that is larger, and the result is never bigger. So 2000 x 2000 at upscale_factor 4 and input_sharpness 0.5 comes back at 4000 x 4000, not 8000 x 8000. From 0.95 up, sizes are the same as at 1. With upscale_factor empty, the default size counts from the real resolution too.",
+        "exclusiveMinimum": 0,
+        "default": 1,
+        "type": "number"
+      },
+      "preserve_alpha": {
+        "description": "Re-attach the image's transparency, resized to the result.",
+        "default": true,
+        "type": "boolean",
+        "title": "Preserve Alpha"
+      },
+      "upscale_factor": {
+        "title": "Upscale Factor",
+        "description": "How many times larger each side gets, from 1 to 4: 2 doubles the width and height. Leave it empty for about 4K: about 16.8 megapixels from images up to 3.8 megapixels, 2x from larger ones. Empty is not 2x: a 512 x 512 image comes back at 4096 x 4096, 8x larger; set 2 to double it. A result past 70 megapixels is lowered to fit. With input_sharpness below 1, a factor above about 4 x input_sharpness can come back smaller (see input_sharpness).",
+        "anyOf": [
+          {
+            "minimum": 1,
+            "maximum": 4,
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "seed": {
+        "minimum": 0,
+        "maximum": 4294967295,
+        "description": "The start noise's seed. Seeds differ in fine detail only.",
+        "default": 0,
+        "type": "integer",
+        "title": "Seed"
+      },
+      "output_format": {
+        "title": "Output Format",
+        "description": "png or jpeg. Leave it empty to keep the image's format: a JPEG comes back as a JPEG, anything else as a PNG. A JPEG has no transparency, so jpeg returns the image as preserve_alpha false does.",
+        "anyOf": [
+          {
+            "enum": [
+              "png",
+              "jpeg"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "sync_mode": {
+        "description": "Return the image inline instead of as a URL.",
+        "default": false,
+        "type": "boolean",
+        "title": "Sync Mode"
+      },
+      "image_url": {
+        "description": "The image to upscale (file or URL): at least 256 px a side and up to 16.8 megapixels. Very long, narrow images, from about 14:1, can be refused when their tiles would be longer than the model draws in one pass.",
+        "examples": [
+          "https://bria-test-images.s3.amazonaws.com/increase_res/playground/sample_input_1000x1250.png"
+        ],
+        "type": "string",
+        "title": "Image Url"
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "image": {
+        "description": "The upscaled image, a PNG or a JPEG (see output_format).",
+        "$ref": "#/components/schemas/Image"
+      }
+    },
+    "required": [
+      "image"
+    ]
+  },
+  "schemas": {
+    "Image": {
+      "required": [
+        "url"
+      ],
+      "type": "object",
+      "description": "Represents an image file.",
+      "title": "Image",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "height": {
+          "description": "The height of the image in pixels.",
+          "examples": [
+            1024
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Height"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "width": {
+          "description": "The width of the image in pixels.",
+          "examples": [
+            1024
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Width"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        }
+      }
+    }
+  }
+}

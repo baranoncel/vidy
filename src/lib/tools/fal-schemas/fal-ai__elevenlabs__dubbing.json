@@ -1,0 +1,205 @@
+{
+  "endpoint": "fal-ai/elevenlabs/dubbing",
+  "input": {
+    "properties": {
+      "audio_url": {
+        "description": "URL of the audio file to dub. Either audio_url or video_url must be provided.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Audio Url"
+      },
+      "video_url": {
+        "description": "URL of the video file to dub. Either audio_url or video_url must be provided. If both are provided, video_url takes priority.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Video Url",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/elevenlabs/e11_dubbing_in.mp4"
+        ]
+      },
+      "highest_resolution": {
+        "description": "Whether to use the highest resolution for dubbing.",
+        "type": "boolean",
+        "title": "Highest Resolution",
+        "default": true
+      },
+      "enable_safety_checker": {
+        "description": "Check input content for safety. Disabling requires account authorization.",
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "default": true
+      },
+      "source_lang": {
+        "description": "Source language code. If not provided, will be auto-detected.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Source Lang",
+        "examples": [
+          "en",
+          "es",
+          "fr"
+        ]
+      },
+      "num_speakers": {
+        "description": "Number of speakers in the audio. If not provided, will be auto-detected.",
+        "anyOf": [
+          {
+            "maximum": 50,
+            "type": "integer",
+            "minimum": 1
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Num Speakers"
+      },
+      "target_lang": {
+        "description": "Target language code for dubbing (ISO 639-1)",
+        "type": "string",
+        "examples": [
+          "es",
+          "fr",
+          "de",
+          "ja",
+          "pt",
+          "zh"
+        ],
+        "title": "Target Lang"
+      }
+    },
+    "required": [
+      "target_lang"
+    ]
+  },
+  "output": {
+    "properties": {
+      "audio": {
+        "description": "The dubbed audio file.",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "video": {
+        "description": "The dubbed video file. Will be populated if video_url was provided in the request.",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          {
+            "content_type": "video/mp4",
+            "file_size": 1344041,
+            "url": "https://storage.googleapis.com/falserverless/example_outputs/elevenlabs/e11_dubbing_out.mp4",
+            "file_name": "e11_dubbing_out.mp4"
+          }
+        ]
+      },
+      "target_lang": {
+        "description": "The target language of the dubbed content",
+        "type": "string",
+        "examples": [
+          "es"
+        ],
+        "title": "Target Lang"
+      }
+    },
+    "required": [
+      "target_lang"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size"
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name"
+        }
+      },
+      "type": "object",
+      "title": "File"
+    }
+  }
+}

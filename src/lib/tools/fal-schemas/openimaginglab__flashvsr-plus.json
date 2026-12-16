@@ -1,0 +1,203 @@
+{
+  "endpoint": "openimaginglab/flashvsr-plus",
+  "input": {
+    "properties": {
+      "enable_safety_checker": {
+        "type": "boolean",
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker"
+      },
+      "video_quality": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "maximum"
+        ],
+        "default": "high",
+        "description": "Output encoding quality.",
+        "title": "Video Quality"
+      },
+      "upscale_factor": {
+        "minimum": 1,
+        "type": "number",
+        "maximum": 4,
+        "title": "Upscale Factor",
+        "description": "Spatial upscaling factor. Output is capped at about 4K.",
+        "default": 2
+      },
+      "video_url": {
+        "type": "string",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/birefnet-video-input.mp4"
+        ],
+        "title": "Video Url",
+        "description": "The input video to upscale."
+      },
+      "video_output_type": {
+        "type": "string",
+        "enum": [
+          "X264 (.mp4)",
+          "VP9 (.webm)",
+          "PRORES4444 (.mov)",
+          "GIF (.gif)"
+        ],
+        "default": "X264 (.mp4)",
+        "description": "Output container/codec.",
+        "title": "Video Output Type"
+      },
+      "temporal_compression": {
+        "type": "integer",
+        "enum": [
+          1,
+          2,
+          4
+        ],
+        "default": 4,
+        "description": "Input frames per latent frame. Use 2 or 1 for large motion; inference cost rises about 2x or 4x.",
+        "title": "Temporal Compression"
+      },
+      "preserve_audio": {
+        "type": "boolean",
+        "default": true,
+        "description": "Copy the input audio track into the output.",
+        "title": "Preserve Audio"
+      },
+      "video_write_mode": {
+        "type": "string",
+        "enum": [
+          "fast",
+          "balanced",
+          "small"
+        ],
+        "default": "balanced",
+        "description": "Output write mode.",
+        "title": "Video Write Mode"
+      },
+      "sync_mode": {
+        "type": "boolean",
+        "default": false,
+        "description": "If `True`, the media will be returned inline and not stored in history.",
+        "title": "Sync Mode"
+      },
+      "color_fix": {
+        "type": "boolean",
+        "default": false,
+        "description": "Apply low-frequency wavelet color correction.",
+        "title": "Color Fix"
+      },
+      "seed": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed",
+        "description": "The random seed used for the generation process."
+      },
+      "model": {
+        "type": "string",
+        "enum": [
+          "turbo",
+          "base",
+          "v1"
+        ],
+        "default": "turbo",
+        "description": "turbo: fastest (hybrid sliding attention). base: highest quality. v1: FlashVSR v1.1 weights with the base configuration.",
+        "title": "Model"
+      }
+    },
+    "required": [
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "description": "The upscaled video."
+      },
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "description": "The random seed used for the generation process."
+      }
+    },
+    "required": [
+      "video",
+      "seed"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    }
+  }
+}

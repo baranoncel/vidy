@@ -8,6 +8,7 @@ vi.mock("./db", () => ({
 const { falToolPrices, exampleCoins } = await import("./tool-prices");
 const { FAL_TOOLS } = await import("./tools/fal-tools");
 const { falUsdToCoins } = await import("./pricing");
+const { DOCUMENTED_PRICES } = await import("../../scripts/lib/documented-prices");
 
 /** Coins for a run that costs fal `usd`, through the real markup. */
 const c = (usd: number) => falUsdToCoins(usd);
@@ -24,6 +25,7 @@ const PRICES: Record<string, [string, number]> = {
   "fal-ai/veo3.1/fast": ["per_second", 0.1],
   "fal-ai/veo3.1/fast/image-to-video": ["per_second", 0.1],
   "fal-ai/nano-banana": ["per_image", 0.0398],
+  "fal-ai/nano-banana/edit": ["per_image", 0.0398],
   "fal-ai/elevenlabs/tts/multilingual-v2": ["per_1k_chars", 0.1],
   "fal-ai/elevenlabs/music": ["per_minute", 0.6],
   "elevenlabs/sound-effects/v3": ["per_second", 0.002],
@@ -39,6 +41,8 @@ const PRICES: Record<string, [string, number]> = {
 beforeEach(() => {
   rows.length = 0;
   for (const [slug, [unit, unitPriceUsd]] of Object.entries(PRICES)) rows.push({ slug, unit, unitPriceUsd });
+  // Every other documented row, as the seed script writes it.
+  for (const [slug, d] of Object.entries(DOCUMENTED_PRICES)) if (!PRICES[slug]) rows.push({ slug, unit: d.unit, unitPriceUsd: d.unitPriceUsd });
 });
 
 const priceOf = async (toolId: string, slug: string) => (await falToolPrices(toolId)).find((p) => p.slug === slug);
@@ -84,6 +88,25 @@ describe("tool page prices", () => {
   it("quotes clean audio and transcription per minute", async () => {
     expect(await priceOf("clean-audio", "fal-ai/elevenlabs/audio-isolation")).toMatchObject({ coins: c(0.1) });
     expect(await priceOf("transcribe", "fal-ai/elevenlabs/speech-to-text")).toMatchObject({ coins: c(0.03) });
+  });
+  it("quotes Kling 4.5 frames-to-video at its default 5 s 1080p: 5 s x $0.197", async () => {
+    expect(await priceOf("frames-to-video", "kling/v4.5-preview/image-to-video")).toMatchObject({ coins: c(5 * 0.197), basis: "for a 5 s 1080p clip" });
+  });
+  it("quotes Veo 3.1 on its legacy $0.40/s row at 8 s 720p with sound", async () => {
+    expect(await priceOf("text-to-video", "fal-ai/veo3.1")).toMatchObject({ coins: c(8 * 0.4), basis: "for a 8 s 720p clip with sound" });
+  });
+  it("quotes fixed-length clips without a length: Veo reference is always 8 s, Hailuo is per clip", async () => {
+    expect(await priceOf("reference-to-video", "fal-ai/veo3.1/reference-to-video")).toMatchObject({ coins: c(8 * 0.4), basis: "for a 720p clip with sound" });
+    expect(await priceOf("image-to-video", "fal-ai/minimax/hailuo-2.3/pro/image-to-video")).toMatchObject({ coins: c(0.49), basis: "for a clip" });
+  });
+  it("quotes Grok reference-to-video with one reference image: 6 s x $0.08 + $0.01", async () => {
+    expect(await priceOf("reference-to-video", "xai/grok-imagine-video/v1.5/reference-to-video")).toMatchObject({ coins: c(6 * 0.08 + 0.01), basis: "for a 6 s 480p clip with sound" });
+  });
+  it("quotes every model of the video and image tools", async () => {
+    for (const id of ["text-to-video", "image-to-video", "frames-to-video", "reference-to-video", "ai-image-generator", "ai-image-editor"]) {
+      const priced = new Set((await falToolPrices(id)).map((p) => p.slug));
+      for (const m of FAL_TOOLS[id].models) expect(priced.has(m.slug), `${id} ${m.slug}`).toBe(true);
+    }
   });
   it("shows no price for a tool whose billing is not verified", async () => {
     expect(await falToolPrices("video-background-remover")).toEqual([]);

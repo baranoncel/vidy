@@ -1,0 +1,303 @@
+{
+  "endpoint": "minimax/h3-max/insert-video",
+  "input": {
+    "properties": {
+      "enable_prompt_expansion": {
+        "default": true,
+        "title": "Enable Prompt Expansion",
+        "type": "boolean"
+      },
+      "reference_image_urls": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Reference Image Urls",
+        "type": "array",
+        "maxItems": 9
+      },
+      "duration": {
+        "minimum": 5,
+        "default": 5,
+        "title": "Duration",
+        "type": "number",
+        "maximum": 13
+      },
+      "resume_time": {
+        "exclusiveMinimum": 1.625,
+        "title": "Resume Time",
+        "type": "number",
+        "maximum": 60
+      },
+      "seed": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "integer",
+            "maximum": 2147483647
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed"
+      },
+      "reference_video_urls": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Reference Video Urls",
+        "type": "array",
+        "maxItems": 3
+      },
+      "start_time": {
+        "minimum": 1.625,
+        "title": "Start Time",
+        "type": "number",
+        "maximum": 60
+      },
+      "color_match": {
+        "default": true,
+        "title": "Color Match",
+        "type": "boolean"
+      },
+      "prompt": {
+        "anyOf": [
+          {
+            "minLength": 1,
+            "maxLength": 50000,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt"
+      },
+      "video_url": {
+        "minLength": 1,
+        "title": "Video Url",
+        "type": "string"
+      },
+      "resolution": {
+        "enum": [
+          "480p",
+          "768p"
+        ],
+        "default": "768p",
+        "title": "Resolution",
+        "type": "string"
+      }
+    },
+    "required": [
+      "video_url",
+      "start_time",
+      "resume_time"
+    ]
+  },
+  "output": {
+    "properties": {
+      "duration": {
+        "title": "Duration",
+        "type": "number"
+      },
+      "resume_time": {
+        "title": "Resume Time",
+        "type": "number"
+      },
+      "seed": {
+        "title": "Seed",
+        "type": "integer"
+      },
+      "height": {
+        "title": "Height",
+        "type": "integer"
+      },
+      "frame_count": {
+        "title": "Frame Count",
+        "type": "integer"
+      },
+      "timings": {
+        "title": "Timings",
+        "additionalProperties": {
+          "type": "number"
+        },
+        "type": "object"
+      },
+      "expanded_prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Expanded Prompt"
+      },
+      "injected_duration": {
+        "title": "Injected Duration",
+        "type": "number"
+      },
+      "start_time": {
+        "title": "Start Time",
+        "type": "number"
+      },
+      "video": {
+        "$ref": "#/components/schemas/VideoFile"
+      },
+      "width": {
+        "title": "Width",
+        "type": "integer"
+      },
+      "source": {
+        "title": "Source",
+        "type": "object"
+      }
+    },
+    "required": [
+      "video",
+      "seed",
+      "width",
+      "height",
+      "frame_count",
+      "duration",
+      "start_time",
+      "resume_time",
+      "injected_duration",
+      "source",
+      "timings"
+    ]
+  },
+  "schemas": {
+    "VideoFile": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height",
+        "fps",
+        "duration",
+        "num_frames"
+      ],
+      "properties": {
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duration",
+          "description": "The duration of the video"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Height",
+          "description": "The height of the video"
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "num_frames": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Num Frames",
+          "description": "The number of frames in the video"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fps",
+          "description": "The FPS of the video"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Width",
+          "description": "The width of the video"
+        }
+      },
+      "title": "VideoFile",
+      "type": "object",
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

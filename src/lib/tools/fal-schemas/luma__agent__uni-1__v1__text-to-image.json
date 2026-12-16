@@ -1,0 +1,182 @@
+{
+  "endpoint": "luma/agent/uni-1/v1/text-to-image",
+  "input": {
+    "properties": {
+      "enable_safety_checker": {
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "default": true
+      },
+      "reference_image_urls": {
+        "description": "Optional list of reference image URLs used to guide the generation.",
+        "anyOf": [
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 9
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Reference Image Urls"
+      },
+      "aspect_ratio": {
+        "description": "Aspect ratio of the generated image.",
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "3:1",
+              "2:1",
+              "16:9",
+              "3:2",
+              "1:1",
+              "2:3",
+              "9:16",
+              "1:2",
+              "1:3"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Aspect Ratio",
+        "examples": [
+          "16:9"
+        ]
+      },
+      "prompt": {
+        "description": "Text prompt describing the image to generate.",
+        "examples": [
+          "A manga panel of a stoic samurai overlooking a neon cyberpunk city at dusk."
+        ],
+        "minLength": 1,
+        "type": "string",
+        "maxLength": 6000,
+        "title": "Prompt"
+      },
+      "output_format": {
+        "description": "Encoding format of the generated image.",
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "png",
+              "jpeg"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Output Format"
+      },
+      "enable_web_search": {
+        "description": "When true, the model may consult the web for references.",
+        "type": "boolean",
+        "title": "Enable Web Search",
+        "default": false
+      },
+      "style": {
+        "description": "Visual style of the generated image.",
+        "enum": [
+          "auto",
+          "manga"
+        ],
+        "type": "string",
+        "title": "Style",
+        "default": "auto"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "images": {
+        "description": "The generated image(s).",
+        "items": {
+          "$ref": "#/components/schemas/File"
+        },
+        "type": "array",
+        "title": "Images"
+      }
+    },
+    "required": [
+      "images"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        }
+      },
+      "type": "object",
+      "title": "File"
+    }
+  }
+}

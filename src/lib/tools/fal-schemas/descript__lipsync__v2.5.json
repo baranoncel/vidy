@@ -1,0 +1,138 @@
+{
+  "endpoint": "descript/lipsync/v2.5",
+  "input": {
+    "properties": {
+      "sync_mode": {
+        "enum": [
+          "cut_off",
+          "loop",
+          "bounce",
+          "silence",
+          "remap"
+        ],
+        "default": "silence",
+        "examples": [
+          "loop"
+        ],
+        "title": "Sync Mode",
+        "type": "string",
+        "description": "What to do when the video and the audio differ in length. `cut_off`: the output is the shorter of the two. `loop`: the output is the audio's length; a shorter video restarts from its first frame until the audio ends, a longer video is cut. `bounce`: as `loop`, but a shorter video plays forward, then backward, and repeats, so it has no jump where it restarts. `silence`: the output is the longer of the two; a shorter video bounces as in `bounce`, shorter audio is padded with silence and the mouth rests. `remap`: the output is the audio's length; the video is slowed down or sped up to fit it by repeating or dropping frames, from 0.5x to 2x speed, and a request outside that range is rejected; the whole video is read, so it must also run no longer than 600 s. The audio is never looped or changed in speed. The output, which is what is billed, must run from 0.54 s to 600 s in every mode."
+      },
+      "video_url": {
+        "examples": [
+          "https://v3.fal.media/files/<sample>/face.mp4"
+        ],
+        "title": "Video Url",
+        "type": "string",
+        "description": "URL of the video to lip-sync, up to 2 GiB. It needs one visible face that the tracker can follow, with a face crop of at least 64 px. `sync_mode` sets the output length, which must run from 0.54 s to 600 s; a longer request is rejected, not cut. Inputs that fail these checks return 422 and are not billed."
+      },
+      "audio_url": {
+        "examples": [
+          "https://v3.fal.media/files/<sample>/speech.wav"
+        ],
+        "title": "Audio Url",
+        "type": "string",
+        "description": "URL of the speech the lips should follow: an audio file, or a video file whose first audio track is used, up to 2 GiB. It replaces the video's audio; `sync_mode` says how a length mismatch is handled."
+      }
+    },
+    "required": [
+      "video_url",
+      "audio_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "duration_seconds": {
+        "examples": [
+          32
+        ],
+        "title": "Duration Seconds",
+        "type": "number",
+        "description": "Length of the output in seconds, which is the billed quantity."
+      },
+      "video": {
+        "examples": [
+          {
+            "url": "https://v3.fal.media/files/<sample>/out.mp4",
+            "content_type": "video/mp4",
+            "file_name": "out.mp4",
+            "file_size": 9876543
+          }
+        ],
+        "description": "The lip-synced video: MP4 (H.264, AAC audio) at 24 fps, at the source frame size (an odd side comes back 1 px larger), with the source's color tags.",
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video",
+      "duration_seconds"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        }
+      },
+      "title": "File",
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    }
+  }
+}

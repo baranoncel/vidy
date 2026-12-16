@@ -1,0 +1,271 @@
+{
+  "endpoint": "ideogram/v4/instant",
+  "input": {
+    "properties": {
+      "expansion_model": {
+        "type": "string",
+        "default": "Medium",
+        "enum": [
+          "None",
+          "Medium"
+        ],
+        "examples": [
+          "Medium"
+        ],
+        "title": "Expansion Model",
+        "description": "Which model expands the prompt. 'None' disables expansion; 'Medium' uses the fast magic prompt model."
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "default": true,
+        "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked.",
+        "title": "Enable Safety Checker"
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ],
+        "description": "The format of the generated image.",
+        "title": "Output Format"
+      },
+      "seed": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The seed to use for generation. If not provided, a random seed will be used.",
+        "title": "Seed"
+      },
+      "num_images": {
+        "type": "integer",
+        "minimum": 1,
+        "default": 1,
+        "description": "Number of images to generate.",
+        "title": "Number of Images",
+        "maximum": 4
+      },
+      "sync_mode": {
+        "type": "boolean",
+        "default": false,
+        "description": "If `True`, the image is returned as a data URI and is not stored.",
+        "title": "Sync Mode"
+      },
+      "prompt": {
+        "type": "string",
+        "examples": [
+          "A red panda perched on a mossy branch in a misty forest at sunrise"
+        ],
+        "title": "Prompt",
+        "description": "The prompt to generate an image from."
+      },
+      "image_size": {
+        "default": "square_hd",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageSize"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ]
+          }
+        ],
+        "x-fal": {
+          "min_width": 512,
+          "min_height": 512,
+          "max_height": 2048,
+          "multiple_of": 16,
+          "max_width": 2048
+        },
+        "description": "The resolution of the generated image.",
+        "title": "Image Size"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "has_nsfw_concepts": {
+        "type": "array",
+        "items": {
+          "type": "boolean"
+        },
+        "description": "Whether the generated images contain NSFW concepts.",
+        "title": "Has Nsfw Concepts"
+      },
+      "seed": {
+        "type": "integer",
+        "description": "\n            Seed of the generated Image. It will be the same value of the one passed in the\n            input or the randomly generated that was used in case none was passed.\n        ",
+        "title": "Seed"
+      },
+      "prompt": {
+        "type": "string",
+        "description": "The prompt used for generating the image.",
+        "title": "Prompt"
+      },
+      "timings": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number"
+        },
+        "title": "Timings"
+      },
+      "images": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ImageFile"
+        },
+        "examples": [
+          [
+            {
+              "url": "https://v3b.fal.media/files/b/0a9c92b2/JLDtkHeeec2BL7ZX3PyvI_KzumHcSa.jpg"
+            }
+          ]
+        ],
+        "title": "Images",
+        "description": "The generated images."
+      }
+    },
+    "required": [
+      "images",
+      "timings",
+      "seed",
+      "has_nsfw_concepts",
+      "prompt"
+    ]
+  },
+  "schemas": {
+    "ImageSize": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "type": "integer",
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "description": "The height of the generated image.",
+          "title": "Height",
+          "maximum": 14142
+        },
+        "width": {
+          "type": "integer",
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "description": "The width of the generated image.",
+          "title": "Width",
+          "maximum": 14142
+        }
+      },
+      "x-fal-order-properties": [
+        "width",
+        "height"
+      ],
+      "title": "ImageSize"
+    },
+    "ImageFile": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The height of the image",
+          "title": "Height"
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The width of the image",
+          "title": "Width"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "title": "ImageFile"
+    }
+  }
+}

@@ -1,0 +1,343 @@
+{
+  "endpoint": "fal-ai/heygen/avatar4/image-to-video",
+  "input": {
+    "properties": {
+      "resolution": {
+        "type": "string",
+        "enum": [
+          "360p",
+          "480p",
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "title": "Resolution",
+        "description": "Video resolution preset. Options: 360p, 480p, 540p, 720p, 1080p",
+        "default": "720p"
+      },
+      "talking_style": {
+        "type": "string",
+        "enum": [
+          "stable",
+          "expressive"
+        ],
+        "title": "Talking Style",
+        "description": "Talking style - 'stable' for minimal movement, 'expressive' for more animation",
+        "default": "stable"
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "default": true
+      },
+      "background": {
+        "$ref": "#/components/schemas/AvatarIVBackground",
+        "description": "Background configuration"
+      },
+      "expression": {
+        "anyOf": [
+          {
+            "const": "happy",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Expression",
+        "description": "Facial expression"
+      },
+      "audio_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Audio Url",
+        "description": "URL of an audio file for the avatar to lip-sync to. When provided, overrides prompt and voice."
+      },
+      "image_url": {
+        "type": "string",
+        "examples": [
+          "https://v3b.fal.media/files/b/0a90062c/A7EIviZqNxZ2HAs0yHeZ6_77a05b99-8588-4ffc-90aa-be7f9d34e9d3.png"
+        ],
+        "title": "Image Url",
+        "description": "URL of the image to animate. The image should contain a clear face."
+      },
+      "aspect_ratio": {
+        "type": "string",
+        "enum": [
+          "16:9",
+          "9:16",
+          "4:5",
+          "5:4",
+          "1:1",
+          "auto"
+        ],
+        "title": "Aspect Ratio",
+        "description": "Aspect ratio of the output video. Supported values: '16:9', '9:16', '4:5', '5:4', '1:1', and 'auto'. 'auto' preserves the source aspect ratio when HeyGen can read it, falling back to '16:9' otherwise.",
+        "default": "16:9"
+      },
+      "voice": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          "Melissa"
+        ],
+        "enum": [
+          "Warm Pro Narrator",
+          "Chill Brian",
+          "Ivy",
+          "John Doe",
+          "Monika Sogam",
+          "Hope ",
+          "Archer ",
+          "Brittney",
+          "Patrick",
+          "David Castlemore",
+          "Michael C",
+          "Adam Stone ",
+          "Juniper",
+          "Cassidy ",
+          "Jessica Anne Bogart",
+          "Arabella",
+          "Andrew",
+          "Spuds Oxley ",
+          "Grace Elder",
+          "Helen",
+          "Canyon Rivers",
+          "Derya - Lifelike - Excited \ud83e\udd29",
+          "Mellow Marcus",
+          "Jack Sterling - Broadcaster \ud83c\udf99\ufe0f",
+          "Brenda - UGC - 1.mp4",
+          "Reid",
+          "Reagan",
+          "Terry",
+          "Jenny",
+          "Radio Rick",
+          "Denise",
+          "Tim in car - Excited \ud83e\udd29",
+          "Iskander",
+          "Thompson",
+          "Delicate Daisy - Excited \ud83e\udd29",
+          "Kingston",
+          "George UGC 1",
+          "Bold Blake",
+          "Jane",
+          "Expressive Evan",
+          "Marianne - IA",
+          "Aaron",
+          "Modern Recipe Host - Voice 1",
+          "Willow",
+          "Cute Chloe - Friendly \ud83d\ude0a",
+          "Rafael",
+          "June - Lifelike",
+          "Crisp Chloe",
+          "Slick Simon",
+          "Nassim - Informative",
+          "Baritone Ben",
+          "Maxwell",
+          "Ellie Faye - Excited \ud83e\udd29",
+          "Milani",
+          "Feisty Fiona - Excited \ud83e\udd29",
+          "Professor Dean",
+          "Rose - UGC - 1.mp4",
+          "Shona",
+          "Hudson Wilder",
+          "Ann - IA",
+          "Alastair Kensington",
+          "Oxley",
+          "Christina",
+          "Andrew Rizz ",
+          "Peyton",
+          "Gerardo - Outdoor",
+          "Chloe - Lifelike",
+          "Stephanie",
+          "Anthony - IA",
+          "Signal - Voice 1",
+          "Luca",
+          "Lisa - Voice 1",
+          "T.W.Tucker",
+          "Jack Sullivan - Serious \ud83d\ude10",
+          "Winter",
+          "Mireia - Lifelike",
+          "Georgia",
+          "Stella",
+          "Masha - Lifelike",
+          "Charming Charles - Friendly \ud83d\ude0a",
+          "Serenity",
+          "Annie - Excited",
+          "Ralph",
+          "Bethany",
+          "Dominic",
+          "Mason Finn",
+          "Leena",
+          "Veteran Victor",
+          "Tamara",
+          "Nik Public",
+          "Calm Chloe",
+          "Sevik",
+          "Reilly",
+          "Raul",
+          "Imposing Ian",
+          "Relaxed Ray",
+          "Dexter - Professional",
+          "Relaxed Rick",
+          "Edwin",
+          "Rupert Blackwood",
+          "Ginny",
+          "Hope"
+        ],
+        "title": "Voice",
+        "description": "Name of the voice to use for the avatar"
+      },
+      "prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          "Hey friends! Welcome to the GPU force podcast and today we are going to discuss about the rising GPU cost!"
+        ],
+        "title": "Prompt",
+        "description": "The text the avatar will speak"
+      },
+      "caption": {
+        "type": "boolean",
+        "title": "Caption",
+        "description": "Whether to add captions to the video",
+        "default": false
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "examples": [
+          {
+            "file_name": "output.mp4",
+            "url": "https://v3b.fal.media/files/b/0a900636/DUES0_z4i7FWnife02ieH_output.mp4",
+            "content_type": "video/mp4",
+            "file_size": 2466524
+          }
+        ],
+        "$ref": "#/components/schemas/File",
+        "description": "The generated video file"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "AvatarIVBackground": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "color",
+            "image",
+            "video"
+          ],
+          "title": "Type",
+          "description": "Type of background",
+          "default": "color"
+        },
+        "value": {
+          "type": "string",
+          "title": "Value",
+          "description": "Background value - hex color for 'color' type, URL for 'image' or 'video' type",
+          "default": "#FFFFFF"
+        }
+      },
+      "title": "AvatarIVBackground",
+      "x-fal-order-properties": [
+        "type",
+        "value"
+      ]
+    },
+    "File": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        }
+      },
+      "title": "File",
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ]
+    }
+  }
+}

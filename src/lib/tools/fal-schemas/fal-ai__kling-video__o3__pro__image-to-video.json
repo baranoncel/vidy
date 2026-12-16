@@ -1,0 +1,260 @@
+{
+  "endpoint": "fal-ai/kling-video/o3/pro/image-to-video",
+  "input": {
+    "properties": {
+      "enable_safety_checker": {
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "description": "Disabling safety checks requires account authorization; unauthorized requests are always checked.",
+        "default": true
+      },
+      "end_image_url": {
+        "anyOf": [
+          {
+            "limit_description": "Max file size: 50.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s",
+            "type": "string",
+            "_fal_ui_field": "image",
+            "x-fal": {
+              "timeout": 20,
+              "min_height": 300,
+              "max_file_size": 52428800,
+              "min_aspect_ratio": 0.4,
+              "max_aspect_ratio": 2.5,
+              "min_width": 300
+            },
+            "ui": {
+              "field": "image"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "End Image Url",
+        "description": "URL of the end frame image (optional)."
+      },
+      "image_url": {
+        "limit_description": "Max file size: 50.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s",
+        "_fal_ui_field": "image",
+        "examples": [
+          "https://v3b.fal.media/files/b/0a8cfd5a/8ABMp4n9rh3kfD2Rq8fHd_start_frame.png"
+        ],
+        "description": "URL of the start frame image.",
+        "type": "string",
+        "x-fal": {
+          "timeout": 20,
+          "min_height": 300,
+          "max_file_size": 52428800,
+          "min_aspect_ratio": 0.4,
+          "max_aspect_ratio": 2.5,
+          "min_width": 300
+        },
+        "title": "Image Url"
+      },
+      "duration": {
+        "title": "Duration",
+        "type": "string",
+        "examples": [
+          "10"
+        ],
+        "enum": [
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15"
+        ],
+        "default": "5",
+        "description": "Video duration in seconds (3-15s)."
+      },
+      "generate_audio": {
+        "type": "boolean",
+        "title": "Generate Audio",
+        "description": "Whether to generate native audio for the video.",
+        "default": false
+      },
+      "shot_type": {
+        "type": "string",
+        "enum": [
+          "customize",
+          "intelligent"
+        ],
+        "title": "Shot Type",
+        "description": "The type of multi-shot video generation. 'intelligent' lets the model automatically determine shot structure.",
+        "default": "customize"
+      },
+      "prompt": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 2500
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          "The character walks forward slowly, with the camera following from behind."
+        ],
+        "title": "Prompt",
+        "description": "Text prompt for video generation. Either prompt or multi_prompt must be provided, but not both."
+      },
+      "multi_prompt": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KlingV3MultiPromptElement"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          null
+        ],
+        "title": "Multi Prompt",
+        "description": "List of prompts for multi-shot video generation."
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "examples": [
+          {
+            "file_name": "output.mp4",
+            "url": "https://v3b.fal.media/files/b/0a8d0278/pgIO9yOXTFCTetKBsqDwX_output.mp4",
+            "file_size": 12037975,
+            "content_type": "video/mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/File",
+        "description": "The generated video."
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "KlingV3MultiPromptElement": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "type": "string",
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+            "14",
+            "15"
+          ],
+          "title": "Duration",
+          "description": "The duration of this shot in seconds",
+          "default": "5"
+        },
+        "prompt": {
+          "type": "string",
+          "title": "Prompt",
+          "description": "The prompt for this shot."
+        }
+      },
+      "x-fal-order-properties": [
+        "prompt",
+        "duration"
+      ],
+      "required": [
+        "prompt"
+      ],
+      "title": "KlingV3MultiPromptElement"
+    },
+    "File": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    }
+  }
+}

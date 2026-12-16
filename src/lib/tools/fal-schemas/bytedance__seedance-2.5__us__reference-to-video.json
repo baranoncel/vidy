@@ -1,0 +1,329 @@
+{
+  "endpoint": "bytedance/seedance-2.5/us/reference-to-video",
+  "input": {
+    "properties": {
+      "generate_audio": {
+        "description": "Whether to generate synchronized audio for the video, including sound effects, ambient sounds, and lip-synced speech. The cost of video generation is the same regardless of whether audio is generated or not.",
+        "type": "boolean",
+        "default": true,
+        "title": "Generate Audio"
+      },
+      "resolution": {
+        "enum": [
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "type": "string",
+        "default": "720p",
+        "description": "Video resolution - 480p for faster generation, 720p for balance, 1080p for high quality, 4k for highest quality.",
+        "title": "Resolution"
+      },
+      "draft": {
+        "description": "Generate a draft preview at 480p, overriding resolution. Returns a draft_id for completing the draft at 1080p or 4k within 14 days.",
+        "type": "boolean",
+        "default": false,
+        "title": "Draft"
+      },
+      "end_user_id": {
+        "description": "The unique user ID of the end user.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "End User Id"
+      },
+      "video_urls": {
+        "description": "Reference videos to guide video generation. Refer to them in the prompt as @Video1, @Video2, etc. Supported formats: MP4, MOV. Up to 10 videos. Each video must be 1.8 to 30.2 seconds and no larger than 200 MB; combined duration must not exceed 30.2 seconds. An extension with a single video accepts up to 120 seconds; only its last 30.2 seconds are sent to the model. Dimensions must be 300 to 6,000 pixels per side, aspect ratio 0.4 to 2.5, and frame rate 24 to 60 FPS.",
+        "type": "array",
+        "items": {
+          "type": "string",
+          "_fal_ui_field": "video"
+        },
+        "title": "Video Urls"
+      },
+      "image_urls": {
+        "description": "Reference images to guide video generation. Refer to them in the prompt as @Image1, @Image2, etc. Supported formats: JPG, PNG, WebP, BMP, TIFF, GIF, HEIC, HEIF. Max 30 MB per image. Up to 30 images. Total files across all modalities must not exceed 50.",
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "examples": [
+          [
+            "https://v3b.fal.media/files/b/0a8eba37/Cqg-4Uwzyz4DELfceT1CF_a17e588773ec45b1a9e6f100a787b80b.jpg"
+          ]
+        ],
+        "title": "Image Urls"
+      },
+      "aspect_ratio": {
+        "enum": [
+          "auto",
+          "21:9",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ],
+        "description": "The aspect ratio of the generated video. Use 16:9 for landscape, 9:16 for portrait/vertical, 1:1 for square, 21:9 for ultrawide cinematic, or auto to let the model decide.",
+        "type": "string",
+        "default": "auto",
+        "title": "Aspect Ratio"
+      },
+      "output_format": {
+        "enum": [
+          "mp4",
+          "mov"
+        ],
+        "description": "Output video format. 'mp4' is broadly compatible with browsers, mobile devices and media players. 'mov' targets professional post-production such as color grading, keying and compositing, but may not be supported by all players.",
+        "type": "string",
+        "default": "mp4",
+        "examples": [
+          "mp4",
+          "mov"
+        ],
+        "title": "Output Format"
+      },
+      "audio_urls": {
+        "description": "Reference audio to guide video generation. Refer to them in the prompt as @Audio1, @Audio2, etc. Supported formats: MP3, WAV. Up to 10 files. Each file must be 1.8 to 30.2 seconds and no larger than 15 MB; combined duration must not exceed 30.2 seconds.",
+        "type": "array",
+        "items": {
+          "type": "string",
+          "_fal_ui_field": "audio"
+        },
+        "title": "Audio Urls"
+      },
+      "duration": {
+        "enum": [
+          "auto",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30"
+        ],
+        "type": "string",
+        "default": "auto",
+        "description": "Duration of the video in seconds. Supports 4 to 30 seconds, or auto to let the model decide based on the prompt.",
+        "title": "Duration"
+      },
+      "prompt": {
+        "description": "The text prompt used to generate the video.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          "An octopus finds a football in the ocean and excitedly calls its octopus friends to come and play. Cut scene to an octopus football game under the sea."
+        ],
+        "title": "Prompt"
+      },
+      "codec": {
+        "enum": [
+          "auto",
+          "H264",
+          "H265"
+        ],
+        "description": "'auto' uses the default video codec; US backend output is kept unchanged. 'H264' and 'H265' select H.264 and H.265 respectively.",
+        "type": "string",
+        "default": "auto",
+        "examples": [
+          "auto",
+          "H264",
+          "H265"
+        ],
+        "title": "Codec"
+      },
+      "seed": {
+        "description": "Random seed for reproducibility. Note that results may still vary slightly even with the same seed.",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed"
+      },
+      "return_last_frame": {
+        "description": "If true, also return the last frame of the generated video as an image.",
+        "type": "boolean",
+        "default": false,
+        "title": "Return Last Frame"
+      },
+      "task": {
+        "enum": [
+          "auto",
+          "reference",
+          "editing",
+          "extension"
+        ],
+        "type": "string",
+        "default": "reference",
+        "description": "The type of video generation task. Reference uses the supplied media as guidance. Editing modifies a reference video and automatically coerces aspect_ratio and duration to auto. Extension continues a reference video and automatically coerces aspect_ratio to auto. Auto leaves the task type unset so the model decides it from the prompt and references.",
+        "title": "Task"
+      },
+      "bitrate_mode": {
+        "enum": [
+          "standard",
+          "high"
+        ],
+        "description": "Output bitrate mode. 'high' requests a higher-quality, larger-file encode from the model; 'standard' uses the default bitrate.",
+        "type": "string",
+        "default": "standard",
+        "examples": [
+          "standard"
+        ],
+        "title": "Bitrate Mode"
+      }
+    },
+    "required": []
+  },
+  "output": {
+    "properties": {
+      "last_frame": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The last frame of the generated video, when return_last_frame is true."
+      },
+      "draft_id": {
+        "description": "The draft ID, or null when draft mode is disabled. Complete this draft within 14 days using the same account.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Draft Id"
+      },
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "url": "https://storage.googleapis.com/falserverless/example_outputs/bytedance/seedance_2/output.mp4"
+          }
+        ],
+        "description": "The generated video file."
+      },
+      "seed": {
+        "description": "The seed used for generation.",
+        "type": "integer",
+        "examples": [
+          42
+        ],
+        "title": "Seed"
+      }
+    },
+    "required": [
+      "video",
+      "seed"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "type": "object",
+      "properties": {
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type"
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

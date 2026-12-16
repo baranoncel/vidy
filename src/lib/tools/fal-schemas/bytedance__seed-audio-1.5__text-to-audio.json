@@ -1,0 +1,240 @@
+{
+  "endpoint": "bytedance/seed-audio-1.5/text-to-audio",
+  "input": {
+    "properties": {
+      "audio_urls": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 6,
+        "description": "Up to 6 reference audio URLs constraining timbre or performance. Each clip: wav or mp3, 2-30s, up to 15MB; total audio up to 180s.",
+        "title": "Audio URLs"
+      },
+      "volume": {
+        "type": "number",
+        "minimum": 0.5,
+        "default": 1,
+        "description": "Volume. 1.0 is normal volume, 0.5 is half, 2.0 is double.",
+        "title": "Volume",
+        "maximum": 2
+      },
+      "output_format": {
+        "type": "string",
+        "default": "mp3",
+        "enum": [
+          "wav",
+          "mp3",
+          "pcm",
+          "ogg_opus"
+        ],
+        "description": "Output audio format.",
+        "title": "Output Format"
+      },
+      "prompt": {
+        "type": "string",
+        "examples": [
+          "Read with a gentle, restrained female English voice: 'The sea surface is calm today.' Use a slightly slow speaking rate, no background music."
+        ],
+        "description": "Lines to perform plus the speaker, language, emotion, pace, music and sound effects. With several reference audios, state in the prompt which reference each speaker uses, in input order.",
+        "title": "Prompt",
+        "maxLength": 10000
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker"
+      },
+      "speed": {
+        "type": "number",
+        "minimum": 0.5,
+        "default": 1,
+        "description": "Speech speed. 1.0 is normal speed, 0.5 is half speed, 2.0 is double speed.",
+        "title": "Speed",
+        "maximum": 2
+      },
+      "sample_rate": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "enum": [
+              8000,
+              16000,
+              24000,
+              32000,
+              44100,
+              48000
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Sample rate of the output audio in Hz. Defaults to 44100, or 48000 for ogg_opus (the only rate ogg_opus supports).",
+        "title": "Sample Rate"
+      },
+      "pitch": {
+        "type": "integer",
+        "minimum": -12,
+        "default": 0,
+        "description": "Voice pitch shift in semitones. 0 is normal pitch, -12 lowers by one octave, 12 raises by one octave.",
+        "title": "Pitch",
+        "maximum": 12
+      },
+      "image_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "A single reference image URL (jpeg, png, webp, bmp, tiff, gif, heic or heif; 300-6000px per side, aspect ratio 0.4-2.5, up to 10MB). Cannot be combined with audio references.",
+        "title": "Image URL"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "audio": {
+        "$ref": "#/components/schemas/AudioFile",
+        "description": "The generated audio file.",
+        "examples": [
+          {
+            "url": "https://v3b.fal.media/files/b/0aa97081/TYxWX8Yp1jjq9qObOdSRn_speech.mp3"
+          }
+        ]
+      }
+    },
+    "required": [
+      "audio"
+    ]
+  },
+  "schemas": {
+    "AudioFile": {
+      "type": "object",
+      "properties": {
+        "bitrate": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The bitrate of the audio (e.g., '192k' or 192000)",
+          "title": "Bitrate"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The duration of the audio",
+          "title": "Duration"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "sample_rate": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The sample rate of the audio",
+          "title": "Sample Rate"
+        },
+        "channels": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of channels in the audio",
+          "title": "Channels"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "duration",
+        "channels",
+        "sample_rate",
+        "bitrate"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "AudioFile"
+    }
+  }
+}

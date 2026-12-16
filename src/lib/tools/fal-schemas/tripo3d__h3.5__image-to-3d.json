@@ -1,0 +1,294 @@
+{
+  "endpoint": "tripo3d/h3.5/image-to-3d",
+  "input": {
+    "properties": {
+      "pbr": {
+        "type": "boolean",
+        "default": true,
+        "description": "Whether to generate PBR (Physically Based Rendering) materials. If true, texture is also enabled.",
+        "title": "Pbr"
+      },
+      "model_seed": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Seed for geometry generation reproducibility.",
+        "title": "Model Seed"
+      },
+      "upscale": {
+        "type": "boolean",
+        "default": false,
+        "description": "Upscale the reference image(s) before 3D generation; for text-to-3D, the intermediate concept image. Off by default.",
+        "title": "Upscale"
+      },
+      "geometry_quality": {
+        "type": "string",
+        "default": "standard",
+        "enum": [
+          "standard",
+          "detailed"
+        ],
+        "description": "Quality level for geometry.",
+        "title": "Geometry Quality"
+      },
+      "face_limit": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 5000000
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Maximum number of faces for the generated mesh. Up to 2,000,000 with standard geometry and 5,000,000 with detailed geometry. If not set, the model adaptively determines the count.",
+        "title": "Face Limit"
+      },
+      "texture_alignment": {
+        "type": "string",
+        "default": "original_image",
+        "enum": [
+          "original_image",
+          "geometry"
+        ],
+        "description": "How textures are aligned. 'original_image' aligns to input image, 'geometry' aligns to generated geometry.",
+        "title": "Texture Alignment"
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker"
+      },
+      "orientation": {
+        "type": "string",
+        "default": "default",
+        "enum": [
+          "default",
+          "align_image"
+        ],
+        "description": "Model orientation. 'align_image' auto-rotates to match the input image.",
+        "title": "Orientation"
+      },
+      "texture_seed": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Seed for texture generation reproducibility.",
+        "title": "Texture Seed"
+      },
+      "auto_size": {
+        "type": "boolean",
+        "default": false,
+        "description": "Auto-scale the model to real-world dimensions (meters).",
+        "title": "Auto Size"
+      },
+      "image_url": {
+        "type": "string",
+        "examples": [
+          "https://v3b.fal.media/files/b/zebra/3osHJDI8IZ2wl6sGtEUeB_image.png"
+        ],
+        "title": "Image Url",
+        "description": "URL of the input image for 3D model creation."
+      },
+      "texture": {
+        "type": "boolean",
+        "default": true,
+        "description": "Whether to generate textures for the model.",
+        "title": "Texture"
+      },
+      "texture_quality": {
+        "type": "string",
+        "default": "standard",
+        "enum": [
+          "standard",
+          "detailed",
+          "extreme"
+        ],
+        "description": "Texture quality level. 'detailed' produces higher-resolution textures; 'extreme' produces 8K textures.",
+        "title": "Texture Quality"
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "rendered_image": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Preview render of the generated 3D model."
+      },
+      "task_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Tripo task ID for a generated model. Pass this to rig or rig-check to use the model without uploading it again.",
+        "title": "Task Id"
+      },
+      "model_mesh": {
+        "$ref": "#/components/schemas/File",
+        "description": "Generated 3D model file. May be GLB or FBX depending on Tripo output."
+      },
+      "model_urls": {
+        "$ref": "#/components/schemas/ModelUrls",
+        "description": "URLs for different 3D model variants.",
+        "title": "Model URLs"
+      }
+    },
+    "required": [
+      "model_mesh",
+      "model_urls"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "type": "object",
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "title": "File"
+    },
+    "ModelUrls": {
+      "type": "object",
+      "properties": {
+        "base_model": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/File"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Base (untextured) model"
+        },
+        "glb": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/File"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "GLB format 3D model",
+          "title": "GLB"
+        },
+        "pbr_model": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/File"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "PBR-textured model",
+          "title": "PBR Model"
+        },
+        "fbx": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/File"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "FBX format 3D model",
+          "title": "FBX"
+        }
+      },
+      "x-fal-order-properties": [
+        "glb",
+        "fbx",
+        "base_model",
+        "pbr_model"
+      ],
+      "description": "3D model download URLs",
+      "title": "ModelUrls"
+    }
+  }
+}

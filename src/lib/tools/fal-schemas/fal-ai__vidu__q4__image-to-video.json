@@ -1,0 +1,265 @@
+{
+  "endpoint": "fal-ai/vidu/q4/image-to-video",
+  "input": {
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "description": "Text prompt for video generation, max 5000 characters",
+        "maxLength": 5000,
+        "examples": [
+          "The woman turns toward the camera and smiles, then the shot cuts to a close-up as she says: \"Let's go.\""
+        ],
+        "default": "",
+        "title": "Prompt"
+      },
+      "seed": {
+        "description": "Random seed for reproducibility. If None, a random seed is chosen.",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed"
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "default": true,
+        "title": "Enable Safety Checker"
+      },
+      "resolution": {
+        "type": "string",
+        "description": "Output video resolution",
+        "enum": [
+          "540p",
+          "720p",
+          "1080p",
+          "2K",
+          "4K"
+        ],
+        "default": "720p",
+        "title": "Resolution"
+      },
+      "image_url": {
+        "type": "string",
+        "description": "URL or base64 data URI of the image to use as the first frame. Supports png, jpeg, jpg and webp up to 50 MB.",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/web-examples/vidu/stylish_woman.webp"
+        ],
+        "title": "Image Url"
+      },
+      "duration": {
+        "type": "integer",
+        "description": "Duration of the video in seconds (3-16)",
+        "maximum": 16,
+        "minimum": 3,
+        "default": 5,
+        "title": "Duration"
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "description": "The random seed used for generation",
+        "title": "Seed"
+      },
+      "cover_image": {
+        "description": "Cover image of the generated video",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Image"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "video": {
+        "description": "The generated video from image using the Q4 model",
+        "examples": [
+          {
+            "url": "https://v3b.fal.media/files/b/0a8c9189/n9z3uUDPqmU2msAtqr25-_output.mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video",
+      "seed"
+    ]
+  },
+  "schemas": {
+    "Image": {
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "width": {
+          "description": "The width of the image in pixels.",
+          "examples": [
+            1024
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Width"
+        },
+        "height": {
+          "description": "The height of the image in pixels.",
+          "examples": [
+            1024
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Height"
+        }
+      },
+      "type": "object",
+      "description": "Represents an image file.",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "Image"
+    },
+    "File": {
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        }
+      },
+      "type": "object",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "title": "File"
+    }
+  }
+}

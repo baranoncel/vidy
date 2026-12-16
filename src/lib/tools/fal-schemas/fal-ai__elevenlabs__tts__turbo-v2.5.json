@@ -1,0 +1,234 @@
+{
+  "endpoint": "fal-ai/elevenlabs/tts/turbo-v2.5",
+  "input": {
+    "properties": {
+      "text": {
+        "description": "The text to convert to speech",
+        "minLength": 1,
+        "type": "string",
+        "examples": [
+          "Hello! This is a test of the text to speech system, powered by ElevenLabs. How does it sound?"
+        ],
+        "title": "Text"
+      },
+      "next_text": {
+        "description": "The text that comes after the text of the current request. Can be used to improve the speech's continuity when concatenating together multiple generations or to influence the speech's continuity in the current generation.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Next Text"
+      },
+      "previous_text": {
+        "description": "The text that came before the text of the current request. Can be used to improve the speech's continuity when concatenating together multiple generations or to influence the speech's continuity in the current generation.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Previous Text"
+      },
+      "similarity_boost": {
+        "maximum": 1,
+        "title": "Similarity Boost",
+        "description": "Similarity boost (0-1)",
+        "type": "number",
+        "minimum": 0,
+        "default": 0.75
+      },
+      "enable_safety_checker": {
+        "description": "Check input content for safety. Disabling requires account authorization.",
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "default": true
+      },
+      "timestamps": {
+        "description": "Whether to return timestamps for each word in the generated speech",
+        "type": "boolean",
+        "title": "Timestamps",
+        "default": false
+      },
+      "style": {
+        "maximum": 1,
+        "title": "Style",
+        "description": "Style exaggeration (0-1)",
+        "type": "number",
+        "minimum": 0,
+        "default": 0
+      },
+      "stability": {
+        "maximum": 1,
+        "title": "Stability",
+        "description": "Voice stability (0-1)",
+        "type": "number",
+        "minimum": 0,
+        "default": 0.5
+      },
+      "speed": {
+        "maximum": 1.2,
+        "title": "Speed",
+        "description": "Speech speed (0.7-1.2). Values below 1.0 slow down the speech, above 1.0 speed it up. Extreme values may affect quality.",
+        "type": "number",
+        "minimum": 0.7,
+        "default": 1
+      },
+      "voice": {
+        "description": "The voice to use for speech generation",
+        "title": "Voice",
+        "type": "string",
+        "examples": [
+          "Aria",
+          "Roger",
+          "Sarah",
+          "Laura",
+          "Charlie",
+          "George",
+          "Callum",
+          "River",
+          "Liam",
+          "Charlotte",
+          "Alice",
+          "Matilda",
+          "Will",
+          "Jessica",
+          "Eric",
+          "Chris",
+          "Brian",
+          "Daniel",
+          "Lily",
+          "Bill"
+        ],
+        "default": "Rachel"
+      },
+      "apply_text_normalization": {
+        "description": "This parameter controls text normalization with three modes: 'auto', 'on', and 'off'. When set to 'auto', the system will automatically decide whether to apply text normalization (e.g., spelling out numbers). With 'on', text normalization will always be applied, while with 'off', it will be skipped.",
+        "type": "string",
+        "enum": [
+          "auto",
+          "on",
+          "off"
+        ],
+        "title": "Apply Text Normalization",
+        "default": "auto"
+      },
+      "language_code": {
+        "description": "Language code (ISO 639-1) used to enforce a language for the model. An error will be returned if language code is not supported by the model.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Language Code"
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "output": {
+    "properties": {
+      "audio": {
+        "description": "The generated audio file",
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "url": "https://v3.fal.media/files/zebra/zJL_oRY8h5RWwjoK1w7tx_output.mp3"
+          }
+        ]
+      },
+      "timestamps": {
+        "description": "Timestamps for each word in the generated speech. Only returned if `timestamps` is set to True in the request.",
+        "anyOf": [
+          {
+            "items": {},
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Timestamps"
+      }
+    },
+    "required": [
+      "audio"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size"
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name"
+        }
+      },
+      "type": "object",
+      "title": "File"
+    }
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "endpoint": "fal-ai/pika/v1.5/pikaffects",
+  "input": {
+    "properties": {
+      "image_url": {
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/pika/pika_effects/cake.png"
+        ],
+        "title": "Image Url",
+        "type": "string",
+        "description": "URL of the input image"
+      },
+      "pikaffect": {
+        "enum": [
+          "Cake-ify",
+          "Crumble",
+          "Crush",
+          "Decapitate",
+          "Deflate",
+          "Dissolve",
+          "Explode",
+          "Eye-pop",
+          "Inflate",
+          "Levitate",
+          "Melt",
+          "Peel",
+          "Poke",
+          "Squish",
+          "Ta-da",
+          "Tear"
+        ],
+        "examples": [
+          "Cake-ify"
+        ],
+        "title": "Pikaffect",
+        "type": "string",
+        "description": "The Pikaffect to apply"
+      },
+      "prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          "Cake-ify it"
+        ],
+        "title": "Prompt",
+        "description": "Text prompt to guide the effect"
+      },
+      "seed": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed",
+        "description": "The seed for the random number generator"
+      },
+      "negative_prompt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Negative Prompt",
+        "description": "Negative prompt to guide the model"
+      }
+    },
+    "required": [
+      "image_url",
+      "pikaffect"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "examples": [
+          {
+            "url": "https://storage.googleapis.com/falserverless/example_outputs/pika/pika_effects/cake.mp4"
+          }
+        ],
+        "description": "The generated video with applied effect",
+        "$ref": "#/components/schemas/File"
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        }
+      },
+      "title": "File",
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    }
+  }
+}

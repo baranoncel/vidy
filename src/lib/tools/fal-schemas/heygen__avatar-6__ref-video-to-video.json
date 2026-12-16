@@ -1,0 +1,167 @@
+{
+  "endpoint": "heygen/avatar-6/ref-video-to-video",
+  "input": {
+    "properties": {
+      "audio_url": {
+        "type": "string",
+        "examples": [
+          "https://v3b.fal.media/files/b/0ab0e602/eeEMX2kTC9XI8yzGCEi1w_a.mp3"
+        ],
+        "title": "Audio Url",
+        "description": "URL of the speech audio. It sets the video length."
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "default": true
+      },
+      "motion_prompt": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 1200
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Motion Prompt",
+        "description": "Optional direction for the avatar's motion and expression."
+      },
+      "motion_expressiveness": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "default",
+              "less"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Motion Expressiveness",
+        "description": "Amount of motion. Use 'less' for fewer, smaller gestures and calmer expressions. 'motion_prompt' takes precedence where they overlap."
+      },
+      "resolution": {
+        "type": "string",
+        "enum": [
+          "1080p",
+          "2k"
+        ],
+        "title": "Resolution",
+        "description": "Output resolution.",
+        "default": "1080p"
+      },
+      "image_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Image Url",
+        "description": "Optional URL of a reference photo of the same character."
+      },
+      "video_url": {
+        "type": "string",
+        "examples": [
+          "https://v3b.fal.media/files/b/0ab2b575/0eH80do4MnO_TpIw8EtOa_Pd3QnkN8.mp4"
+        ],
+        "title": "Video Url",
+        "description": "URL of a reference video of an animated or illustrated character. Videos of real people are not supported."
+      }
+    },
+    "required": [
+      "video_url",
+      "audio_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "examples": [
+          {
+            "url": "https://v3b.fal.media/files/b/0ab2ba5c/nP-wtsDEYn-wctDuopWoi_l0mDG6ys.mp4"
+          }
+        ],
+        "$ref": "#/components/schemas/File",
+        "description": "The generated Avatar 6 video file."
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "type": "object",
+      "properties": {
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name",
+          "description": "The name of the file. It will be auto-generated if not provided."
+        },
+        "url": {
+          "type": "string",
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type",
+          "description": "The mime type of the file."
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ],
+          "title": "File Size",
+          "description": "The size of the file in bytes."
+        }
+      },
+      "title": "File",
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ]
+    }
+  }
+}

@@ -11,7 +11,16 @@ type JsonSchema = {
   $ref?: string;
   minimum?: number;
   maximum?: number;
+  exclusiveMinimum?: number;
+  exclusiveMaximum?: number;
+  minLength?: number;
+  maxLength?: number;
+  minItems?: number;
+  maxItems?: number;
+  const?: unknown;
   items?: JsonSchema;
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
 };
 type Contract = {
   input: { properties: Record<string, JsonSchema>; required: string[] };
@@ -30,9 +39,14 @@ function check(value: unknown, schema: JsonSchema, contract: Contract, at: strin
   if (schema.allOf) return schema.allOf.flatMap((sc) => check(value, sc, contract, at));
   const errors: string[] = [];
   if (schema.enum && !schema.enum.includes(value)) errors.push(`${at}: ${JSON.stringify(value)} not in ${JSON.stringify(schema.enum)}`);
+  if (schema.const !== undefined && value !== schema.const) errors.push(`${at}: ${JSON.stringify(value)} is not ${JSON.stringify(schema.const)}`);
   switch (schema.type) {
     case "string":
       if (typeof value !== "string") errors.push(`${at}: expected string, got ${typeof value}`);
+      else {
+        if (schema.minLength !== undefined && value.length < schema.minLength) errors.push(`${at}: shorter than ${schema.minLength}`);
+        if (schema.maxLength !== undefined && value.length > schema.maxLength) errors.push(`${at}: longer than ${schema.maxLength}`);
+      }
       break;
     case "integer":
       if (!Number.isInteger(value)) errors.push(`${at}: expected integer, got ${JSON.stringify(value)}`);
@@ -48,12 +62,29 @@ function check(value: unknown, schema: JsonSchema, contract: Contract, at: strin
       break;
     case "array":
       if (!Array.isArray(value)) errors.push(`${at}: expected array`);
-      else if (schema.items) value.forEach((item, i) => errors.push(...check(item, schema.items!, contract, `${at}[${i}]`)));
+      else {
+        if (schema.minItems !== undefined && value.length < schema.minItems) errors.push(`${at}: fewer than ${schema.minItems} items`);
+        if (schema.maxItems !== undefined && value.length > schema.maxItems) errors.push(`${at}: more than ${schema.maxItems} items`);
+        if (schema.items) value.forEach((item, i) => errors.push(...check(item, schema.items!, contract, `${at}[${i}]`)));
+      }
+      break;
+    case "object":
+      if (!value || typeof value !== "object" || Array.isArray(value)) errors.push(`${at}: expected object`);
+      else if (schema.properties) {
+        for (const [k, v] of Object.entries(value)) {
+          const prop = schema.properties[k];
+          if (!prop) errors.push(`${at}.${k}: unknown property`);
+          else errors.push(...check(v, prop, contract, `${at}.${k}`));
+        }
+        for (const k of schema.required ?? []) if (!(k in value)) errors.push(`${at}: missing required "${k}"`);
+      }
       break;
   }
   if (typeof value === "number") {
     if (schema.minimum !== undefined && value < schema.minimum) errors.push(`${at}: ${value} < minimum ${schema.minimum}`);
     if (schema.maximum !== undefined && value > schema.maximum) errors.push(`${at}: ${value} > maximum ${schema.maximum}`);
+    if (schema.exclusiveMinimum !== undefined && value <= schema.exclusiveMinimum) errors.push(`${at}: ${value} <= exclusive minimum ${schema.exclusiveMinimum}`);
+    if (schema.exclusiveMaximum !== undefined && value >= schema.exclusiveMaximum) errors.push(`${at}: ${value} >= exclusive maximum ${schema.exclusiveMaximum}`);
   }
   return errors;
 }
@@ -108,7 +139,13 @@ describe.each(allModels)("$tool.id / $model.slug", ({ model }) => {
       if (f.kind === "number") variants.push({ ...values, [f.name]: f.min }, { ...values, [f.name]: f.max });
       if (f.kind === "toggle") variants.push({ ...values, [f.name]: !f.default });
       if (f.kind === "prompt" && !f.required) variants.push({ ...values, [f.name]: "" });
-      for (const v of variants) expect(validate(model, v, measured), `${f.name}=${JSON.stringify(v[f.name])}`).toEqual([]);
+      // The longest prompt and the most files the form allows must still fit the schema.
+      if (f.kind === "prompt") variants.push({ ...values, [f.name]: "x".repeat(f.maxLength) });
+      if (f.kind === "media" && f.multiple) {
+        const kind = f.accept[0];
+        variants.push({ ...values, [f.name]: Array.from({ length: f.multiple }, (_, i) => `https://media.example.com/${i}.${kind === "image" ? "png" : "mp4"}`) });
+      }
+      for (const v of variants) expect(validate(model, v, measured), `${f.name}=${JSON.stringify(v[f.name]).slice(0, 80)}`).toEqual([]);
     }
   });
 
@@ -142,6 +179,23 @@ describe("the contract validator itself", () => {
   it("rejects a numeric duration where fal wants an enum string", () => {
     const errors = validate({ ...seedance, build: () => ({ image_url: "https://x/a.png", duration: 5 }) }, {}, measured);
     expect(errors.join()).toMatch(/duration/);
+  });
+
+  it("rejects a prompt longer than the schema allows", () => {
+    const grok = getToolModel(FAL_TOOLS["text-to-video"], "xai/grok-imagine-video/v1.5/text-to-video");
+    expect(validate(grok, { prompt: "x".repeat(4097) }, measured).join()).toMatch(/prompt: longer than 4096/);
+  });
+
+  it("rejects more files than the schema allows", () => {
+    const grokRef = getToolModel(FAL_TOOLS["reference-to-video"], "xai/grok-imagine-video/v1.5/reference-to-video");
+    const errors = validate(grokRef, { prompt: "x", images: Array.from({ length: 8 }, (_, i) => `https://x/${i}.png`) }, measured);
+    expect(errors.join()).toMatch(/reference_image_urls: more than 7 items/);
+  });
+
+  it("rejects unknown properties inside objects", () => {
+    const pix = getToolModel(FAL_TOOLS["reference-to-video"], "pixverse/v7/reference-to-video");
+    const errors = validate({ ...pix, build: () => ({ prompt: "x", image_references: [{ url: "https://x/a.png" }] }) }, {}, measured);
+    expect(errors.join()).toMatch(/image_references\[0\]\.url: unknown property/);
   });
 
   it("rejects out-of-range numbers", () => {

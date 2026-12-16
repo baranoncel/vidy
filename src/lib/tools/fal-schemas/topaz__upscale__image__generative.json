@@ -1,0 +1,289 @@
+{
+  "endpoint": "topaz/upscale/image/generative",
+  "input": {
+    "properties": {
+      "face_enhancement": {
+        "default": true,
+        "description": "Whether to apply face enhancement to the image. Ignored by Wonder 4, which handles face recovery automatically.",
+        "title": "Face Enhancement",
+        "type": "boolean"
+      },
+      "texture": {
+        "description": "Texture detail level for generative upscaling (1-5). Applies to Redefine model only.",
+        "title": "Texture",
+        "anyOf": [
+          {
+            "maximum": 5,
+            "type": "integer",
+            "minimum": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "model": {
+        "type": "string",
+        "default": "Wonder 3",
+        "description": "Generative upscaling model. Wonder 4 automatically enhances and upscales images with no model-specific controls. Wonder 3.5 offers finer detail and fewer repetitive patterns; Wonder 3 is Topaz's most advanced generative realism model (Wonder 2/Wonder are earlier generations); Recover 3 rebuilds natural detail; Standard MAX is high-quality precision-leaning upscaling; Redefine adds prompt-guided creative detail; Recovery and Recovery V2 rebuild extreme low-resolution images.",
+        "title": "Model",
+        "enum": [
+          "Wonder 4",
+          "Wonder 3.5",
+          "Wonder 3",
+          "Wonder 2",
+          "Wonder",
+          "Recover 3",
+          "Standard MAX",
+          "Redefine",
+          "Recovery V2",
+          "Recovery"
+        ]
+      },
+      "upscale_factor": {
+        "title": "Upscale Factor",
+        "maximum": 4,
+        "default": 2,
+        "description": "Factor to upscale the image by (e.g. 2.0 doubles width and height)",
+        "type": "number",
+        "minimum": 1
+      },
+      "sharpen": {
+        "description": "Sharpening level (0.0-1.0). Applies to Redefine model only.",
+        "title": "Sharpen",
+        "anyOf": [
+          {
+            "maximum": 1,
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "face_enhancement_strength": {
+        "title": "Face Enhancement Strength",
+        "maximum": 1,
+        "default": 0.8,
+        "description": "Strength of the face enhancement. 0.0 means no enhancement, 1.0 means maximum enhancement. Ignored if face enhancement is disabled.",
+        "type": "number",
+        "minimum": 0
+      },
+      "face_enhancement_creativity": {
+        "title": "Face Enhancement Creativity",
+        "maximum": 1,
+        "default": 0,
+        "description": "Creativity level for face enhancement. 0.0 means no creativity, 1.0 means maximum creativity. Ignored if face enhancement is disabled.",
+        "type": "number",
+        "minimum": 0
+      },
+      "subject_detection": {
+        "type": "string",
+        "default": "All",
+        "description": "Subject detection mode for the image enhancement. Applies to Wonder 3, Recovery and Recovery V2 models.",
+        "title": "Subject Detection",
+        "enum": [
+          "All",
+          "Foreground",
+          "Background"
+        ]
+      },
+      "enhancement_strength": {
+        "description": "Enhancement strength for generative upscaling. Applies to Wonder 3 and Wonder 3.5 models. When omitted, Topaz auto-configures it.",
+        "title": "Enhancement Strength",
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "crop_to_fill": {
+        "default": false,
+        "title": "Crop To Fill",
+        "type": "boolean"
+      },
+      "denoise": {
+        "description": "Denoising level (0.0-1.0). Applies to Redefine model only.",
+        "title": "Denoise",
+        "anyOf": [
+          {
+            "maximum": 1,
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "description": "Output format of the upscaled image.",
+        "title": "Output Format",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "image_url": {
+        "type": "string",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/model_tests/codeformer/codeformer_poor_1.jpeg"
+        ],
+        "description": "Url of the image to be upscaled. Wonder 4 supports up to 256 MP input and output. The complete upload request must fit within 500 MB.",
+        "title": "Image Url",
+        "minLength": 1
+      },
+      "prompt": {
+        "description": "Text prompt to guide generative upscaling (max 1024 chars). Applies to Redefine model only.",
+        "title": "Prompt",
+        "anyOf": [
+          {
+            "maxLength": 1024,
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "detail": {
+        "description": "Detail recovery level (0.0-1.0). Applies to Recovery V2 model only.",
+        "title": "Detail",
+        "anyOf": [
+          {
+            "maximum": 1,
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "creativity": {
+        "description": "Creativity level for generative upscaling (1-6). Higher values produce more creative/hallucinated details. Applies to Redefine model only.",
+        "title": "Creativity",
+        "anyOf": [
+          {
+            "maximum": 6,
+            "type": "integer",
+            "minimum": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "autoprompt": {
+        "description": "Enable automatic prompt generation for generative upscaling. Applies to Redefine model only.",
+        "title": "Autoprompt",
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "image": {
+        "$ref": "#/components/schemas/File",
+        "description": "The upscaled image."
+      }
+    },
+    "required": [
+      "image"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "endpoint": "recraft/remove-background",
+  "input": {
+    "properties": {
+      "image_url": {
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/man_wave.png"
+        ],
+        "description": "URL of a PNG, JPG, WebP or SVG image under 20 MB and up to 16 MP, with sides between 256 and 4096 pixels. Smaller SVGs are scaled up by Recraft.",
+        "type": "string",
+        "title": "Image Url"
+      },
+      "output_format": {
+        "default": "webp",
+        "title": "Output Format",
+        "description": "Raster output format. WebP is lossless. SVG inputs always return SVG.",
+        "type": "string",
+        "enum": [
+          "webp",
+          "png"
+        ]
+      },
+      "enable_safety_checker": {
+        "title": "Enable Safety Checker",
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "type": "boolean",
+        "default": true
+      },
+      "sync_mode": {
+        "title": "Sync Mode",
+        "description": "Return the image as a data URI instead of uploading it to the CDN.",
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "image": {
+        "$ref": "#/components/schemas/File",
+        "description": "The image with its background removed."
+      }
+    },
+    "required": [
+      "image"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type"
+        },
+        "url": {
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name"
+        }
+      }
+    }
+  }
+}

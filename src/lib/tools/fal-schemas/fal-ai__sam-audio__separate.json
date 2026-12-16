@@ -1,0 +1,188 @@
+{
+  "endpoint": "fal-ai/sam-audio/separate",
+  "input": {
+    "properties": {
+      "acceleration": {
+        "type": "string",
+        "default": "balanced",
+        "enum": [
+          "fast",
+          "balanced",
+          "quality"
+        ],
+        "description": "The acceleration level to use.",
+        "title": "Acceleration"
+      },
+      "prompt": {
+        "type": "string",
+        "description": "Text prompt describing the sound to isolate.",
+        "title": "Prompt",
+        "examples": [
+          "piano playing"
+        ]
+      },
+      "output_format": {
+        "type": "string",
+        "default": "wav",
+        "enum": [
+          "wav",
+          "mp3"
+        ],
+        "description": "Output audio format.",
+        "title": "Output Format"
+      },
+      "reranking_candidates": {
+        "type": "integer",
+        "minimum": 1,
+        "default": 1,
+        "description": "Number of candidates to generate and rank. Higher improves quality but increases latency and cost.",
+        "title": "Reranking Candidates",
+        "maximum": 7
+      },
+      "chunk_overlap": {
+        "type": "number",
+        "minimum": 0,
+        "default": 5,
+        "description": "Overlap duration (in seconds) between chunks for crossfade blending.",
+        "title": "Chunk Overlap",
+        "maximum": 30
+      },
+      "predict_spans": {
+        "type": "boolean",
+        "default": false,
+        "description": "Automatically predict temporal spans where the target sound occurs.",
+        "title": "Predict Spans"
+      },
+      "audio_url": {
+        "type": "string",
+        "description": "URL of the audio file to process (WAV, MP3, FLAC supported)",
+        "title": "Audio Url",
+        "examples": [
+          "https://v3b.fal.media/files/b/0a88511f/tUUCI9eDmeC2RqJEOXrZk_assets_avatar_multi_sing_woman.WAV"
+        ]
+      },
+      "max_chunk_duration": {
+        "type": "number",
+        "minimum": 10,
+        "default": 60,
+        "description": "Maximum audio duration (in seconds) to process in a single pass. Longer audio will be chunked with overlap and blended.",
+        "title": "Max Chunk Duration",
+        "maximum": 60
+      }
+    },
+    "required": [
+      "audio_url",
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "sample_rate": {
+        "type": "integer",
+        "default": 48000,
+        "description": "Sample rate of the output audio in Hz.",
+        "title": "Sample Rate"
+      },
+      "target": {
+        "$ref": "#/components/schemas/File",
+        "description": "The isolated target sound.",
+        "examples": [
+          {
+            "content_type": "audio/wav",
+            "url": "https://v3b.fal.media/files/b/0a8853af/bxm0-bZp5tH46Qp5PMwl6_tmpus5ep6vl.wav"
+          }
+        ]
+      },
+      "duration": {
+        "type": "number",
+        "description": "Duration of the output audio in seconds.",
+        "title": "Duration",
+        "examples": [
+          26.6
+        ]
+      },
+      "residual": {
+        "$ref": "#/components/schemas/File",
+        "description": "Everything else in the audio.",
+        "examples": [
+          {
+            "content_type": "audio/wav",
+            "url": "https://v3b.fal.media/files/b/0a88512b/xqDIegkZuLPPlufZ9RLP8_tmpos7b9db_.wav"
+          }
+        ]
+      }
+    },
+    "required": [
+      "target",
+      "residual",
+      "duration"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "type": "object",
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "title": "File"
+    }
+  }
+}

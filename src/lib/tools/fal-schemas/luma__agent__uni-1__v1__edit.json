@@ -1,0 +1,159 @@
+{
+  "endpoint": "luma/agent/uni-1/v1/edit",
+  "input": {
+    "properties": {
+      "reference_image_urls": {
+        "description": "Optional list of reference image URLs used to guide the edit.",
+        "anyOf": [
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Reference Image Urls"
+      },
+      "image_url": {
+        "description": "URL of the source image to edit.",
+        "type": "string",
+        "title": "Image Url",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/gallery/example_inputs_liuyifei.png"
+        ]
+      },
+      "prompt": {
+        "description": "Text prompt describing the edit to apply.",
+        "examples": [
+          "Replace the background with a sunset over the ocean."
+        ],
+        "minLength": 1,
+        "type": "string",
+        "maxLength": 6000,
+        "title": "Prompt"
+      },
+      "output_format": {
+        "description": "Encoding format of the edited image.",
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "png",
+              "jpeg"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Output Format"
+      },
+      "enable_safety_checker": {
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "default": true
+      },
+      "style": {
+        "description": "Visual style of the edited image.",
+        "enum": [
+          "auto",
+          "manga"
+        ],
+        "type": "string",
+        "title": "Style",
+        "default": "auto"
+      }
+    },
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "images": {
+        "description": "The generated image(s).",
+        "items": {
+          "$ref": "#/components/schemas/File"
+        },
+        "type": "array",
+        "title": "Images"
+      }
+    },
+    "required": [
+      "images"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        }
+      },
+      "type": "object",
+      "title": "File"
+    }
+  }
+}

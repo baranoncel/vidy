@@ -1,0 +1,131 @@
+{
+  "endpoint": "veed/video-background-removal/fast",
+  "input": {
+    "properties": {
+      "subject_is_person": {
+        "title": "Subject Is Person",
+        "default": true,
+        "type": "boolean",
+        "description": "Set to False if the subject is not a person."
+      },
+      "output_codec": {
+        "enum": [
+          "vp9",
+          "h264"
+        ],
+        "description": "Single VP9 video with alpha channel or two videos (rgb and alpha) in H264 format. H264 is recommended for better RGB quality.",
+        "default": "vp9",
+        "type": "string",
+        "title": "Output Codec"
+      },
+      "refine_foreground_edges": {
+        "title": "Refine Foreground Edges",
+        "default": true,
+        "type": "boolean",
+        "description": "Improves the quality of the extracted object's edges."
+      },
+      "video_url": {
+        "maxLength": 2083,
+        "title": "Video Url",
+        "format": "uri",
+        "minLength": 1,
+        "type": "string",
+        "examples": [
+          "https://v3b.fal.media/files/b/0a8479a0/3ngPszofrNpEvPaL9P5xR_generated.mp4"
+        ]
+      }
+    },
+    "required": [
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "title": "Video",
+        "items": {
+          "$ref": "#/components/schemas/File"
+        },
+        "type": "array",
+        "examples": [
+          [
+            {
+              "content_type": "video/webm",
+              "url": "https://v3b.fal.media/files/b/0a8479a7/mdr5_b7CqeDmZROCLkp7i_output.webm"
+            }
+          ]
+        ]
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "content_type": {
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object",
+      "title": "File"
+    }
+  }
+}

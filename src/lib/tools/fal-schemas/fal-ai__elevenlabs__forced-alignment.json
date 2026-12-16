@@ -1,0 +1,130 @@
+{
+  "endpoint": "fal-ai/elevenlabs/forced-alignment",
+  "input": {
+    "properties": {
+      "text": {
+        "description": "Transcript to align with the audio",
+        "title": "Text",
+        "minLength": 1,
+        "type": "string",
+        "examples": [
+          "Hey, this is a test recording for Scribe version two, which is now available on fal.ai."
+        ],
+        "maxLength": 675000
+      },
+      "audio_url": {
+        "description": "URL of the audio file to align. The file can be up to 3 GB and the audio can be up to 10 hours long.",
+        "type": "string",
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/elevenlabs/scribe_v2_in.mp3"
+        ],
+        "title": "Audio Url"
+      }
+    },
+    "required": [
+      "audio_url",
+      "text"
+    ]
+  },
+  "output": {
+    "properties": {
+      "words": {
+        "items": {
+          "$ref": "#/components/schemas/ForcedAlignmentWord"
+        },
+        "description": "Word-level alignment details",
+        "type": "array",
+        "title": "Words"
+      },
+      "loss": {
+        "description": "Average alignment loss for the transcript",
+        "type": "number",
+        "title": "Loss"
+      },
+      "characters": {
+        "items": {
+          "$ref": "#/components/schemas/ForcedAlignmentCharacter"
+        },
+        "description": "Character-level alignment details",
+        "type": "array",
+        "title": "Characters"
+      }
+    },
+    "required": [
+      "characters",
+      "words",
+      "loss"
+    ]
+  },
+  "schemas": {
+    "ForcedAlignmentWord": {
+      "required": [
+        "text",
+        "start",
+        "end",
+        "loss"
+      ],
+      "x-fal-order-properties": [
+        "text",
+        "start",
+        "end",
+        "loss"
+      ],
+      "properties": {
+        "text": {
+          "description": "The aligned character",
+          "type": "string",
+          "title": "Text"
+        },
+        "start": {
+          "description": "Start time in seconds",
+          "type": "number",
+          "title": "Start"
+        },
+        "loss": {
+          "description": "Average alignment loss for the word",
+          "type": "number",
+          "title": "Loss"
+        },
+        "end": {
+          "description": "End time in seconds",
+          "type": "number",
+          "title": "End"
+        }
+      },
+      "type": "object",
+      "title": "ForcedAlignmentWord"
+    },
+    "ForcedAlignmentCharacter": {
+      "required": [
+        "text",
+        "start",
+        "end"
+      ],
+      "x-fal-order-properties": [
+        "text",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "text": {
+          "description": "The aligned character",
+          "type": "string",
+          "title": "Text"
+        },
+        "start": {
+          "description": "Start time in seconds",
+          "type": "number",
+          "title": "Start"
+        },
+        "end": {
+          "description": "End time in seconds",
+          "type": "number",
+          "title": "End"
+        }
+      },
+      "type": "object",
+      "title": "ForcedAlignmentCharacter"
+    }
+  }
+}

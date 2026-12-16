@@ -6,9 +6,13 @@
  * mistyped parameter fails CI instead of failing for a user.
  */
 import type { EstimateParams } from "../pricing";
-import { b, list, media, n, opts, prompt, s, seconds } from "./field-helpers";
-import { BACKGROUND_REMOVAL_MODELS, IMAGE_EDIT_MODELS, IMAGE_GENERATION_MODELS } from "./models/image";
-import { IMAGE_TO_VIDEO_MODELS, TEXT_TO_VIDEO_MODELS } from "./models/video";
+import { b, media, n, opts, prompt, s, seconds } from "./field-helpers";
+import { BACKGROUND_REMOVAL_MODELS } from "./models/image";
+import { IMAGE_EDIT_MODELS } from "./models/image-edit";
+import { IMAGE_GENERATION_MODELS } from "./models/image-generation";
+import { FRAMES_TO_VIDEO_MODELS, IMAGE_TO_VIDEO_MODELS } from "./models/image-to-video";
+import { REFERENCE_TO_VIDEO_MODELS } from "./models/reference-to-video";
+import { TEXT_TO_VIDEO_MODELS } from "./models/text-to-video";
 
 export type MediaKind = "image" | "video" | "audio";
 export type ToolOutput = "video" | "image" | "audio" | "transcript";
@@ -68,14 +72,6 @@ export interface FalTool {
   models: ToolModel[];
 }
 
-/* Audio pricing (fal.ai/models/<slug>, checked 2026-12-16) ----------------
- * Kling v3 Pro: $0.112/s silent, $0.168/s with audio. Veo 3.1 Fast (720p):
- * $0.10/s silent, $0.15/s with audio. Both are stored at the silent rate and
- * sound costs 1.5 times as much.
- */
-const AUDIO_RATE = 1.5;
-const withAudio = (v: Values): number => (b(v.audio, true) ? AUDIO_RATE : 1);
-
 /* Topaz pricing (fal.ai/models/topaz/upscale/{image,video}/precision) ------ */
 
 /** Image: $0.08 per started 24 megapixels of output. Stored as per_image at 0.08; this is the image count. */
@@ -106,14 +102,10 @@ const SCRIBE_FORMATS = /\.(mp3|wav|m4a|ogg|flac|aac)$/i;
 
 /* Shared option sets ------------------------------------------------------ */
 
-const VEO_DURATIONS = ["4s", "6s", "8s"] as const;
-const NANO_ASPECTS = ["1:1", "16:9", "9:16", "4:5", "3:4", "4:3", "3:2", "2:3", "21:9"] as const;
 const ELEVEN_VOICES = [
   "Aria", "Roger", "Sarah", "Laura", "Charlie", "George", "Callum", "River", "Liam", "Charlotte",
   "Alice", "Matilda", "Will", "Jessica", "Eric", "Chris", "Brian", "Daniel", "Lily", "Bill",
 ] as const;
-
-const audioToggle: ToolField = { kind: "toggle", name: "audio", label: "Generate sound", default: true, hint: "Adds matching ambient sound and dialogue." };
 
 /* Tools ------------------------------------------------------------------- */
 
@@ -123,29 +115,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     output: "video",
     noun: "video",
     action: "Generate video",
-    models: [
-      ...TEXT_TO_VIDEO_MODELS.slice(0, 2),
-      {
-        slug: "fal-ai/veo3.1/fast",
-        label: "Veo 3.1 Fast",
-        note: "Google Veo with native audio, 4 to 8 seconds.",
-        fields: [
-          prompt({ placeholder: "A barista pours latte art in slow motion, warm morning light, shallow depth of field" }),
-          { kind: "select", name: "duration", label: "Length", options: opts(VEO_DURATIONS, (v) => v.replace("s", " s")), default: "8s" },
-          { kind: "select", name: "aspect", label: "Shape", options: opts(["16:9", "9:16"]), default: "16:9" },
-          audioToggle,
-        ],
-        build: (v) => ({
-          prompt: s(v.prompt),
-          duration: s(v.duration, "8s"),
-          aspect_ratio: s(v.aspect, "16:9"),
-          resolution: "720p",
-          generate_audio: b(v.audio, true),
-        }),
-        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "8s").replace("s", "")) * withAudio(v) }),
-      },
-      ...TEXT_TO_VIDEO_MODELS.slice(2),
-    ],
+    models: TEXT_TO_VIDEO_MODELS,
   },
 
   "image-to-video": {
@@ -153,29 +123,23 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     output: "video",
     noun: "video",
     action: "Animate image",
-    models: [
-      ...IMAGE_TO_VIDEO_MODELS.slice(0, 2),
-      {
-        slug: "fal-ai/veo3.1/fast/image-to-video",
-        label: "Veo 3.1 Fast",
-        note: "Native audio. Needs a motion prompt.",
-        fields: [
-          media("image", "Starting image", ["image"]),
-          prompt({ label: "Motion", placeholder: "He turns to the camera and smiles while the city lights flicker behind him" }),
-          { kind: "select", name: "duration", label: "Length", options: opts(VEO_DURATIONS, (v) => v.replace("s", " s")), default: "8s" },
-          audioToggle,
-        ],
-        build: (v) => ({
-          image_url: s(v.image),
-          prompt: s(v.prompt),
-          duration: s(v.duration, "8s"),
-          resolution: "720p",
-          generate_audio: b(v.audio, true),
-        }),
-        estimate: (v) => ({ durationSeconds: Number(s(v.duration, "8s").replace("s", "")) * withAudio(v) }),
-      },
-      ...IMAGE_TO_VIDEO_MODELS.slice(2),
-    ],
+    models: IMAGE_TO_VIDEO_MODELS,
+  },
+
+  "frames-to-video": {
+    id: "frames-to-video",
+    output: "video",
+    noun: "video",
+    action: "Generate video",
+    models: FRAMES_TO_VIDEO_MODELS,
+  },
+
+  "reference-to-video": {
+    id: "reference-to-video",
+    output: "video",
+    noun: "video",
+    action: "Generate video",
+    models: REFERENCE_TO_VIDEO_MODELS,
   },
 
   "ai-image-generator": {
@@ -183,21 +147,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     output: "image",
     noun: "image",
     action: "Generate image",
-    models: [
-      ...IMAGE_GENERATION_MODELS,
-      {
-        slug: "fal-ai/nano-banana",
-        label: "Nano Banana",
-        note: "Google Gemini image model. Good at text in images.",
-        fields: [
-          prompt({ placeholder: "A product photo of a matte black water bottle on wet slate, soft studio light" }),
-          { kind: "select", name: "aspect", label: "Shape", options: opts(NANO_ASPECTS), default: "1:1" },
-          { kind: "number", name: "count", label: "Images", min: 1, max: 4, step: 1, default: 1 },
-        ],
-        build: (v) => ({ prompt: s(v.prompt), aspect_ratio: s(v.aspect, "1:1"), num_images: n(v.count, 1), output_format: "png" }),
-        estimate: (v) => ({ numImages: n(v.count, 1) }),
-      },
-    ],
+    models: IMAGE_GENERATION_MODELS,
   },
 
   "ai-image-editor": {
@@ -205,20 +155,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     output: "image",
     noun: "image",
     action: "Edit image",
-    models: [
-      ...IMAGE_EDIT_MODELS,
-      {
-        slug: "fal-ai/nano-banana/edit",
-        label: "Nano Banana Edit",
-        note: "Describe the change. Accepts up to 4 reference images.",
-        fields: [
-          media("images", "Images to edit", ["image"], { multiple: 4 }),
-          prompt({ label: "What to change", placeholder: "Replace the background with a sunlit beach and keep the person unchanged" }),
-        ],
-        build: (v) => ({ prompt: s(v.prompt), image_urls: list(v.images), num_images: 1, output_format: "png" }),
-        estimate: () => ({ numImages: 1 }),
-      },
-    ],
+    models: IMAGE_EDIT_MODELS,
   },
 
   "text-to-speech": {

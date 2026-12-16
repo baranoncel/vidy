@@ -1,0 +1,221 @@
+{
+  "endpoint": "google/nano-banana-3/upsample",
+  "input": {
+    "properties": {
+      "output_format": {
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ],
+        "description": "The format of the upscaled output images.",
+        "title": "Output Format",
+        "type": "string",
+        "default": "png"
+      },
+      "resolution": {
+        "enum": [
+          "2K",
+          "4K",
+          "8K"
+        ],
+        "description": "Target upscale resolution tier (`2K`, `4K`, or `8K`). `8K` requires at least a `2K`-tier input image.",
+        "title": "Resolution",
+        "type": "string",
+        "default": "2K"
+      },
+      "sync_mode": {
+        "description": "If `True`, return data URIs directly instead of uploading to CDN.",
+        "title": "Sync Mode",
+        "type": "boolean",
+        "default": false
+      },
+      "safety_tolerance": {
+        "enum": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ],
+        "description": "The safety tolerance level for the upsampling request.",
+        "title": "Safety Tolerance",
+        "type": "string",
+        "default": "4"
+      },
+      "image_urls": {
+        "minItems": 1,
+        "maxItems": 14,
+        "description": "1 to 14 input images to upscale while preserving composition and aspect ratio.",
+        "title": "Image URLs",
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "image_urls"
+    ]
+  },
+  "output": {
+    "properties": {
+      "images": {
+        "description": "The upscaled images, one per input image in input order.",
+        "title": "Images",
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ImageFile"
+        }
+      },
+      "usage": {
+        "description": "Token usage and cost of the request.",
+        "examples": [
+          {
+            "cost": 0.0413468,
+            "input_tokens": 30,
+            "output_text_tokens": 200,
+            "output_image_tokens": 1120
+          }
+        ],
+        "$ref": "#/components/schemas/NanoBananaUsage"
+      }
+    },
+    "required": [
+      "images",
+      "usage"
+    ]
+  },
+  "schemas": {
+    "ImageFile": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "image/png"
+          ]
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            4404019
+          ]
+        },
+        "width": {
+          "description": "The width of the image",
+          "title": "Width",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "height": {
+          "description": "The height of the image",
+          "title": "Height",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "title": "ImageFile",
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    },
+    "NanoBananaUsage": {
+      "x-fal-order-properties": [
+        "input_tokens",
+        "output_text_tokens",
+        "output_image_tokens",
+        "cost"
+      ],
+      "properties": {
+        "cost": {
+          "description": "The list-price cost of the request in USD, before any account-specific pricing.",
+          "title": "Cost",
+          "type": "number"
+        },
+        "input_tokens": {
+          "description": "Input tokens across all input types, billed at one rate.",
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_text_tokens": {
+          "description": "Billed output text tokens, including reasoning tokens.",
+          "title": "Output Text Tokens",
+          "type": "integer"
+        },
+        "output_image_tokens": {
+          "description": "Billed output image tokens.",
+          "title": "Output Image Tokens",
+          "type": "integer"
+        }
+      },
+      "title": "NanoBananaUsage",
+      "required": [
+        "input_tokens",
+        "output_text_tokens",
+        "output_image_tokens",
+        "cost"
+      ],
+      "type": "object"
+    }
+  }
+}

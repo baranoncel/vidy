@@ -1,0 +1,125 @@
+{
+  "endpoint": "fal-ai/minimax/voice-design",
+  "input": {
+    "properties": {
+      "preview_text": {
+        "type": "string",
+        "examples": [
+          "Oh my gosh, hi. It's like so amazing to be here. This new endpoint just dropped on fal and the results have been like totally incredible. Use it now, It's gonna be like epic!"
+        ],
+        "maxLength": 500,
+        "description": "Text for audio preview. Must be at least 1 character and limited to 500 characters. A fee of $30 per 1M characters will be charged for the generation of the preview audio.",
+        "title": "Preview Text",
+        "minLength": 1
+      },
+      "prompt": {
+        "examples": [
+          "Bubbly and excitable female pop star interviewee, youthful, slightly breathless, and very enthusiastic"
+        ],
+        "maxLength": 2000,
+        "description": "Voice description prompt for generating a personalized voice",
+        "title": "Prompt",
+        "type": "string"
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "prompt",
+      "preview_text"
+    ]
+  },
+  "output": {
+    "properties": {
+      "custom_voice_id": {
+        "description": "The voice_id of the generated voice",
+        "title": "Custom Voice Id",
+        "type": "string"
+      },
+      "audio": {
+        "$ref": "#/components/schemas/File",
+        "examples": [
+          {
+            "url": "https://v3.fal.media/files/kangaroo/gT22cxTqxgLtGMSDz2JSq_preview.mp3"
+          }
+        ],
+        "description": "The preview audio using the generated voice"
+      }
+    },
+    "required": [
+      "custom_voice_id",
+      "audio"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        }
+      },
+      "title": "File",
+      "required": [
+        "url"
+      ]
+    }
+  }
+}

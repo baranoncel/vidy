@@ -1,0 +1,189 @@
+{
+  "endpoint": "ideogram/vector/text-to-vector",
+  "input": {
+    "properties": {
+      "num_images": {
+        "maximum": 8,
+        "minimum": 1,
+        "description": "Number of SVGs to generate.",
+        "type": "integer",
+        "title": "Num Images",
+        "default": 1
+      },
+      "quality": {
+        "description": "Generation quality. `low` is fastest, `high` is highest quality.",
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Quality",
+        "default": "medium"
+      },
+      "aspect_ratio": {
+        "description": "The aspect ratio of the generated SVG.",
+        "type": "string",
+        "enum": [
+          "auto",
+          "1:1",
+          "1:4",
+          "1:3",
+          "1:2",
+          "9:16",
+          "10:16",
+          "2:3",
+          "3:4",
+          "4:5",
+          "5:4",
+          "4:3",
+          "3:2",
+          "16:10",
+          "16:9",
+          "2:1",
+          "3:1",
+          "4:1"
+        ],
+        "title": "Aspect Ratio",
+        "default": "auto"
+      },
+      "prompt": {
+        "description": "A text description of the SVG to generate.",
+        "examples": [
+          "A playful cat logo with bold outlines and flat colors"
+        ],
+        "minLength": 1,
+        "type": "string",
+        "maxLength": 9500,
+        "title": "Prompt"
+      },
+      "seed": {
+        "description": "Seed for reproducible generation.",
+        "anyOf": [
+          {
+            "maximum": 2147483647,
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed"
+      },
+      "image_urls": {
+        "description": "Optional reference images (up to 5, max 10MB each). The first image is the primary source; the others are additional references.",
+        "anyOf": [
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Image Urls"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "seed": {
+        "description": "Seed used for generation, if provided.",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed"
+      },
+      "images": {
+        "items": {
+          "$ref": "#/components/schemas/File"
+        },
+        "description": "The generated SVG files.",
+        "type": "array",
+        "title": "Images"
+      }
+    },
+    "required": [
+      "images"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        }
+      },
+      "type": "object",
+      "title": "File"
+    }
+  }
+}

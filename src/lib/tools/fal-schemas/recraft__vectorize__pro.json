@@ -1,0 +1,125 @@
+{
+  "endpoint": "recraft/vectorize/pro",
+  "input": {
+    "properties": {
+      "image_url": {
+        "examples": [
+          "https://storage.googleapis.com/falserverless/example_inputs/man_wave.png"
+        ],
+        "description": "The URL of the image to be vectorized. Must be in PNG, JPG or WEBP format, less than 5 MB in size, have resolution less than 16 MP and max dimension less than 4096 pixels, min dimension more than 256 pixels.",
+        "type": "string",
+        "_fal_ui_field": "image",
+        "title": "Image Url"
+      },
+      "shape_stacking": {
+        "default": "hierarchical",
+        "title": "Shape Stacking",
+        "description": "How shapes are layered in the SVG. `hierarchical` stacks shapes so lower shapes stay whole and are partly covered by the ones above. `cut_out` makes shapes not overlap, so each visible region belongs to one shape, which suits plotters, vinyl cutters and screen printing.",
+        "type": "string",
+        "enum": [
+          "hierarchical",
+          "cut_out"
+        ]
+      },
+      "enable_safety_checker": {
+        "title": "Enable Safety Checker",
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "required": [
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "image": {
+        "examples": [
+          {
+            "content_type": "image/svg+xml",
+            "url": "https://v3.fal.media/files/koala/pUQbC18DsP4KxcIBA53y2_image.svg",
+            "file_size": 85336,
+            "file_name": "image.svg"
+          }
+        ],
+        "description": "The vectorized image.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/File"
+          }
+        ]
+      }
+    },
+    "required": [
+      "image"
+    ]
+  },
+  "schemas": {
+    "File": {
+      "title": "File",
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "examples": [
+            "image/png"
+          ],
+          "title": "Content Type"
+        },
+        "url": {
+          "title": "Url",
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "examples": [
+            4404019
+          ],
+          "title": "File Size"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "title": "File Name"
+        }
+      }
+    }
+  }
+}

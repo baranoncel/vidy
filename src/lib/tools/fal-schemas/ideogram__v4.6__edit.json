@@ -1,0 +1,325 @@
+{
+  "endpoint": "ideogram/v4.6/edit",
+  "input": {
+    "properties": {
+      "image_size": {
+        "description": "auto preserves source geometry. Only unmasked regular edits accept named presets or custom sizes: dimensions >=256, multiples of 32, at most 4096 per side, ratio <=6:1. very_low quality rejects a custom size larger than 2048x2048 in area. Named presets use standard fal dimensions. Outputs larger than 2048x2048 in area are billed at the 4K price.",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ImageSize"
+          },
+          {
+            "enum": [
+              "auto",
+              "square",
+              "square_hd",
+              "portrait_4_3",
+              "landscape_4_3",
+              "portrait_16_9",
+              "landscape_16_9"
+            ],
+            "type": "string"
+          }
+        ],
+        "title": "Image Size",
+        "default": "auto"
+      },
+      "context_window_box": {
+        "description": "Explicit region to edit with high edit_precision, in source pixels with exclusive x_max/y_max. Must lie inside the image, measure at least 256 pixels per side, cover at most 4194304 pixels, and have an aspect ratio within 1:6 and 6:1. A mask may select only pixels inside it. Cannot be combined with context_window auto. Leave unset to edit the whole image.",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ContextWindowBox"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "context_window": {
+        "description": "Region to edit with high edit_precision. none edits the whole image at its source resolution, downscaled only to fit 4096x4096 in area; outputs larger than 2048x2048 in area are billed at the 4K price. auto requires mask_url and fits the region around the mask; an oversized mask falls back to whole-image editing. Set context_window_box instead to pick the region yourself. Localized edits preserve the original image resolution and every pixel outside the region.",
+        "type": "string",
+        "enum": [
+          "none",
+          "auto"
+        ],
+        "title": "Context Window",
+        "default": "none"
+      },
+      "enable_safety_checker": {
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "default": true
+      },
+      "reference_image_urls": {
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 4,
+        "description": "Up to four references plus the primary source, or three references plus the primary source and mask.",
+        "type": "array",
+        "title": "Reference Image URLs"
+      },
+      "sync_mode": {
+        "description": "Return image data directly in the response.",
+        "type": "boolean",
+        "title": "Sync Mode",
+        "default": false
+      },
+      "edit_precision": {
+        "description": "regular uses Generate; high uses Precise Edit with unchanged-pixel restoration. Both always prepare structured edit instructions.",
+        "type": "string",
+        "enum": [
+          "regular",
+          "high"
+        ],
+        "title": "Edit Precision",
+        "default": "regular"
+      },
+      "quality": {
+        "description": "Quality tier for either edit precision. Defaults to medium.",
+        "type": "string",
+        "enum": [
+          "very_low",
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Quality",
+        "default": "medium"
+      },
+      "num_images": {
+        "maximum": 8,
+        "title": "Number of Images",
+        "description": "Number of images to generate.",
+        "type": "integer",
+        "minimum": 1,
+        "default": 1
+      },
+      "background": {
+        "description": "Regular edits only. transparent returns an image with an alpha channel; opaque forces a solid background. Leave unset for the model default.",
+        "anyOf": [
+          {
+            "enum": [
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Background"
+      },
+      "image_url": {
+        "description": "Primary source image to edit.",
+        "type": "string",
+        "title": "Image URL"
+      },
+      "prompt": {
+        "description": "The generation or editing prompt.",
+        "examples": [
+          "A colorful storefront with a sign reading hello"
+        ],
+        "minLength": 1,
+        "type": "string",
+        "maxLength": 10000,
+        "title": "Prompt"
+      },
+      "seed": {
+        "description": "Random seed. Omit to choose automatically.",
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Seed"
+      },
+      "mask_url": {
+        "description": "Mask matching the source dimensions. Black edits, white preserves. Must contain both regions after rounding.",
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Mask URL"
+      }
+    },
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "seed": {
+        "description": "Seed used for the random number generator",
+        "type": "integer",
+        "title": "Seed",
+        "examples": [
+          123456
+        ]
+      },
+      "images": {
+        "items": {
+          "$ref": "#/components/schemas/File"
+        },
+        "type": "array",
+        "title": "Images",
+        "examples": [
+          [
+            {
+              "url": "https://v3.fal.media/files/penguin/lHdRabS80guysb8Zw1kul_image.png"
+            }
+          ]
+        ]
+      }
+    },
+    "required": [
+      "images",
+      "seed"
+    ]
+  },
+  "schemas": {
+    "ImageSize": {
+      "x-fal-order-properties": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "maximum": 14142,
+          "description": "The width of the generated image.",
+          "exclusiveMinimum": 0,
+          "type": "integer",
+          "title": "Width",
+          "default": 512
+        },
+        "height": {
+          "maximum": 14142,
+          "description": "The height of the generated image.",
+          "exclusiveMinimum": 0,
+          "type": "integer",
+          "title": "Height",
+          "default": 512
+        }
+      },
+      "type": "object",
+      "title": "ImageSize"
+    },
+    "ContextWindowBox": {
+      "required": [
+        "x_min",
+        "y_min",
+        "x_max",
+        "y_max"
+      ],
+      "x-fal-order-properties": [
+        "x_min",
+        "y_min",
+        "x_max",
+        "y_max"
+      ],
+      "properties": {
+        "x_min": {
+          "description": "Left edge in source pixels (inclusive).",
+          "type": "integer",
+          "minimum": 0,
+          "title": "X Min"
+        },
+        "y_min": {
+          "description": "Top edge in source pixels (inclusive).",
+          "type": "integer",
+          "minimum": 0,
+          "title": "Y Min"
+        },
+        "y_max": {
+          "description": "Bottom edge in source pixels (exclusive).",
+          "type": "integer",
+          "minimum": 0,
+          "title": "Y Max"
+        },
+        "x_max": {
+          "description": "Right edge in source pixels (exclusive).",
+          "type": "integer",
+          "minimum": 0,
+          "title": "X Max"
+        }
+      },
+      "type": "object",
+      "title": "ContextWindowBox"
+    },
+    "File": {
+      "required": [
+        "url"
+      ],
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "properties": {
+        "content_type": {
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "file_size": {
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "type": "string",
+          "title": "Url"
+        },
+        "file_name": {
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        }
+      },
+      "type": "object",
+      "title": "File"
+    }
+  }
+}

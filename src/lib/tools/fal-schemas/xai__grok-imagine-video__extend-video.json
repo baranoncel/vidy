@@ -1,0 +1,197 @@
+{
+  "endpoint": "xai/grok-imagine-video/extend-video",
+  "input": {
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Text description of what should happen next in the video.",
+        "maxLength": 4096,
+        "examples": [
+          "The camera slowly zooms out to reveal the city skyline at sunset"
+        ]
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "default": true,
+        "description": "Authorized callers may set false to request relaxed screening.",
+        "title": "Enable Safety Checker"
+      },
+      "duration": {
+        "type": "integer",
+        "minimum": 2,
+        "default": 6,
+        "description": "Length of the extension in seconds.",
+        "title": "Duration",
+        "maximum": 10
+      },
+      "video_url": {
+        "type": "string",
+        "description": "URL of the source video to extend. Must be MP4 format (H.264, H.265, or AV1 codec), 2-15 seconds long.",
+        "title": "Video URL",
+        "examples": [
+          "https://v3b.fal.media/files/b/0a8b9112/V5Z_NIPE3ppMDWivNo6_q_video_019.mp4"
+        ]
+      }
+    },
+    "required": [
+      "prompt",
+      "video_url"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/VideoFile",
+        "description": "The extended video (original + extension stitched together).",
+        "examples": [
+          {
+            "content_type": "video/mp4",
+            "file_name": "extended_video.mp4",
+            "url": "https://v3b.fal.media/files/b/0a8b9113/extended_video.mp4",
+            "duration": 16,
+            "height": 720,
+            "fps": 24,
+            "num_frames": 384,
+            "width": 1280
+          }
+        ]
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "VideoFile": {
+      "type": "object",
+      "properties": {
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "examples": [
+            "image/png"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url"
+        },
+        "file_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "examples": [
+            "z9RV14K95DvU.png"
+          ]
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The duration of the video",
+          "title": "Duration"
+        },
+        "file_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "examples": [
+            4404019
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The height of the video",
+          "title": "Height"
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The FPS of the video",
+          "title": "Fps"
+        },
+        "num_frames": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of frames in the video",
+          "title": "Num Frames"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The width of the video",
+          "title": "Width"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "VideoFile",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height",
+        "fps",
+        "duration",
+        "num_frames"
+      ]
+    }
+  }
+}

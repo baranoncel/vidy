@@ -1,0 +1,305 @@
+{
+  "endpoint": "kling/v4/image-to-image",
+  "input": {
+    "properties": {
+      "elements": {
+        "examples": [
+          null
+        ],
+        "description": "Elements, referenced as @Element1, @Element2, ... (max 7). Images and elements combined must not exceed 10.",
+        "title": "Elements",
+        "anyOf": [
+          {
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KlingV4ImageElement"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "series_amount": {
+        "default": 4,
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 10
+          },
+          {
+            "const": "auto",
+            "type": "string"
+          }
+        ],
+        "description": "Number of images in the series (2-10), or 'auto' to let the model choose. Only used when result_type is 'series'.",
+        "title": "Series Amount"
+      },
+      "prompt": {
+        "examples": [
+          "Turn @Image1 into a photorealistic product render."
+        ],
+        "type": "string",
+        "title": "Prompt",
+        "description": "Text prompt. Reference images as @Image1, @Image2, ... and elements as @Element1, @Element2, ... With 8 or more images and elements combined, the limit drops to 10,000 English (4,200 non-English) characters.",
+        "minLength": 1,
+        "maxLength": 50000
+      },
+      "sync_mode": {
+        "title": "Sync Mode",
+        "type": "boolean",
+        "description": "If `True`, the media will be returned as a data URI.",
+        "default": false
+      },
+      "image_urls": {
+        "examples": [
+          [
+            "https://v3b.fal.media/files/b/0a8d06d1/FTrwBsV9WI5twqMPkqvRh_19db9852c5ed4a109d81c52d27c9e433.png"
+          ]
+        ],
+        "maxItems": 10,
+        "title": "Image Urls",
+        "description": "Reference images (1-10).",
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "x-fal": {
+            "max_file_size": 31457280,
+            "min_height": 300,
+            "min_width": 300,
+            "timeout": 20,
+            "min_aspect_ratio": 0.4,
+            "max_aspect_ratio": 2.5
+          },
+          "_fal_ui_field": "image",
+          "type": "string",
+          "limit_description": "Max file size: 30.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s"
+        }
+      },
+      "resolution": {
+        "default": "2K",
+        "title": "Resolution",
+        "type": "string",
+        "description": "Output resolution.",
+        "enum": [
+          "2K",
+          "4K",
+          "8K"
+        ]
+      },
+      "result_type": {
+        "default": "single",
+        "title": "Result Type",
+        "type": "string",
+        "description": "'single' returns independent images; 'series' returns a coherent set of related images.",
+        "enum": [
+          "single",
+          "series"
+        ]
+      },
+      "aspect_ratio": {
+        "default": "auto",
+        "title": "Aspect Ratio",
+        "type": "string",
+        "description": "Aspect ratio of generated images. 'auto' picks one from the input content.",
+        "enum": [
+          "auto",
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9"
+        ]
+      },
+      "num_images": {
+        "maximum": 9,
+        "title": "Num Images",
+        "type": "integer",
+        "default": 1,
+        "description": "Number of independent images to generate (1-9). Only used when result_type is 'single'.",
+        "minimum": 1
+      }
+    },
+    "required": [
+      "prompt",
+      "image_urls"
+    ]
+  },
+  "output": {
+    "properties": {
+      "images": {
+        "examples": [
+          [
+            {
+              "content_type": "image/png",
+              "url": "https://v3b.fal.media/files/b/0a8d069f/8kVewB_BV3u0f8vORGZYy_4b654d5a07b64b498ebdb091a76611ad.png",
+              "file_size": 1748857,
+              "file_name": "4b654d5a07b64b498ebdb091a76611ad.png"
+            }
+          ]
+        ],
+        "type": "array",
+        "title": "Images",
+        "description": "The generated images. A series is returned in order.",
+        "items": {
+          "$ref": "#/components/schemas/Image"
+        }
+      }
+    },
+    "required": [
+      "images"
+    ]
+  },
+  "schemas": {
+    "KlingV4ImageElement": {
+      "title": "KlingV4ImageElement",
+      "type": "object",
+      "x-fal-order-properties": [
+        "frontal_image_url",
+        "reference_image_urls"
+      ],
+      "required": [
+        "frontal_image_url",
+        "reference_image_urls"
+      ],
+      "properties": {
+        "frontal_image_url": {
+          "x-fal": {
+            "max_file_size": 31457280,
+            "min_height": 300,
+            "min_width": 300,
+            "timeout": 20,
+            "min_aspect_ratio": 0.4,
+            "max_aspect_ratio": 2.5
+          },
+          "title": "Frontal Image Url",
+          "type": "string",
+          "description": "The frontal image of the element (main view).\n\nMax file size: 30.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s"
+        },
+        "reference_image_urls": {
+          "maxItems": 3,
+          "title": "Reference Image Urls",
+          "type": "array",
+          "description": "Additional views of the element from different angles (1-3).",
+          "minItems": 1,
+          "items": {
+            "x-fal": {
+              "max_file_size": 31457280,
+              "min_height": 300,
+              "min_width": 300,
+              "timeout": 20,
+              "min_aspect_ratio": 0.4,
+              "max_aspect_ratio": 2.5
+            },
+            "_fal_ui_field": "image",
+            "type": "string",
+            "limit_description": "Max file size: 30.0MB, Min width: 300px, Min height: 300px, Min aspect ratio: 0.40, Max aspect ratio: 2.50, Timeout: 20.0s"
+          }
+        }
+      }
+    },
+    "Image": {
+      "title": "Image",
+      "type": "object",
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size",
+        "width",
+        "height"
+      ],
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "height": {
+          "examples": [
+            1024
+          ],
+          "description": "The height of the image in pixels.",
+          "title": "Height",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "title": "Content Type",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "url": {
+          "title": "Url",
+          "type": "string",
+          "description": "The URL where the file can be downloaded from."
+        },
+        "width": {
+          "examples": [
+            1024
+          ],
+          "description": "The width of the image in pixels.",
+          "title": "Width",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "title": "File Size",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "title": "File Name",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "Represents an image file."
+    }
+  }
+}

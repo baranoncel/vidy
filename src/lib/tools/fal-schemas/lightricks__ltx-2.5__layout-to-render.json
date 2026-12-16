@@ -1,0 +1,172 @@
+{
+  "endpoint": "lightricks/ltx-2.5/layout-to-render",
+  "input": {
+    "properties": {
+      "video_url": {
+        "examples": [
+          "https://v3b.fal.media/files/b/0ab48a41/R8I9Xhsvk-BE19iIFIhRf_ltx-2-5-shot-edit-source.mp4"
+        ],
+        "description": "URL of the 3D layout video (such as a clay render or viewport playblast). Constant 20\u201360 fps, up to 385 frames, long side at most 1920 pixels, short side at least 512 pixels.",
+        "title": "Video Url",
+        "type": "string"
+      },
+      "prompt": {
+        "title": "Prompt",
+        "examples": [
+          "Render the 3D scene in realistic cinematic lighting matching the reference look, with detailed materials and natural shadows."
+        ],
+        "maxLength": 5000,
+        "description": "Describe the intended render, including the action and any important visual details.",
+        "type": "string",
+        "minLength": 1
+      },
+      "reference_image_url": {
+        "examples": [
+          "https://v3b.fal.media/files/b/0ab48a42/pGrHvfOmJRTpzwO2uG0BF_ltx-2-5-shot-edit-keyframe-red-vest.png"
+        ],
+        "description": "URL of the look reference image guiding lighting, materials, and visual style throughout the shot. Center-cropped and scaled to the video's dimensions; at most 15 MB once converted to PNG.",
+        "title": "Reference Image Url",
+        "type": "string"
+      },
+      "enable_safety_checker": {
+        "default": true,
+        "title": "Enable Safety Checker",
+        "type": "boolean"
+      },
+      "keyframes": {
+        "description": "Optional stills (up to 3) guiding the render at specific moments in the source video. Each must map to a different source frame.",
+        "anyOf": [
+          {
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/LTX25LayoutToRenderKeyframe"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Keyframes"
+      }
+    },
+    "required": [
+      "video_url",
+      "reference_image_url",
+      "prompt"
+    ]
+  },
+  "output": {
+    "properties": {
+      "video": {
+        "$ref": "#/components/schemas/File",
+        "description": "Processed video."
+      }
+    },
+    "required": [
+      "video"
+    ]
+  },
+  "schemas": {
+    "LTX25LayoutToRenderKeyframe": {
+      "title": "LTX25LayoutToRenderKeyframe",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "time": {
+          "type": "number",
+          "description": "Seconds from the start of the source video. Rounded to the nearest source frame.",
+          "title": "Time",
+          "minimum": 0
+        },
+        "image_url": {
+          "description": "URL of a still guiding the render at this timestamp. Its aspect ratio must be within 1% of the source video's, and it must be at most 15 MB once converted to PNG.",
+          "title": "Image Url",
+          "type": "string"
+        },
+        "strength": {
+          "type": "number",
+          "title": "Strength",
+          "default": 1,
+          "description": "How strongly this still guides the render at its frame.",
+          "maximum": 1,
+          "minimum": 0
+        }
+      },
+      "x-fal-order-properties": [
+        "image_url",
+        "time",
+        "strength"
+      ],
+      "required": [
+        "image_url",
+        "time"
+      ]
+    },
+    "File": {
+      "title": "File",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL where the file can be downloaded from.",
+          "title": "Url",
+          "type": "string"
+        },
+        "file_name": {
+          "examples": [
+            "z9RV14K95DvU.png"
+          ],
+          "description": "The name of the file. It will be auto-generated if not provided.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Name"
+        },
+        "content_type": {
+          "examples": [
+            "image/png"
+          ],
+          "description": "The mime type of the file.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Type"
+        },
+        "file_size": {
+          "examples": [
+            4404019
+          ],
+          "description": "The size of the file in bytes.",
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Size"
+        }
+      },
+      "x-fal-order-properties": [
+        "url",
+        "content_type",
+        "file_name",
+        "file_size"
+      ],
+      "required": [
+        "url"
+      ]
+    }
+  }
+}
