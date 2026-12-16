@@ -120,7 +120,7 @@ export function EditorWorkspace({ initial, signedIn: signedInAtLoad }: { initial
 
   return (
     <div className="surface-editor flex h-dvh flex-col bg-paper text-ink" onDragOver={(e) => (e.preventDefault(), setDragging(true))} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-3">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-2 sm:gap-3 sm:px-3">
         <Link href="/app/editor" className="flex items-center gap-1 rounded-control px-1.5 py-1 text-ink-3 hover:text-ink" aria-label="All projects">
           <ChevronLeft className="size-4" />
           <LogoMark className="size-6" />
@@ -133,12 +133,12 @@ export function EditorWorkspace({ initial, signedIn: signedInAtLoad }: { initial
           value={project.name}
           maxLength={200}
           onChange={(e) => edit("Rename", (p) => ({ ...p, name: e.target.value }), "rename")}
-          className="w-56 rounded-control bg-transparent px-2 py-1 text-sm font-medium outline-none hover:bg-surface-2 focus:bg-surface-2"
+          className="w-full min-w-0 max-w-56 flex-1 rounded-control bg-transparent px-2 py-1 text-sm font-medium outline-none hover:bg-surface-2 focus:bg-surface-2 sm:flex-none"
         />
-        <span className="text-[12px] text-ink-3" aria-live="polite">
+        <span className="hidden whitespace-nowrap text-[12px] text-ink-3 sm:inline" aria-live="polite">
           {saveLabel}
         </span>
-        <div className="ml-2 flex items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-0.5 sm:ml-2">
           <button type="button" onClick={undo} disabled={!canUndo(history)} aria-label="Undo" title="Undo (Cmd+Z)" className="grid size-8 place-items-center rounded-control text-ink-2 hover:bg-surface-2 disabled:opacity-35">
             <Undo2 className="size-4" />
           </button>
@@ -146,7 +146,7 @@ export function EditorWorkspace({ initial, signedIn: signedInAtLoad }: { initial
             <Redo2 className="size-4" />
           </button>
         </div>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-3">
           <span className="tabular hidden text-[12px] text-ink-3 md:inline">
             {project.width}x{project.height} · {(projectDurationMs(project) / 1000).toFixed(1)} s
           </span>

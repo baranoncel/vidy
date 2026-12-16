@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getServerUser } from "@/lib/session";
+import { EditorBeforeAfter } from "@/site/editor/EditorShowcase";
 import { Button } from "@/ui/button";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,8 @@ export default async function EditorHome() {
     : [];
   return (
     <div className="grid gap-12">
-      <section className="relative grid gap-6 overflow-hidden rounded-feature border border-line bg-surface p-8 md:p-12">
+      <section className="relative grid gap-10 overflow-hidden rounded-feature border border-line bg-surface p-8 md:p-12 xl:grid-cols-[1fr_minmax(0,30rem)] xl:items-center">
+        <div className="grid content-start gap-6">
         <div aria-hidden="true" className="absolute -right-24 -top-24 size-80 rounded-full bg-signal/15 blur-3xl" />
         <p className="eyebrow flex items-center gap-2">
           <Sparkles className="size-3.5 text-signal-text" aria-hidden="true" /> AI video editor
@@ -38,6 +40,8 @@ export default async function EditorHome() {
             <Link href="/app/editor/new">Start a new edit</Link>
           </Button>
         </div>
+        </div>
+        <EditorBeforeAfter />
       </section>
 
       <section aria-labelledby="can-heading" className="grid gap-5">
