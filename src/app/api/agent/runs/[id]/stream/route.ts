@@ -35,17 +35,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           include: { steps: { orderBy: { stepIndex: "asc" } } },
         });
         if (!fresh) {
-          send("error", { message: "Run vanished" });
+          send("run-error", { message: "Run vanished" });
           break;
         }
         const stepsSnapshot = fresh.steps.map((s) => `${s.status}:${s.outputUrl ?? ""}`).join("|");
-        const snapshot = `${fresh.status}|${fresh.finalOutputUrl ?? ""}|${stepsSnapshot}`;
+        const snapshot = `${fresh.status}|${fresh.finalOutputUrl ?? ""}|${fresh.totalFinalCoins ?? ""}|${stepsSnapshot}`;
         if (snapshot !== lastSnapshot) {
           lastSnapshot = snapshot;
           send("update", {
             status: fresh.status,
             finalOutputUrl: fresh.finalOutputUrl,
             errorMessage: fresh.errorMessage,
+            totalEstCoins: fresh.totalEstCoins,
+            totalFinalCoins: fresh.totalFinalCoins,
             steps: fresh.steps.map((s) => ({
               stepKey: s.stepKey,
               modelSlug: s.modelSlug,

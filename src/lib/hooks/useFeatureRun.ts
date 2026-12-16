@@ -3,17 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuthGate } from "@/components/auth/AuthGate";
 import { uploadToR2 } from "./useJob";
+import { followStream, streamEndMessage, type StreamEnd, type StreamHandle } from "./follow-stream";
 
 /**
- * Drop-in submit hook for the existing feature pages. Auth-gates the
- * submit, uploads any File/Blob inputs to R2 first, hits
- * /api/feature/<feature>, polls /api/jobs/<id>/stream, and exposes a
- * normalized result.
+ * Submit hooks for feature pages. They auth-gate the submit, upload any File
+ * inputs to R2, submit the job, follow its SSE stream, and resolve with the
+ * real final state once the server reports one.
  *
- * Usage in a page:
  *   const fr = useFeatureRun("video");
- *   await fr.run({ prompt, model: selectedModel, durationSeconds: duration });
- *   // fr.status, fr.outputUrl, fr.estCoins, fr.finalCoins, fr.error
+ *   const final = await fr.run({ prompt, durationSeconds });
+ *   // final.status, final.outputUrl, final.estCoins, final.finalCoins, final.errorMessage
  */
 export type FeatureRunStatus = "idle" | "uploading" | "queued" | "running" | "completed" | "failed";
 
@@ -41,213 +40,225 @@ const INITIAL: FeatureRunState = {
   modelSlug: null,
 };
 
-export function useFeatureRun(feature: string) {
-  const { requireAuth } = useAuthGate();
+/** Server-side job/run statuses (Prisma `status` columns). */
+type ServerStatus = "planning" | "queued" | "running" | "completed" | "failed" | "cancelled" | string;
+
+export function toRunStatus(s: ServerStatus | undefined, fallback: FeatureRunStatus): FeatureRunStatus {
+  switch (s) {
+    case "completed":
+      return "completed";
+    case "failed":
+    case "cancelled":
+      return "failed";
+    case "queued":
+      return "queued";
+    case "planning":
+    case "running":
+      return "running";
+    default:
+      return fallback;
+  }
+}
+
+/** Upload every File (or File[]) value to R2 and return the input with public URLs in their place. */
+async function resolveUploads(input: FeatureRunInput): Promise<Record<string, unknown>> {
+  const entries = await Promise.all(
+    Object.entries(input).map(async ([key, value]): Promise<[string, unknown]> => {
+      if (value instanceof File) return [key, (await uploadToR2(value)).publicUrl];
+      if (Array.isArray(value) && value.length > 0 && value.every((x) => x instanceof File)) {
+        const urls = await Promise.all((value as File[]).map(async (f) => (await uploadToR2(f)).publicUrl));
+        return [key, urls];
+      }
+      return [key, value];
+    }),
+  );
+  return Object.fromEntries(entries);
+}
+
+function errorText(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
+/** Shared lifecycle: upload, submit, follow the stream, resolve with the final state. */
+function useRunLifecycle() {
   const [state, setState] = useState<FeatureRunState>(INITIAL);
-  const evtRef = useRef<EventSource | null>(null);
+  const streamRef = useRef<StreamHandle | null>(null);
 
-  // close stream on unmount
-  useEffect(() => () => {
-    if (evtRef.current) evtRef.current.close();
+  useEffect(() => () => streamRef.current?.close(), []);
+
+  const stopStream = useCallback(() => {
+    streamRef.current?.close();
+    streamRef.current = null;
   }, []);
 
-  const reset = useCallback(() => {
-    if (evtRef.current) {
-      evtRef.current.close();
-      evtRef.current = null;
-    }
-    setState(INITIAL);
-  }, []);
+  const execute = useCallback(
+    async <U,>(params: {
+      input: FeatureRunInput;
+      submit: (resolved: Record<string, unknown>) => Promise<FeatureRunState>;
+      streamUrl: (id: string) => string;
+      applyUpdate: (prev: FeatureRunState, update: U) => FeatureRunState;
+    }): Promise<FeatureRunState> => {
+      stopStream();
+      setState({ ...INITIAL, status: "uploading" });
 
-  /**
-   * `input` may contain File/Blob values for keys ending with `File` or `Url`
-   * (we'll auto-upload Files to R2 and pass back the public URL).
-   * `modelSlug` (optional): override the default model.
-   */
-  const run = useCallback(
-    async (
-      input: FeatureRunInput,
-      opts: { modelSlug?: string } = {},
-    ): Promise<FeatureRunState> => {
-      const result = await requireAuth(async () => {
-        // 1) Upload any File values to R2.
-        setState((s) => ({ ...s, status: "uploading", errorMessage: null }));
-        const resolved: Record<string, unknown> = {};
-        for (const [k, v] of Object.entries(input)) {
-          if (v instanceof File) {
-            try {
-              const { publicUrl } = await uploadToR2(v);
-              resolved[k] = publicUrl;
-            } catch (err) {
-              const msg = err instanceof Error ? err.message : "Upload failed";
-              setState((s) => ({ ...s, status: "failed", errorMessage: msg }));
-              throw new Error(msg);
-            }
-          } else if (Array.isArray(v) && v.every((x) => x instanceof File)) {
-            const urls: string[] = [];
-            for (const file of v as File[]) {
-              try {
-                const { publicUrl } = await uploadToR2(file);
-                urls.push(publicUrl);
-              } catch (err) {
-                const msg = err instanceof Error ? err.message : "Upload failed";
-                setState((s) => ({ ...s, status: "failed", errorMessage: msg }));
-                throw new Error(msg);
-              }
-            }
-            resolved[k] = urls;
-          } else {
-            resolved[k] = v;
-          }
-        }
-
-        // 2) Submit job.
+      let started: FeatureRunState;
+      try {
+        const resolved = await resolveUploads(params.input);
         setState((s) => ({ ...s, status: "queued" }));
-        const res = await fetch(`/api/feature/${feature}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ input: resolved, modelSlug: opts.modelSlug }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const msg = data.error || `Submit failed (${res.status})`;
-          setState((s) => ({ ...s, status: "failed", errorMessage: msg }));
-          throw new Error(msg);
-        }
+        started = await params.submit(resolved);
+      } catch (err) {
+        const failed: FeatureRunState = { ...INITIAL, status: "failed", errorMessage: errorText(err, "Submit failed") };
+        setState(failed);
+        return failed;
+      }
+      setState(started);
 
-        const next: FeatureRunState = {
-          ...INITIAL,
-          status: data.status === "running" ? "running" : "queued",
-          jobId: data.jobId,
-          estCoins: data.estCoins ?? null,
-          modelSlug: data.modelSlug ?? null,
-        };
-        setState(next);
-
-        // 3) Open SSE stream.
-        return await new Promise<FeatureRunState>((resolve) => {
-          if (evtRef.current) evtRef.current.close();
-          const es = new EventSource(`/api/jobs/${data.jobId}/stream`);
-          evtRef.current = es;
-          let snapshot = next;
-          es.addEventListener("update", (ev) => {
-            try {
-              const u = JSON.parse((ev as MessageEvent).data);
-              snapshot = {
-                ...snapshot,
-                status: (u.status as FeatureRunStatus) ?? snapshot.status,
-                outputUrl: u.outputUrl ?? snapshot.outputUrl,
-                finalCoins: u.finalCoins ?? snapshot.finalCoins,
-                errorMessage: u.errorMessage ?? snapshot.errorMessage,
-              };
-              setState(snapshot);
-            } catch {}
-          });
-          es.addEventListener("done", () => {
-            es.close();
-            evtRef.current = null;
-            resolve(snapshot);
-          });
-          es.addEventListener("error", () => {
-            // server closes after done; harmless
-          });
+      return new Promise<FeatureRunState>((resolve) => {
+        let snapshot = started;
+        streamRef.current = followStream<U>(params.streamUrl(started.jobId as string), {
+          onUpdate: (u) => {
+            snapshot = params.applyUpdate(snapshot, u);
+            setState(snapshot);
+          },
+          onEnd: (reason: StreamEnd) => {
+            streamRef.current = null;
+            const note = streamEndMessage(reason);
+            // "gave-up" keeps the real (unfinished) status: the job may still complete.
+            const final: FeatureRunState =
+              reason === "missing" || reason === "disconnected"
+                ? { ...snapshot, status: snapshot.status === "completed" ? "completed" : "failed", errorMessage: snapshot.errorMessage ?? note }
+                : { ...snapshot, errorMessage: snapshot.errorMessage ?? note };
+            setState(final);
+            resolve(final);
+          },
         });
       });
-      return result ?? state;
     },
-    // requireAuth + state are stable; feature is fixed per hook instance
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [feature, requireAuth],
+    [stopStream],
+  );
+
+  const reset = useCallback(() => {
+    stopStream();
+    setState(INITIAL);
+  }, [stopStream]);
+
+  return { state, execute, reset };
+}
+
+async function postJson(url: string, body: unknown, failLabel: string): Promise<Record<string, unknown>> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    throw new Error(typeof data.error === "string" ? data.error : `${failLabel} (${res.status})`);
+  }
+  return data;
+}
+
+type JobUpdate = {
+  status?: ServerStatus;
+  outputUrl?: string | null;
+  finalCoins?: number | null;
+  estCoins?: number | null;
+  errorMessage?: string | null;
+};
+
+export function useFeatureRun(feature: string) {
+  const { requireAuth } = useAuthGate();
+  const { state, execute, reset } = useRunLifecycle();
+
+  const run = useCallback(
+    async (input: FeatureRunInput, opts: { modelSlug?: string } = {}): Promise<FeatureRunState> => {
+      const result = await requireAuth(() =>
+        execute<JobUpdate>({
+          input,
+          submit: async (resolved) => {
+            const data = await postJson(`/api/feature/${feature}`, { input: resolved, modelSlug: opts.modelSlug }, "Submit failed");
+            return {
+              ...INITIAL,
+              status: data.status === "running" ? "running" : "queued",
+              jobId: String(data.jobId),
+              estCoins: typeof data.estCoins === "number" ? data.estCoins : null,
+              modelSlug: typeof data.modelSlug === "string" ? data.modelSlug : null,
+            };
+          },
+          streamUrl: (id) => `/api/jobs/${id}/stream`,
+          applyUpdate: (prev, u) => ({
+            ...prev,
+            status: toRunStatus(u.status, prev.status),
+            outputUrl: u.outputUrl ?? prev.outputUrl,
+            finalCoins: u.finalCoins ?? prev.finalCoins,
+            estCoins: u.estCoins ?? prev.estCoins,
+            errorMessage: u.errorMessage ?? prev.errorMessage,
+          }),
+        }),
+      );
+      // undefined only when the user closed the sign-in dialog without signing in
+      return result ?? { ...INITIAL, errorMessage: "Sign in to continue" };
+    },
+    [feature, requireAuth, execute],
   );
 
   return { ...state, run, reset };
 }
 
-/**
- * Same shape but talks to `/api/agent/runs` for multi-step pipelines (UGC promo,
- * dubbing, stories, clips, podcast→shorts, etc).
- */
+type AgentUpdate = {
+  status?: ServerStatus;
+  finalOutputUrl?: string | null;
+  steps?: unknown;
+  errorMessage?: string | null;
+  totalEstCoins?: number;
+  totalFinalCoins?: number | null;
+};
+
+/** Same shape, for multi-step pipelines on `/api/agent/runs` (UGC promo, dubbing, stories, clips…). */
 export function useAgentRun(templateId?: string) {
   const { requireAuth } = useAuthGate();
-  const [state, setState] = useState<FeatureRunState>(INITIAL);
-  const evtRef = useRef<EventSource | null>(null);
-
-  useEffect(() => () => {
-    if (evtRef.current) evtRef.current.close();
-  }, []);
+  const { state, execute, reset } = useRunLifecycle();
 
   const run = useCallback(
-    async (input: FeatureRunInput, opts: { prompt?: string; templateId?: string } = {}) => {
-      return requireAuth(async () => {
-        setState((s) => ({ ...s, status: "uploading", errorMessage: null }));
-        const resolved: Record<string, unknown> = {};
-        for (const [k, v] of Object.entries(input)) {
-          if (v instanceof File) {
-            const { publicUrl } = await uploadToR2(v);
-            resolved[k] = publicUrl;
-          } else if (Array.isArray(v) && v.every((x) => x instanceof File)) {
-            const urls: string[] = [];
-            for (const file of v as File[]) {
-              const { publicUrl } = await uploadToR2(file);
-              urls.push(publicUrl);
-            }
-            resolved[k] = urls;
-          } else {
-            resolved[k] = v;
-          }
-        }
-
-        setState((s) => ({ ...s, status: "queued" }));
-        const res = await fetch("/api/agent/runs", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            prompt: opts.prompt || "",
-            templateId: opts.templateId ?? templateId,
-            inputs: resolved,
-          }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const msg = data.error || `Agent submit failed (${res.status})`;
-          setState((s) => ({ ...s, status: "failed", errorMessage: msg }));
-          throw new Error(msg);
-        }
-        const next: FeatureRunState = {
-          ...INITIAL,
-          status: "running",
-          jobId: data.runId,
-          estCoins: data.plan?.totalEstCoins ?? null,
-          modelSlug: opts.templateId ?? templateId ?? null,
-        };
-        setState(next);
-
-        if (evtRef.current) evtRef.current.close();
-        const es = new EventSource(`/api/agent/runs/${data.runId}/stream`);
-        evtRef.current = es;
-        let snapshot = next;
-        es.addEventListener("update", (ev) => {
-          try {
-            const u = JSON.parse((ev as MessageEvent).data);
-            snapshot = {
-              ...snapshot,
-              status: u.status === "completed" ? "completed" : u.status === "failed" ? "failed" : "running",
-              outputUrl: u.finalOutputUrl ?? snapshot.outputUrl,
-              outputJson: u.steps ?? snapshot.outputJson,
-              errorMessage: u.errorMessage ?? snapshot.errorMessage,
+    async (
+      input: FeatureRunInput,
+      opts: { prompt?: string; templateId?: string } = {},
+    ): Promise<FeatureRunState> => {
+      const chosenTemplate = opts.templateId ?? templateId;
+      const result = await requireAuth(() =>
+        execute<AgentUpdate>({
+          input,
+          submit: async (resolved) => {
+            const data = await postJson(
+              "/api/agent/runs",
+              { prompt: opts.prompt ?? "", templateId: chosenTemplate, inputs: resolved },
+              "Agent submit failed",
+            );
+            const plan = data.plan as { totalEstCoins?: number } | undefined;
+            return {
+              ...INITIAL,
+              status: "running",
+              jobId: String(data.runId),
+              estCoins: plan?.totalEstCoins ?? null,
+              modelSlug: chosenTemplate ?? null,
             };
-            setState(snapshot);
-          } catch {}
-        });
-        es.addEventListener("done", () => {
-          es.close();
-          evtRef.current = null;
-        });
-      });
+          },
+          streamUrl: (id) => `/api/agent/runs/${id}/stream`,
+          applyUpdate: (prev, u) => ({
+            ...prev,
+            status: toRunStatus(u.status, prev.status),
+            outputUrl: u.finalOutputUrl ?? prev.outputUrl,
+            outputJson: u.steps ?? prev.outputJson,
+            errorMessage: u.errorMessage ?? prev.errorMessage,
+            estCoins: u.totalEstCoins ?? prev.estCoins,
+            finalCoins: u.totalFinalCoins ?? prev.finalCoins,
+          }),
+        }),
+      );
+      return result ?? { ...INITIAL, errorMessage: "Sign in to continue" };
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [requireAuth, templateId],
+    [templateId, requireAuth, execute],
   );
 
-  return { ...state, run };
+  return { ...state, run, reset };
 }

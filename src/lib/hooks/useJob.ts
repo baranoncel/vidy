@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FeatureKey } from "../feature-models";
+import { followStream, streamEndMessage, type StreamHandle } from "./follow-stream";
 
 export type JobUpdate = {
   status: "queued" | "running" | "completed" | "failed" | "cancelled";
@@ -22,7 +23,7 @@ export function useJob() {
   const [update, setUpdate] = useState<JobUpdate | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setSubmitting] = useState(false);
-  const evtRef = useRef<EventSource | null>(null);
+  const evtRef = useRef<StreamHandle | null>(null);
 
   const submit = useCallback(async (body: SubmitJobBody) => {
     setSubmitting(true);
@@ -49,22 +50,17 @@ export function useJob() {
 
   useEffect(() => {
     if (!jobId) return;
-    const es = new EventSource(`/api/jobs/${jobId}/stream`);
-    evtRef.current = es;
-    es.addEventListener("update", (e) => {
-      try {
-        setUpdate(JSON.parse((e as MessageEvent).data));
-      } catch {}
+    const handle = followStream<JobUpdate>(`/api/jobs/${jobId}/stream`, {
+      onUpdate: setUpdate,
+      onEnd: (reason) => {
+        evtRef.current = null;
+        const note = streamEndMessage(reason);
+        if (note) setError(note);
+      },
     });
-    es.addEventListener("done", () => {
-      es.close();
-      evtRef.current = null;
-    });
-    es.addEventListener("error", () => {
-      // The server closes the stream when done; the EventSource error fires on close too.
-    });
+    evtRef.current = handle;
     return () => {
-      es.close();
+      handle.close();
       evtRef.current = null;
     };
   }, [jobId]);
@@ -88,17 +84,20 @@ export function useJob() {
  */
 export async function uploadToR2(file: File): Promise<{ publicUrl: string; key: string }> {
   const ext = (file.name.split(".").pop() || "bin").toLowerCase();
-  const presign = await fetch("/api/uploads/presign", {
+  const presignRes = await fetch("/api/uploads/presign", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ext, contentType: file.type || "application/octet-stream" }),
-  }).then((r) => r.json());
-  if (!presign.uploadUrl) throw new Error(presign.error || "presign failed");
+  });
+  const presign = (await presignRes.json().catch(() => ({}))) as { uploadUrl?: string; publicUrl?: string; key?: string; error?: string };
+  if (!presignRes.ok || !presign.uploadUrl) {
+    throw new Error(presign.error || `Upload could not start (${presignRes.status})`);
+  }
   const put = await fetch(presign.uploadUrl, {
     method: "PUT",
     body: file,
     headers: { "Content-Type": file.type || "application/octet-stream" },
   });
-  if (!put.ok) throw new Error(`upload failed: ${put.status}`);
+  if (!put.ok) throw new Error(`Upload failed (${put.status})`);
   return { publicUrl: presign.publicUrl as string, key: presign.key as string };
 }
