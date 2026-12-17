@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { pickModel, requireOpenAI } from "../openai";
 import { STORYBOARD_SHOTS } from "../tools/models/storyboard";
+import { CREATIVE_MODELS, CREATIVE_MODEL_IDS, creativeModel } from "./models";
 
 /** Writes shot lists and creative plans. A mid-price model: good copy, a few cents a plan at most. */
 export const CREATIVE_MODEL = pickModel(process.env.OPENAI_CREATIVE_MODEL, "gpt-6.2-sol");
@@ -81,6 +82,8 @@ const ItemSchema = z.object({
   aspect: z.enum(CREATIVE_ASPECTS),
   /** For a video: the id of the image in this plan it animates. */
   from: z.string().max(24),
+  /** The creative model id (see ./models) that makes this item. Older saved plans have none. */
+  model: z.string().max(40).optional(),
 });
 const CreativePlanSchema = z.object({
   reply: z.string().min(1).max(700),
@@ -101,7 +104,7 @@ const CREATIVE_JSON = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["id", "kind", "title", "prompt", "aspect", "from"],
+        required: ["id", "kind", "title", "prompt", "aspect", "from", "model"],
         properties: {
           id: { type: "string", description: "Short stable id like img1 or vid1. Keep ids of items you keep unchanged." },
           kind: { type: "string", enum: ["image", "video"] },
@@ -109,11 +112,17 @@ const CREATIVE_JSON = {
           prompt: { type: "string", description: "For an image: a full, concrete image prompt. For a video: only the motion and camera move over the image it animates, one or two sentences." },
           aspect: { type: "string", enum: [...CREATIVE_ASPECTS] },
           from: { type: "string", description: "For a video: the id of the image item it animates. For an image: an empty string." },
+          model: { type: "string", enum: CREATIVE_MODEL_IDS, description: "The model that makes this item, chosen from the model guide for what this item needs. An image model for an image, a video model for a video." },
         },
       },
     },
   },
 };
+
+const modelGuide = (kind: "image" | "video") =>
+  CREATIVE_MODELS.filter((m) => m.kind === kind)
+    .map((m) => `  - ${m.id} (${m.label}): ${m.bestFor}`)
+    .join("\n");
 
 const CREATIVE_SYSTEM = `You are Vidy's creative agent. From the user's brief you plan a small set of assets that work together, such as a campaign, a product launch or a social series: still images, and short videos that animate one of those images.
 Rules:
@@ -122,7 +131,13 @@ Rules:
 - Image prompts are complete and concrete: subject, setting, light, lens, mood, colors. Keep the same product, person and look across items so they read as one set.
 - If the user gave reference images, write prompts that use "the product (or person) in the reference images" and do not redescribe its design.
 - Never put brand names, logos or text the user did not give you into prompts. Never imitate real people, celebrities or copyrighted characters.
-- On a follow-up, change only what the user asks for: keep the ids and prompts of everything else exactly as they were, and say what you changed.
+- Choose the model for each item from what that item needs, using this guide.
+  Image models:
+${modelGuide("image")}
+  Video models:
+${modelGuide("video")}
+  Prefer the default (nano-banana-pro, kling-flash) unless the brief or the item clearly calls for another: lettering or a headline in the image, a person speaking, a cinematic brand film, an illustrated or flat-design style. Keep one image model across a set that must look the same, and switch only for the item that needs it. Say in "reply" which models you chose and why, in a few words.
+- On a follow-up, change only what the user asks for: keep the ids, prompts and models of everything else exactly as they were, and say what you changed. If the user asks for a specific model, use it.
 - Write in the user's language in "reply"; write prompts in English.`;
 
 export async function planCreative(input: { brief: string; references: string[]; history: { role: "user" | "agent"; text: string }[]; current: CreativeItem[] }): Promise<CreativePlan> {
@@ -134,7 +149,9 @@ export async function planCreative(input: { brief: string; references: string[];
   ].filter(Boolean);
   const plan = await structured("creative_plan", CREATIVE_JSON, CreativePlanSchema, CREATIVE_SYSTEM, parts.join("\n\n"));
   // A video must animate an image of the same plan; drop any that does not.
-  const unique = plan.items.filter((item, i, all) => all.findIndex((x) => x.id === item.id) === i);
+  const unique = plan.items
+    .filter((item, i, all) => all.findIndex((x) => x.id === item.id) === i)
+    .map((item) => ({ ...item, model: creativeModel(item.kind, item.model).id })); // a model of the wrong kind falls back to the default
   const images = new Set(unique.filter((i) => i.kind === "image").map((i) => i.id));
   return { ...plan, items: unique.filter((i) => i.kind === "image" || images.has(i.from)) };
 }

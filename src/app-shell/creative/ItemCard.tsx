@@ -6,7 +6,9 @@ import type { CreativeItem } from "@/lib/creative/planner";
 import { Spinner } from "@/ui/feedback";
 import { useToolRun } from "../tools/useToolRun";
 import { formatCoins } from "./price";
-import { runSpecFor } from "./run-spec";
+import { creativeModel, creativeModelsFor } from "@/lib/creative/models";
+import { itemAspect, runSpecFor } from "./run-spec";
+import { VideoPlayer } from "@/ui/player/VideoPlayer";
 
 export interface ItemResult {
   url: string;
@@ -23,10 +25,12 @@ interface ItemCardProps {
   /** Bumped by "Make all": the card starts once its inputs are ready. */
   startToken: number;
   onDone: (url: string) => void;
+  /** Switches the model that makes this item. */
+  onModel: (model: string) => void;
 }
 
 /** One planned image or video: its prompt, price and state, and the run that makes it. */
-export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, startToken, onDone }: ItemCardProps) {
+export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, startToken, onDone, onModel }: ItemCardProps) {
   const { job, error, submitting, run, topUpAndRetry } = useToolRun(runSpecFor(item, refs).toolId);
   const handled = useRef(0);
   const working = submitting || job?.status === "running" || job?.status === "queued";
@@ -52,12 +56,14 @@ export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, star
   }, [finished, onDone]);
 
   const Icon = item.kind === "video" ? Film : ImageIcon;
+  const choice = creativeModel(item.kind, item.model);
+  const aspect = itemAspect(item, refs);
   return (
     <li className="grid content-start gap-3 rounded-feature border border-line bg-surface p-3 shadow-1">
-      <div className="relative overflow-hidden rounded-panel bg-surface-2 ring-1 ring-line" style={{ aspectRatio: item.aspect.replace(":", " / ") }}>
+      <div className="relative overflow-hidden rounded-panel bg-surface-2 ring-1 ring-line" style={{ aspectRatio: aspect.replace(":", " / ") }}>
         {output ? (
           item.kind === "video" ? (
-            <video src={output} poster={sourceUrl ?? undefined} autoPlay loop muted playsInline controls className="size-full object-cover" />
+            <VideoPlayer src={output} poster={sourceUrl ?? undefined} label={item.title} autoPlay loop muted fit="cover" compact className="size-full" />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element -- generated result on the CDN
             <img src={output} alt={item.title} className="size-full object-cover" />
@@ -71,7 +77,7 @@ export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, star
           </div>
         )}
         <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white backdrop-blur">
-          <Icon className="size-3" aria-hidden="true" /> {item.kind} · {item.aspect}
+          <Icon className="size-3" aria-hidden="true" /> {item.kind} · {aspect}
         </span>
         {working ? (
           <div className="absolute inset-0 grid place-items-center bg-black/55 text-sm font-medium text-white backdrop-blur-[2px]">
@@ -86,6 +92,22 @@ export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, star
         <p className="line-clamp-3 text-[13px] leading-snug text-ink-3">{item.prompt}</p>
         {item.kind === "video" && sourceTitle ? <p className="text-[12px] text-ink-3">Animates: {sourceTitle}</p> : null}
       </div>
+      <label className="grid gap-1">
+        <span className="sr-only">Model for {item.title}</span>
+        <select
+          value={choice.id}
+          onChange={(e) => onModel(e.target.value)}
+          disabled={working}
+          className="h-9 w-full rounded-[8px] border border-line bg-surface-2 px-2.5 text-[13px] font-medium text-ink hover:border-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-45"
+        >
+          {creativeModelsFor(item.kind).map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+        <span className="text-[12px] leading-snug text-ink-3">{choice.bestFor}</span>
+      </label>
       <div className="flex flex-wrap items-center gap-1.5">
         {output ? (
           <>

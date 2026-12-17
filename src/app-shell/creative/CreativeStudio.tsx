@@ -242,11 +242,12 @@ export function CreativeStudio({ prices, planCoins }: CreativeStudioProps) {
                     done={resultOf(item)}
                     startToken={startToken}
                     onDone={(url) => onDone(sig, url)}
+                    onModel={(model) => setItems((all) => all.map((x) => (x.id === item.id ? { ...x, model } : x)))}
                   />
                 );
               })}
             </ul>
-            <p className="text-[13px] text-ink-3">Images: Nano Banana Pro at 2K. Videos: Kling 4.0 Flash, 5 seconds at 720p, with sound. Each price is shown before it runs; failed runs are refunded.</p>
+            <p className="text-[13px] text-ink-3">The agent picks the model for each item from your brief. Change it on any card. Each price is shown before it runs; failed runs are refunded.</p>
           </>
         )}
       </section>

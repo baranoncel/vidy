@@ -18,6 +18,7 @@ const Item = z.object({
   prompt: z.string().min(1).max(1800),
   aspect: z.enum(CREATIVE_ASPECTS),
   from: z.string().max(24),
+  model: z.string().max(40).optional(),
 });
 
 const Body = z.object({

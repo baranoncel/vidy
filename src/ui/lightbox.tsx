@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { lightboxAttrs, type LightboxMedia } from "./lightbox-attrs";
+import { VideoPlayer } from "@/ui/player/VideoPlayer";
 
 export { lightboxAttrs, type LightboxMedia };
 
@@ -108,15 +109,15 @@ export function MediaLightbox() {
                 }}
               >
                 {current.kind === "video" ? (
-                  <video
+                  <VideoPlayer
                     key={current.src}
                     src={current.src}
                     poster={current.poster}
-                    controls
+                    label={current.title}
                     autoPlay
-                    playsInline
                     loop
-                    className="max-h-full max-w-full rounded-media bg-black object-contain shadow-[0_40px_120px_-20px_rgba(0,0,0,0.9)]"
+                    className="max-h-full max-w-full rounded-media shadow-[0_40px_120px_-20px_rgba(0,0,0,0.9)]"
+                    videoClassName="max-h-[calc(100dvh-10rem)] w-auto max-w-full"
                   />
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element -- full-size file of any shape, shown as is

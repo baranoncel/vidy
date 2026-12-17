@@ -391,3 +391,23 @@
 @media (prefers-reduced-motion: reduce) {
   .shine::after { animation: none; opacity: 0; }
 }
+
+/* Skeleton for every image and video until it loads. MediaSkeleton
+   (src/ui/MediaSkeleton.tsx) adds data-loaded when the media is ready. It sits
+   in the base layer, so a utility background (checkerboard, bg-*) still wins.
+   The grey is half transparent so it reads on light, dark and stage surfaces. */
+@keyframes media-skeleton {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@layer base {
+  img:not([data-loaded]),
+  video:not([data-loaded]) {
+    background-image: linear-gradient(100deg, rgb(128 128 128 / 0.12) 35%, rgb(128 128 128 / 0.28) 50%, rgb(128 128 128 / 0.12) 65%);
+    background-size: 300% 100%;
+    background-position: 50% 0;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: media-skeleton 1.4s ease-in-out infinite;
+    }
+  }
+}

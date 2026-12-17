@@ -6,6 +6,8 @@ import { useMemo, useState } from "react";
 import { buildCues, fromElevenLabsWords, toSrt, toTxt, toVtt } from "@/lib/captions/subtitles";
 import type { ToolOutput } from "@/lib/tools/fal-tools";
 import { Button } from "@/ui/button";
+import { AudioPlayer } from "@/ui/player/AudioPlayer";
+import { VideoPlayer } from "@/ui/player/VideoPlayer";
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -94,13 +96,13 @@ export function ResultView({ output, url, json, onAgain }: ResultViewProps) {
               <ExpandButton media={{ kind: output, src: url, title: "Your result" }} className="absolute right-3 top-3 z-10 opacity-100" />
             ) : null}
             {output === "video" ? (
-              <video src={url} controls playsInline className="max-h-[60vh] w-full bg-black object-contain" />
+              <VideoPlayer src={url} label="Your result" videoClassName="max-h-[60vh]" />
             ) : output === "image" ? (
               // eslint-disable-next-line @next/next/no-img-element -- output host is our storage
               <img src={url} alt="Generated result" className="max-h-[60vh] w-full object-contain" />
             ) : (
               <div className="p-6">
-                <audio src={url} controls className="w-full" />
+                <AudioPlayer src={url} label="Your result" />
               </div>
             )}
           </div>

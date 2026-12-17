@@ -4,6 +4,7 @@ import "./globals.css";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { organizationLd, websiteLd, SITE } from "@/lib/seo";
 import { MediaLightbox } from "@/ui/lightbox";
+import { MediaSkeleton } from "@/ui/MediaSkeleton";
 import { RouteProgress } from "@/ui/RouteProgress";
 import { TooltipProvider } from "@/ui/overlays";
 import { THEME_BOOT_SCRIPT } from "@/ui/theme";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <JsonLd id="root-website" data={websiteLd()} />
         <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
         <MediaLightbox />
+        <MediaSkeleton />
       </body>
     </html>
   );

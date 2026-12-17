@@ -9,6 +9,8 @@ import { getServerUser } from "@/lib/session";
 import { getFalTool, getToolModel } from "@/lib/tools/fal-tools";
 import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/feedback";
+import { AudioPlayer } from "@/ui/player/AudioPlayer";
+import { VideoPlayer } from "@/ui/player/VideoPlayer";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Library", robots: { index: false, follow: false } };
@@ -90,12 +92,12 @@ export default async function LibraryPage() {
                 <ExpandButton media={{ kind, src: job.outputUrl, title: text ?? `${toolName} result`, caption: text ?? undefined }} className="absolute right-2.5 top-2.5 z-10" />
               ) : null}
               {kind === "video" && job.outputUrl ? (
-                <video src={job.outputUrl} controls preload="metadata" playsInline className="block h-auto w-full bg-black" />
+                <VideoPlayer src={job.outputUrl} label={text ?? `${toolName} result`} />
               ) : kind === "image" && job.outputUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- user output of unknown size
                 <img src={job.outputUrl} alt={text ?? `${toolName} result`} loading="lazy" decoding="async" className="checkerboard block h-auto w-full" />
               ) : kind === "audio" && job.outputUrl ? (
-                <audio src={job.outputUrl} controls preload="none" className="w-full p-3" />
+                <AudioPlayer src={job.outputUrl} label={text ?? `${toolName} result`} preload="none" className="m-3" />
               ) : (
                 <div className="flex items-center gap-2 p-4 text-sm text-ink-2">
                   <FileText className="size-4 text-ink-3" aria-hidden="true" /> {kind === "transcript" ? "Transcript" : "File"}

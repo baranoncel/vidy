@@ -19,7 +19,7 @@ export function ShowcaseCard({ item, captioned = false, className }: ShowcaseCar
   const model = showcaseModelLabel(item);
   const transparent = item.toolId === "background-remover";
   return (
-    <figure className={cn("group relative grid gap-2.5", className)}>
+    <figure className={cn("group relative grid content-start gap-2.5", className)}>
       <div data-media className="relative overflow-hidden rounded-media bg-[#111] shadow-1">
         {media.video ? (
           <LoopVideo src={media.preview} poster={media.poster} width={item.width} height={item.height} label={item.title} soundSrc={item.sound ? media.video : undefined} />

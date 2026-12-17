@@ -6,6 +6,8 @@ import { Notice } from "@/ui/feedback";
 import { formatBytes, formatTime, sizeChange } from "./format";
 import type { ToolResult } from "./run";
 import { useObjectUrl } from "./useObjectUrl";
+import { AudioPlayer } from "@/ui/player/AudioPlayer";
+import { VideoPlayer } from "@/ui/player/VideoPlayer";
 
 interface ResultPanelProps {
   result: ToolResult;
@@ -30,12 +32,12 @@ export function ResultPanel({ result, inputBytes, onAgain, onReset }: ResultPane
     <div className="grid gap-5" data-testid="tool-result">
       <div className="overflow-hidden rounded-panel bg-black ring-1 ring-white/10">
         {url && result.kind === "video" ? (
-          <video src={url} controls playsInline className="mx-auto block max-h-[22rem] w-full object-contain" aria-label={`Result: ${result.filename}`} />
+          <VideoPlayer src={url} label={`Result: ${result.filename}`} videoClassName="mx-auto max-h-[22rem]" />
         ) : null}
         {url && result.kind === "audio" ? (
           <div className="grid gap-3 p-5">
             <AudioBars />
-            <audio src={url} controls className="w-full" aria-label={`Result: ${result.filename}`} />
+            <AudioPlayer src={url} label={result.filename} className="border-white/10 bg-white/5 text-white [&_.text-ink-3]:text-white/60" />
           </div>
         ) : null}
         {url && result.kind === "image" ? (

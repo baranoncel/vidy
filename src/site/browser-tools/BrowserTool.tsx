@@ -12,6 +12,8 @@ import { OPS, initialOptions, isOpId, maxBytesFor, optionsFor, validate, type Op
 import { ResultPanel } from "./ResultPanel";
 import { probe, requiredApis, runOp, type ToolResult } from "./run";
 import { useObjectUrl } from "./useObjectUrl";
+import { AudioPlayer } from "@/ui/player/AudioPlayer";
+import { VideoPlayer } from "@/ui/player/VideoPlayer";
 
 type Phase = "empty" | "probing" | "ready" | "running" | "done";
 
@@ -240,11 +242,11 @@ function InputPreview({ op, url, source, mediaRef }: InputPreviewProps) {
     );
   }
   if (!source.video) {
-    return <audio ref={(el) => void (mediaRef.current = el)} src={url} controls className="w-full" aria-label="The picked file" />;
+    return <AudioPlayer src={url} label="The picked file" mediaRef={(el) => void (mediaRef.current = el)} />;
   }
   return (
     <div className={frame}>
-      <video ref={(el) => void (mediaRef.current = el)} src={url} controls muted playsInline preload="metadata" className="mx-auto block max-h-56 w-full object-contain" aria-label="Preview of the picked video" />
+      <VideoPlayer src={url} muted label="Preview of the picked video" videoClassName="mx-auto max-h-56" compact mediaRef={(el) => void (mediaRef.current = el)} />
     </div>
   );
 }

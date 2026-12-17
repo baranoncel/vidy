@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CreativeItem } from "@/lib/creative/planner";
 import { getFalTool, getToolModel, validateValues } from "@/lib/tools/fal-tools";
-import { itemCoins, itemSignature, runSpecFor } from "./run-spec";
+import { CREATIVE_MODELS } from "@/lib/creative/models";
+import { itemAspect, itemCoins, itemSignature, runSpecFor } from "./run-spec";
 
 const image: CreativeItem = { id: "img1", kind: "image", title: "Hero", prompt: "A red sneaker on wet asphalt at night", aspect: "4:5", from: "" };
 const video: CreativeItem = { id: "vid1", kind: "video", title: "Hero motion", prompt: "Slow push in, rain falling", aspect: "4:5", from: "img1" };
@@ -53,5 +54,42 @@ describe("creative run specs", () => {
     expect(itemCoins(image, [], prices)).toBeGreaterThan(0);
     expect(itemCoins(video, [], prices)).toBeGreaterThan(itemCoins(image, [], prices)!);
     expect(itemCoins(image, [REF], prices)).toBeNull();
+  });
+
+  it("every model the agent can choose makes a valid run, with and without references", () => {
+    for (const m of CREATIVE_MODELS) {
+      if (m.kind === "image") {
+        for (const aspect of ["1:1", "4:5", "9:16", "16:9"] as const) {
+          expect(validates(runSpecFor({ ...image, aspect, model: m.id }, [])).errors, `${m.id} ${aspect}`).toEqual({});
+          expect(validates(runSpecFor({ ...image, aspect, model: m.id }, [REF])).errors, `${m.id} edit ${aspect}`).toEqual({});
+        }
+      } else {
+        expect(validates(runSpecFor({ ...video, model: m.id }, [], OUT)).errors, m.id).toEqual({});
+      }
+    }
+  });
+
+  it("uses the model the agent chose", () => {
+    expect(runSpecFor({ ...image, model: "ideogram" }, [])).toMatchObject({ model: "ideogram/v4.6" });
+    expect(runSpecFor({ ...video, model: "veo-fast" }, [], OUT)).toMatchObject({ model: "fal-ai/veo3.1/fast/image-to-video" });
+  });
+
+  it("falls back to the default for a missing or wrong-kind model", () => {
+    expect(runSpecFor({ ...image, model: undefined }, []).model).toBe("fal-ai/nano-banana-pro");
+    expect(runSpecFor({ ...image, model: "kling" }, []).model).toBe("fal-ai/nano-banana-pro");
+    expect(runSpecFor({ ...video, model: "ideogram" }, [], OUT).model).toBe("kling/v4/flash/image-to-video");
+  });
+
+  it("uses Nano Banana Pro Edit with references when the chosen model has no edit model", () => {
+    expect(runSpecFor({ ...image, model: "flux" }, [REF])).toMatchObject({ toolId: "ai-image-editor", model: "fal-ai/nano-banana-pro/edit" });
+  });
+
+  it("snaps the shape to the nearest one the model offers", () => {
+    expect(itemAspect({ ...image, aspect: "4:5", model: "ideogram" }, [])).toBe("3:4");
+    expect(itemAspect({ ...image, aspect: "4:5", model: "nano-banana-pro" }, [])).toBe("4:5");
+  });
+
+  it("the signature changes with the model", () => {
+    expect(itemSignature({ ...image, model: "flux" }, [])).not.toBe(itemSignature({ ...image, model: "krea" }, []));
   });
 });

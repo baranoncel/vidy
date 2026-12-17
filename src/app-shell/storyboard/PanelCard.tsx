@@ -8,6 +8,7 @@ import { Spinner } from "@/ui/feedback";
 import { formatCoins, runCoins } from "../creative/price";
 import { uploadFile } from "../tools/upload";
 import { useToolRun } from "../tools/useToolRun";
+import { VideoPlayer } from "@/ui/player/VideoPlayer";
 
 export const ANIMATE_MODEL = "kling/v4/flash/image-to-video";
 const ANIMATE_SECONDS = "5";
@@ -59,7 +60,7 @@ export function PanelCard({ index, url, blob, action, aspect, prices, savedClip,
     <li className="group relative grid gap-2">
       <div className="relative overflow-hidden rounded-panel bg-black ring-1 ring-line" style={{ aspectRatio: aspect.replace(":", " / ") }}>
         {video ? (
-          <video src={video} poster={url} autoPlay loop muted playsInline controls className="size-full object-cover" />
+          <VideoPlayer src={video} poster={url} label={`Panel ${index + 1}, animated`} autoPlay loop muted fit="cover" compact className="size-full" />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element -- local object URL of a cut panel
           <img src={url} alt={`Panel ${index + 1}: ${action}`} className="size-full object-cover" />

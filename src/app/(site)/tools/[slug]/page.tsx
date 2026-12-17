@@ -234,7 +234,7 @@ export default async function ToolPageView({ params }: Params) {
             </h2>
             <p className="lead">Real results with the exact prompt and model that made them. Use a prompt to open the tool with the same settings.</p>
           </div>
-          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="columns-1 gap-6 sm:columns-2 lg:columns-3 [&>*]:mb-8 [&>*]:break-inside-avoid">
             {examples.map((item) => (
               <ShowcaseCard key={item.id} item={item} captioned />
             ))}
