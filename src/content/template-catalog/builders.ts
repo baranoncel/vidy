@@ -8,7 +8,7 @@ export const templates: Template[] = [
     "name": "Streetwear influencer",
     "category": "characters-storyboards",
     "summary": "A streetwear creator with box braids on a golden-hour city street.",
-    "description": "An AI influencer template for an original virtual creator, made from the vidy influencer builder choices. Made with Nano Banana Pro.",
+    "description": "Streetwear AI influencer: an original creator with box braids on a golden-hour city street, built in the Vidy influencer builder with Nano Banana Pro.",
     "preview": "t-influencer-street-style",
     "uses": [
       "people",
@@ -25,7 +25,7 @@ export const templates: Template[] = [
     "name": "Fitness coach influencer",
     "category": "characters-storyboards",
     "summary": "A fitness coach in a matching athletic set inside a bright gym.",
-    "description": "An AI influencer template for an original virtual creator, made from the vidy influencer builder choices. Made with Nano Banana Pro.",
+    "description": "Fitness coach AI influencer: an original tattooed coach in a matching set in a bright gym, built in the Vidy influencer builder with Nano Banana Pro.",
     "preview": "t-influencer-fitness-coach",
     "uses": [
       "people",
@@ -42,7 +42,7 @@ export const templates: Template[] = [
     "name": "Quiet luxury influencer",
     "category": "characters-storyboards",
     "summary": "A quiet-luxury style creator with natural curls in camel tailoring in a sunlit cafe.",
-    "description": "An AI influencer template for an original virtual creator, made from the vidy influencer builder choices. Made with Nano Banana Pro.",
+    "description": "Quiet-luxury AI influencer: an original creator with natural curls in camel tailoring in a cafe, built in the Vidy influencer builder with Nano Banana Pro.",
     "preview": "t-influencer-quiet-luxury",
     "uses": [
       "people",
@@ -59,7 +59,7 @@ export const templates: Template[] = [
     "name": "Tech reviewer influencer",
     "category": "characters-storyboards",
     "summary": "A tech reviewer in a black turtleneck filming a selfie at home.",
-    "description": "An AI influencer template for an original virtual creator, made from the vidy influencer builder choices. Made with Nano Banana Pro.",
+    "description": "Tech reviewer AI influencer: an original creator in glasses and a turtleneck taking a selfie at home, built in the Vidy influencer builder with Nano Banana Pro.",
     "preview": "t-influencer-tech-reviewer",
     "uses": [
       "people",
@@ -76,7 +76,7 @@ export const templates: Template[] = [
     "name": "Travel influencer over 60",
     "category": "characters-storyboards",
     "summary": "A travel creator in her 60s with a silver pixie cut on a sunset beach.",
-    "description": "An AI influencer template for an original virtual creator, made from the vidy influencer builder choices. Made with Nano Banana Pro.",
+    "description": "Travel AI influencer: an original creator in her 60s with a silver pixie cut on a sunset beach, built in the Vidy influencer builder with Nano Banana Pro.",
     "preview": "t-influencer-silver-traveler",
     "uses": [
       "people",
@@ -93,7 +93,7 @@ export const templates: Template[] = [
     "name": "Anime virtual host",
     "category": "characters-storyboards",
     "summary": "An anime-style virtual host in Y2K glam for a faceless channel.",
-    "description": "An AI influencer template for an original virtual creator, made from the vidy influencer builder choices. Made with Nano Banana Pro.",
+    "description": "Anime AI influencer: an original virtual host in Y2K glam against a warm studio backdrop, built in the Vidy influencer builder with Nano Banana Pro.",
     "preview": "t-influencer-anime-host",
     "uses": [
       "people",
