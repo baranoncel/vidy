@@ -8,6 +8,9 @@ import { Button } from "@/ui/button";
 import { Progress } from "@/ui/feedback";
 import { useProject } from "./store";
 
+/** Longest one frame may take to load while exporting. */
+const EXPORT_FRAME_TIMEOUT_MS = 120_000;
+
 type ExportState = { kind: "idle" } | { kind: "rendering"; progress: number } | { kind: "done"; url: string; size: number } | { kind: "error"; message: string };
 
 const fileName = (name: string) => `${name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 80) || "vidy-video"}.mp4`;
@@ -52,6 +55,9 @@ export function ExportButton() {
         videoCodec: "h264",
         signal: controller.signal,
         licenseKey: "free-license",
+        // Fresh clips (stock or AI footage the agent just added) are fetched cold from the CDN on the first
+        // export; Remotion's 30 s default for reading a frame is too short for that.
+        delayRenderTimeoutInMilliseconds: EXPORT_FRAME_TIMEOUT_MS,
         onProgress: (p) => setState({ kind: "rendering", progress: p.progress }),
       });
       const blob = await result.getBlob();

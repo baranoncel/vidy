@@ -63,9 +63,46 @@ export async function searchStockVideos(query: string, orientation: Orientation,
   const res = await fetch(url, { headers: { Authorization: key }, signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error(`Stock search failed (${res.status}).`);
   const body = (await res.json()) as { videos?: PexelsVideo[] };
-  const videos = (body.videos ?? []).filter((v) => !skip.has(v.id) && pickFile(v.video_files));
+  const videos = rankByDescription(
+    (body.videos ?? []).filter((v) => !skip.has(v.id) && pickFile(v.video_files)),
+    query,
+  );
   const long = videos.filter((v) => v.duration >= minSeconds);
-  return long.length ? long : videos.sort((a, b) => b.duration - a.duration);
+  return long.length ? long : [...videos].sort((a, b) => b.duration - a.duration);
+}
+
+const STOP_WORDS = new Set(["the", "and", "with", "for", "from", "into", "over", "under", "of", "a", "an", "in", "on", "at", "to", "by", "is", "its", "shot", "video", "footage", "clip", "slow", "motion", "closeup", "close", "up"]);
+
+/** Words that say what is in the picture, without plurals ("bees" finds "bee"). */
+function subjectWords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3 && !STOP_WORDS.has(w))
+    .map((w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w));
+}
+
+/**
+ * Pexels ranks loosely (a lollipop for "octopus suckers"). A clip's page URL
+ * describes it in words, so clips whose description shares more of the
+ * search words come first; equal ones keep Pexels' order.
+ */
+export function rankByDescription<T extends { url: string }>(videos: readonly T[], query: string): T[] {
+  const wanted = new Set(subjectWords(query));
+  const score = (v: T) => {
+    const slug = new URL(v.url).pathname.split("/").filter(Boolean).pop() ?? "";
+    return new Set(subjectWords(slug).filter((w) => wanted.has(w))).size;
+  };
+  return videos
+    .map((v, i) => ({ v, i, s: score(v) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map((x) => x.v);
+}
+
+/** A creator's display name without emoji or flags (Vidy shows no emoji), or a neutral fallback. */
+export function creatorName(raw: string | undefined): string {
+  const clean = (raw ?? "").replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u200D\uFE0F]/gu, "").replace(/\s+/g, " ").trim().slice(0, 80);
+  return clean || "Pexels creator";
 }
 
 /** Copies a Pexels clip to the CDN (once; the key is stable per clip and size) and describes it. */
@@ -89,7 +126,7 @@ export async function importStockVideo(video: PexelsVideo): Promise<StockClip> {
     width: file.width!,
     height: file.height!,
     durationMs: Math.round(video.duration * 1000),
-    creator: video.user?.name?.slice(0, 80) || "Pexels creator",
+    creator: creatorName(video.user?.name),
     pageUrl: video.url,
   };
 }

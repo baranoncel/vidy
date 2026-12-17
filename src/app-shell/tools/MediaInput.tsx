@@ -1,10 +1,11 @@
 "use client";
 
 import { FileAudio, FileVideo, ImageIcon, Upload, X } from "lucide-react";
-import { useId, useRef, useState, type DragEvent } from "react";
+import { useId, useRef } from "react";
 import { cn } from "@/lib/utils";
 import type { MediaKind } from "@/lib/tools/fal-tools";
 import { Progress } from "@/ui/feedback";
+import { DROP_ZONE_ACTIVE, useDropZone, useWindowFileDrag } from "@/ui/file-drop";
 import type { MediaFrame } from "@/lib/tools/fal-tools";
 import { extractAudio, NoAudioError } from "./extract-audio";
 import { useAuthGate } from "@/auth/AuthGate";
@@ -72,7 +73,6 @@ async function prepareAndUpload(file: File, kind: MediaKind, extract: boolean, p
 export function MediaInput({ label, accept, max, items, onChange, error, disabled, extractAudio: extract = false }: MediaInputProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
   const { requireAuth } = useAuthGate();
 
   const add = async (picked: FileList | File[]) => {
@@ -101,11 +101,11 @@ export function MediaInput({ label, accept, max, items, onChange, error, disable
     }
   };
 
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault();
-    setDragging(false);
-    if (!disabled) void add(e.dataTransfer.files);
-  };
+  const full = items.length >= max;
+  const zone = useDropZone((files) => void add(files), disabled || full);
+  // Files dragged anywhere on the page: every free zone lights up to show where they can go.
+  const pageDrag = useWindowFileDrag() && !disabled && !full;
+  const noun = accept.length === 1 ? (accept[0] === "image" ? "an image" : accept[0] === "video" ? "a video" : "an audio file") : "a file";
 
   const remove = (id: string) =>
     onChange((list) => {
@@ -161,28 +161,37 @@ export function MediaInput({ label, accept, max, items, onChange, error, disable
       ))}
       {items.length < max ? (
         <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
+          {...zone.handlers}
           className={cn(
-            "relative grid place-items-center gap-2 rounded-panel border border-dashed px-4 py-7 text-center transition-colors",
-            dragging ? "border-ink bg-signal-soft" : "border-line-strong bg-surface-2/60 hover:border-ink-3",
-            error && "border-danger",
+            "relative grid place-items-center gap-2 rounded-panel border-2 border-dashed px-4 py-7 text-center transition-[border-color,background-color,transform] duration-200",
+            zone.over ? "scale-[1.015] border-signal bg-signal/[0.12]" : pageDrag ? DROP_ZONE_ACTIVE : "border-line-strong bg-surface-2/60 hover:border-ink-3",
+            error && !zone.over && !pageDrag && "border-danger",
           )}
         >
-          <span className="grid size-10 place-items-center rounded-[11px] bg-surface text-ink-2 shadow-1">
-            <Icon className="size-5" aria-hidden="true" />
+          <span
+            className={cn(
+              "grid size-10 place-items-center rounded-[11px] shadow-1 transition-[background-color,color,transform] duration-200",
+              zone.over ? "-translate-y-1 bg-signal text-signal-ink" : pageDrag ? "bg-signal/20 text-signal-text" : "bg-surface text-ink-2",
+            )}
+          >
+            {zone.over ? <Upload className="size-5" aria-hidden="true" /> : <Icon className="size-5" aria-hidden="true" />}
           </span>
-          <span className="text-sm">
-            <span className="font-medium">Drop a file</span> <span className="text-ink-3">or</span>{" "}
-            <button type="button" onClick={() => inputRef.current?.click()} disabled={disabled} className="inline-flex items-center gap-1 font-medium underline decoration-line-strong underline-offset-4 hover:decoration-ink">
-              <Upload className="size-3.5" aria-hidden="true" /> browse
-            </button>
+          {zone.over || pageDrag ? (
+            <span className="text-sm font-semibold" aria-live="polite">
+              {zone.over ? "Release to add" : `Drop ${noun} here`}
+            </span>
+          ) : (
+            <span className="text-sm">
+              <span className="font-medium">Drop {noun}</span> <span className="text-ink-3">or</span>{" "}
+              <button type="button" onClick={() => inputRef.current?.click()} disabled={disabled} className="inline-flex items-center gap-1 font-medium underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+                <Upload className="size-3.5" aria-hidden="true" /> browse
+              </button>
+            </span>
+          )}
+          <span className="text-[13px] text-ink-3">
+            {accept.map((k) => LABEL[k]).join(", ")}
+            {max > 1 ? `, up to ${max - items.length} more` : ""}
           </span>
-          <span className="text-[13px] text-ink-3">{accept.map((k) => LABEL[k]).join(", ")}</span>
           <input
             ref={inputRef}
             id={inputId}

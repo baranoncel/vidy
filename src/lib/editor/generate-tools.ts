@@ -171,7 +171,7 @@ export const GENERATE_TOOLS: GenerateTool[] = [
       type: "object",
       additionalProperties: false,
       properties: {
-        query: { type: "string", description: "2 to 5 plain English words describing the shot, e.g. 'sunrise over mountains', 'barista pouring latte'." },
+        query: { type: "string", description: "2 to 4 plain English words for a common, filmable shot: the subject plus a simple setting or action, e.g. 'sunrise over mountains', 'barista pouring latte', 'bee on flower'. Stock libraries rarely have narrow details or abstract ideas, so name what a camera would see." },
         start_seconds: { type: "number", description: "Timeline time where the clip starts." },
         seconds: { type: "number", description: "How long it shows, 1 to 20." },
       },

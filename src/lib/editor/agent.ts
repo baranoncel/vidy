@@ -3,6 +3,7 @@ import type { ResponseInputItem } from "openai/resources/responses/responses";
 import { CommandError, type Project } from "@/editor/model";
 import { requireOpenAI } from "@/lib/openai";
 import { applyEditorStyle, EDITOR_STYLES, getEditorStyle } from "@/editor/styles";
+import { TEMPLATE_LIST } from "@/editor/templates";
 import { describeProject, EDITOR_TOOLS, runEditorTool } from "./agent-tools";
 import { GENERATE_TOOLS, isGenerateTool, runGenerateTool, type GenerateContext } from "./generate-tools";
 import { spokenWords, transcriptForPrompt } from "./transcript";
@@ -115,6 +116,9 @@ How to work:
 
 Styles (ready-made social looks). When the request matches one, call apply_style once instead of many separate edits; it is cheaper and consistent. Give it a short punchy hook_text written from the transcript when the style has a hook. Then make only the extra changes the user asked for.
 ${STYLE_LIST}
+
+Templates (kinds of social video, each with a tested plan). When the request names one ("Use the ... template") or clearly asks for that kind of video, follow its plan step by step, fitting the user's topic or footage; the user's own words win where they differ.
+${TEMPLATE_LIST}
 
 Generating new media (each one is billed in computational credits like a run in the app, and appears on the timeline right away while it finishes in the background):
 - generate_voiceover for narration or a video made from a script. It can add captions automatically when the voice is ready, so do not call add_captions for it.

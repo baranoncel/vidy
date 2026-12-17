@@ -348,10 +348,17 @@
 .drop-float { animation: drop-float 1.8s ease-in-out infinite; }
 @keyframes drop-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 .drop-zone-active { animation: drop-pulse 1.4s ease-in-out infinite; }
+/* A passing note: readable for a few seconds, then gone without taking clicks. */
+.notice-fade { animation: notice-fade 6s ease forwards; }
+@keyframes notice-fade {
+  0%, 82% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-4px); visibility: hidden; }
+}
 @keyframes drop-pulse {
   0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--signal) 0%, transparent); }
   50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--signal) 22%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .drop-dash, .drop-float, .drop-zone-active { animation: none; }
+  .notice-fade { animation-duration: 0.01s; animation-delay: 6s; }
 }

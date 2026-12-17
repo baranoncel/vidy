@@ -8,6 +8,9 @@ import { prisma } from "@/lib/db";
 import { readChat, type StoredMessage } from "@/lib/editor/chat";
 import { findOwnProject } from "@/lib/editor/projects";
 import { getServerUser } from "@/lib/session";
+import { AGENT_FAQ } from "@/editor/ui/StartAbout";
+import { STATIC_PAGES } from "@/lib/public-pages";
+import { breadcrumbLd, faqLd, jsonLd, pageMetadata, softwareApplicationLd, url } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +24,15 @@ function firstVisual(data: unknown): RecentProject["thumb"] {
   }
   return null;
 }
-export const metadata: Metadata = { title: "AI video editor", robots: { index: false, follow: false } };
+const AGENT_PATH = "/app/editor/new";
+
+/** The start screen is the public AI video agent page; a project of one's own is private. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const page = STATIC_PAGES.find((p) => p.path === AGENT_PATH);
+  if (id === "new" && page) return pageMetadata(page);
+  return { title: "AI video editor", robots: { index: false, follow: false } };
+}
 
 /**
  * /app/editor/new opens a fresh, unsaved project that anyone can look at; it
@@ -65,5 +76,22 @@ export default async function EditorPage({ params, searchParams }: { params: Pro
     project = parseProject(row.data);
     chat = readChat(row.chat);
   }
-  return <EditorWorkspace initial={project} initialChat={chat} signedIn={!!user} recent={recent} startPrompt={startPrompt} />;
+  const workspace = <EditorWorkspace initial={project} initialChat={chat} signedIn={!!user} recent={recent} startPrompt={startPrompt} />;
+  if (id !== "new") return workspace;
+  const ld = [
+    { ...softwareApplicationLd(), name: "Vidy AI Video Agent", url: url(AGENT_PATH) },
+    faqLd(AGENT_FAQ),
+    breadcrumbLd([
+      { name: "Vidy", path: "/" },
+      { name: "AI Video Agent", path: AGENT_PATH },
+    ]),
+  ];
+  return (
+    <>
+      {ld.map((obj, i) => (
+        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(obj) }} />
+      ))}
+      {workspace}
+    </>
+  );
 }

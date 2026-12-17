@@ -1,5 +1,5 @@
 import "server-only";
-import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const accountId = process.env.R2_ACCOUNT_ID;
@@ -90,6 +90,34 @@ export async function downloadToBuffer(url: string): Promise<{ buffer: Buffer; c
     buffer: Buffer.from(arrayBuffer),
     contentType: res.headers.get("content-type") || "application/octet-stream",
   };
+}
+
+const USER_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+/**
+ * Deletes every file stored for one user (uploads, results, agent steps),
+ * all of which live under users/<id>/. The id is checked first, so a bad
+ * value can never widen the prefix to other users' files.
+ */
+export async function deleteUserFiles(userId: string): Promise<number> {
+  if (!USER_ID_RE.test(userId)) throw new Error("Refusing to delete files for an invalid user id");
+  assertConfigured();
+  const prefix = `users/${userId}/`;
+  let deleted = 0;
+  let token: string | undefined;
+  do {
+    const page = await client!.send(new ListObjectsV2Command({ Bucket: bucket!, Prefix: prefix, ContinuationToken: token, MaxKeys: 1000 }));
+    const keys = (page.Contents ?? []).flatMap((o) => (o.Key?.startsWith(prefix) ? [{ Key: o.Key }] : []));
+    if (keys.length) {
+      const result = await client!.send(new DeleteObjectsCommand({ Bucket: bucket!, Delete: { Objects: keys, Quiet: true } }));
+      // Quiet mode lists only the failures; any failure means files are still online.
+      const failed = result.Errors?.length ?? 0;
+      if (failed) throw new Error(`Could not delete ${failed} of ${keys.length} files under ${prefix}`);
+      deleted += keys.length;
+    }
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+  return deleted;
 }
 
 export function jobOutputKey(userId: string, jobId: string, ext: string): string {

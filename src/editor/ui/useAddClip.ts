@@ -19,6 +19,8 @@ export interface ClipStatus {
   stage: ClipStage;
   progress: number;
   message?: string;
+  /** "info" is a passing note (no speech in a music file), not a failure. */
+  tone?: "info";
 }
 
 const SCRIBE = "fal-ai/elevenlabs/speech-to-text";
@@ -124,7 +126,9 @@ export function useAddClip() {
         const job = await waitForJob(jobId);
         const words = wordsFromScribe(job.outputJson);
         const language = (job.outputJson as { language_code?: string } | null)?.language_code || "en";
+        let kind: string | undefined;
         edit("Transcribe", (p) => {
+          kind = p.assets[assetId]?.kind;
           if (!p.assets[assetId]) return p;
           const preset = p.assets[assetId].autoCaptions;
           let next = updateAsset(p, { assetId, patch: { transcript: { language: language.slice(0, 32), words }, transcriptJobId: undefined, autoCaptions: undefined } });
@@ -138,7 +142,12 @@ export function useAddClip() {
           }
           return next;
         }, `add-${assetId}`);
-        patch(assetId, { stage: "ready", progress: 1, message: words.length ? undefined : "No speech found in this clip." });
+        patch(assetId, {
+          stage: "ready",
+          progress: 1,
+          tone: words.length ? undefined : "info",
+          message: words.length ? undefined : kind === "audio" ? "No speech in it, so it plays as music or sound." : "No speech found, so captions and speech cuts do not apply to it.",
+        });
       } catch (err) {
         edit("Transcription failed", (p) => (p.assets[assetId] ? updateAsset(p, { assetId, patch: { transcriptJobId: undefined, autoCaptions: undefined } }) : p), `add-${assetId}`);
         patch(assetId, { stage: "error", message: err instanceof Error ? err.message : "Transcription failed." });

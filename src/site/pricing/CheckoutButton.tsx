@@ -1,8 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useSession } from "@/lib/auth-client";
+import { useAuthGate } from "@/auth/AuthGate";
 import { Button, type ButtonProps } from "@/ui/button";
 import { Spinner } from "@/ui/feedback";
 
@@ -11,18 +10,14 @@ interface CheckoutButtonProps extends Omit<ButtonProps, "onClick"> {
   label: string;
 }
 
-/** Starts Stripe Checkout for a plan or top-up; sends signed-out visitors to sign up first. */
+/** Starts Stripe Checkout for a plan or top-up; a signed-out visitor signs up in place first, then goes straight on. */
 export function CheckoutButton({ sku, label, ...props }: CheckoutButtonProps) {
-  const router = useRouter();
-  const { data } = useSession();
+  const { requireAuth } = useAuthGate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const start = async () => {
-    if (!data?.user) {
-      router.push(`/register?next=${encodeURIComponent(`/pricing?plan=${sku}`)}`);
-      return;
-    }
+    if (!(await requireAuth("Create your free account to continue to secure checkout. It comes with 500 computational credits."))) return;
     setBusy(true);
     setError(null);
     try {

@@ -200,7 +200,7 @@ export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad
     const show = () =>
       flushSync(() => {
         setStarted(true);
-        setQueued({ text: r.text, styleId: r.styleId, withFiles: r.files.length > 0 });
+        setQueued({ text: r.text, styleId: r.styleId, templateId: r.templateId, withFiles: r.files.length > 0 });
       });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (typeof document.startViewTransition === "function" && !reduced) document.startViewTransition(show);
@@ -230,7 +230,8 @@ export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (loaded && !started && !hasMedia && messages.length === 0) return <EditorStart onStart={(r) => void begin(r)} recent={recent} initialPrompt={startPrompt} />;
+  // A new project shows the start screen from the first render, so the server HTML carries the agent page.
+  if ((loaded || initial.id === LOCAL_PROJECT_ID) && !started && !hasMedia && messages.length === 0) return <EditorStart onStart={(r) => void begin(r)} recent={recent} initialPrompt={startPrompt} />;
 
   const saveLabel = !signedIn ? "Not saved" : saveState === "saving" ? "Saving..." : saveState === "error" ? "Not saved, retrying" : saveState === "dirty" ? "Unsaved changes" : "Saved";
 
@@ -364,9 +365,15 @@ export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad
             .filter((s) => s.stage === "error" || s.message)
             .slice(-1)
             .map((s, i) => (
-              <p key={i} role="alert" className="absolute left-4 top-4 rounded-control bg-danger-soft px-3 py-2 text-[13px] text-danger">
-                {s.name}: {s.message}
-              </p>
+              s.tone === "info" ? (
+                <p key={`${s.name}-${s.message}`} role="status" className="notice-fade absolute left-4 top-4 max-w-[min(32rem,calc(100%-2rem))] rounded-control border border-line bg-surface-2 px-3 py-2 text-[13px] text-ink-2 shadow-2">
+                  <span className="font-medium text-ink">{s.name}</span>: {s.message}
+                </p>
+              ) : (
+                <p key={i} role="alert" className="absolute left-4 top-4 rounded-control bg-danger-soft px-3 py-2 text-[13px] text-danger">
+                  {s.name}: {s.message}
+                </p>
+              )
             ))}
         </main>
 

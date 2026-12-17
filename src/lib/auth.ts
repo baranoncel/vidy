@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./db";
 import { grantSignupBonus } from "./coins";
+import { cleanUpDeletedAccount } from "./account-deletion";
 
 const getBaseURL = () => {
   if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
@@ -37,6 +38,13 @@ export const auth = betterAuth({
     },
   },
   user: {
+    deleteUser: {
+      enabled: true,
+      // Before the rows go: stop billing and remove the user's files. A failure here stops the deletion.
+      beforeDelete: async (user) => {
+        await cleanUpDeletedAccount(user.id);
+      },
+    },
     additionalFields: {
       plan: { type: "string", defaultValue: "free", required: false },
       stripeCustomerId: { type: "string", required: false },

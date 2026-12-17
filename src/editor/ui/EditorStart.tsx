@@ -3,13 +3,16 @@
 import { ArrowUp, Captions, ChevronLeft, Clapperboard, FileText, ImagePlus, Mic, Music, Scissors, Smartphone, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useRef, useState, type KeyboardEvent } from "react";
-import { EDITOR_STYLES, styleMedia } from "@/editor/styles";
+import { EDITOR_STYLES } from "@/editor/styles";
+import { EDITOR_TEMPLATES, templateMedia, type TemplateInput } from "@/editor/templates";
 import { cn } from "@/lib/utils";
 import { LoopVideo } from "@/site/media/LoopVideo";
 import { ScrollRow } from "@/site/ScrollRow";
+import { SoundButton } from "@/site/media/SoundButton";
 import { DropOverlay, useWindowFileDrag } from "@/ui/file-drop";
 import { LogoMark } from "@/ui/logo";
 import { PROMPT_TRANSITION } from "./AgentPanel";
+import { StartAbout } from "./StartAbout";
 
 const ACCEPT = "video/mp4,video/quicktime,video/webm,audio/mpeg,audio/mp4,audio/wav,audio/x-m4a,image/png,image/jpeg,image/webp";
 const MAX_FILES = 10;
@@ -59,6 +62,7 @@ export interface StartRequest {
   text: string;
   files: File[];
   styleId?: string;
+  templateId?: string;
 }
 
 const kindOf = (f: File) => (f.type.startsWith("video/") ? "Video" : f.type.startsWith("audio/") ? "Audio" : "Image");
@@ -77,11 +81,15 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
   const [text, setText] = useState(initialPrompt ?? "");
   const [files, setFiles] = useState<File[]>([]);
   const [styleId, setStyleId] = useState<string | undefined>();
+  const [templateId, setTemplateId] = useState<string | undefined>();
+  const [filter, setFilter] = useState<TemplateInput | "all">("all");
   const [hint, setHint] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const style = styleId ? EDITOR_STYLES.find((s) => s.id === styleId) : undefined;
-  const canSend = text.trim().length > 0 || files.length > 0;
+  const template = templateId ? EDITOR_TEMPLATES.find((t) => t.id === templateId) : undefined;
+  // A topic template can go out as it is: the agent then makes its example brief.
+  const canSend = text.trim().length > 0 || files.length > 0 || template?.input === "topic";
 
   const addFiles = useCallback((list: FileList | File[] | null) => {
     const picked = Array.from(list ?? []).filter((f) => /^(video|audio|image)\//.test(f.type));
@@ -93,10 +101,22 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
   const submit = () => {
     if (!canSend) return;
     // A style alone with a video means "apply it"; text alone with no files means "make it from scratch".
-    onStart({ text: text.trim(), files, styleId });
+    onStart({ text: text.trim(), files, styleId: template ? undefined : styleId, templateId });
+  };
+
+  const pickTemplate = (id: string) => {
+    const next = id === templateId ? undefined : id;
+    setTemplateId(next);
+    const t = EDITOR_TEMPLATES.find((x) => x.id === next);
+    if (t) setStyleId(undefined);
+    setHint(t?.input === "footage" && files.length === 0 ? "Add your video, then send." : null);
+    if (!t) return;
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    area.current?.focus({ preventScroll: true });
   };
 
   const pickAction = (a: QuickAction) => {
+    setTemplateId(undefined);
     setText(a.prompt);
     if (a.styleId) setStyleId(a.styleId);
     setHint(a.needsMedia && files.length === 0 ? "Add the video to edit, then send." : null);
@@ -153,10 +173,10 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={onKey}
-              placeholder={EXAMPLES[1]}
+              placeholder={template?.ask ?? EXAMPLES[1]}
               className="min-h-[5.5rem] w-full resize-none bg-transparent px-2 pt-1.5 text-[17px] leading-relaxed outline-none placeholder:text-ink-3 focus-visible:shadow-none focus-visible:outline-none"
             />
-            {files.length || style ? (
+            {files.length || style || template ? (
               <ul className="flex flex-wrap gap-1.5 px-1" aria-label="Added">
                 {files.map((f, i) => (
                   <li key={`${f.name}-${i}`} className="flex h-8 max-w-[16rem] items-center gap-2 rounded-full border border-line bg-surface-2 pl-3 pr-1 text-[12.5px]">
@@ -167,7 +187,16 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
                     </button>
                   </li>
                 ))}
-                {style ? (
+                {template ? (
+                  <li className="flex h-8 items-center gap-2 rounded-full border border-signal/40 bg-signal/10 pl-3 pr-1 text-[12.5px]">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-signal-text">Template</span>
+                    {template.name}
+                    <button type="button" onClick={() => pickTemplate(template.id)} aria-label={`Remove the ${template.name} template`} className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-surface-3 hover:text-ink">
+                      <X className="size-3.5" />
+                    </button>
+                  </li>
+                ) : null}
+                {style && !template ? (
                   <li className="flex h-8 items-center gap-2 rounded-full border border-signal/40 bg-signal/10 pl-3 pr-1 text-[12.5px]">
                     <span className="font-mono text-[10px] uppercase tracking-wider text-signal-text">Style</span>
                     {style.name}
@@ -206,7 +235,7 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
                 <button
                   type="button"
                   onClick={() => pickAction(a)}
-                  className="grid w-[11.5rem] gap-5 rounded-panel border border-line bg-surface p-4 text-left transition-[border-color,transform] hover:-translate-y-0.5 hover:border-line-strong"
+                  className="grid min-h-[7.25rem] w-[11.5rem] content-between gap-5 rounded-panel border border-line bg-surface p-4 text-left transition-[border-color,transform] hover:-translate-y-0.5 hover:border-line-strong"
                 >
                   <a.icon className="size-5 text-ink-2" aria-hidden="true" />
                   <span className="text-[14px] font-medium">{a.label}</span>
@@ -216,41 +245,67 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
           </ScrollRow>
         </section>
 
-        <section aria-labelledby="styles-heading" className="grid gap-4">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 id="styles-heading" className="text-[15px] font-semibold">
-              Styles for social video
-            </h2>
-            <p className="text-[12.5px] text-ink-3">Pick one, add your video, send. Applying a style uses no computational credits.</p>
+        <section aria-labelledby="templates-heading" className="grid gap-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="grid gap-1">
+              <h2 id="templates-heading" className="text-[15px] font-semibold">
+                Templates for social video
+              </h2>
+              <p className="text-[12.5px] text-ink-3">Every example was made in this editor from the template&apos;s plan. Pick one, add your video or a topic, send.</p>
+            </div>
+            <div role="radiogroup" aria-label="Show templates" className="flex rounded-full border border-line bg-surface p-1">
+              {(
+                [
+                  ["all", "All"],
+                  ["footage", "Edit your video"],
+                  ["topic", "From a topic"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={filter === id}
+                  onClick={() => setFilter(id)}
+                  className={cn("rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors", filter === id ? "bg-surface-3 text-ink" : "text-ink-3 hover:text-ink")}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {EDITOR_STYLES.map((s) => {
-              const media = styleMedia(s);
-              const on = s.id === styleId;
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
+            {EDITOR_TEMPLATES.filter((t) => filter === "all" || t.input === filter).map((t) => {
+              const media = templateMedia(t);
+              const on = t.id === templateId;
               return (
-                <li key={s.id}>
+                <li key={t.id} data-media className="relative">
                   <button
                     type="button"
                     aria-pressed={on}
-                    onClick={() => setStyleId(on ? undefined : s.id)}
-                    className={cn("group grid w-full gap-2 text-left", on && "[&_.frame]:ring-2 [&_.frame]:ring-signal")}
+                    onClick={() => pickTemplate(t.id)}
+                    className={cn("group grid w-full gap-2.5 text-left", on && "[&_.frame]:ring-2 [&_.frame]:ring-signal")}
                   >
-                    <span className="frame relative block aspect-[9/16] overflow-hidden rounded-media bg-surface-2 ring-1 ring-line transition-transform duration-300 group-hover:-translate-y-0.5">
+                    <span className="frame relative block aspect-[9/16] overflow-hidden rounded-media bg-surface-2 ring-1 ring-line transition-transform duration-300 group-hover:-translate-y-1">
                       <LoopVideo
                         src={media.video}
                         poster={media.poster}
                         width={media.width}
                         height={media.height}
-                        label={`${s.name} style applied to a talking video`}
-                        className={cn("size-full", s.aspect === "9:16" ? "object-cover" : "object-contain")}
+                        label={`${t.name} example made in the Vidy editor`}
+                        soundSrc={media.soundSrc}
+                        className={cn("size-full", t.aspect === "9:16" ? "object-cover" : "object-contain")}
                       />
-                      <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[10px] text-white backdrop-blur-md">{s.aspect}</span>
+                      <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10.5px] font-medium text-white backdrop-blur-md">
+                        {t.input === "footage" ? "Your video" : "From a topic"}
+                      </span>
                     </span>
-                    <span className="grid gap-0.5 px-0.5">
-                      <span className="text-[13.5px] font-semibold">{s.name}</span>
-                      <span className="text-[12px] text-ink-3">{s.platform}</span>
+                    <span className="grid gap-1 px-0.5">
+                      <span className="text-[13.5px] font-semibold">{t.name}</span>
+                      <span className="line-clamp-2 text-[12px] leading-snug text-ink-3">{t.description}</span>
                     </span>
                   </button>
+                  {media.soundSrc ? <SoundButton label={`${t.name} example`} className="absolute right-2 top-2" /> : null}
                 </li>
               );
             })}
@@ -262,13 +317,27 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
             <h2 id="recent-heading" className="text-[15px] font-semibold">
               Your projects
             </h2>
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {recent.map((p) => (
                 <li key={p.id}>
-                  <Link href={`/app/editor/${p.id}`} className="grid gap-1 rounded-panel border border-line bg-surface p-4 transition-colors hover:border-line-strong">
-                    <span className="truncate text-[14px] font-medium">{p.name}</span>
-                    <span className="tabular text-[12.5px] text-ink-3">
-                      {clock(p.durationMs)} · edited {new Date(p.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                  <Link href={`/app/editor/${p.id}`} className="group flex gap-3.5 rounded-panel border border-line bg-surface p-3 transition-[border-color,background-color] hover:border-line-strong hover:bg-surface-2">
+                    <span className="relative grid h-20 w-14 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-surface-3 ring-1 ring-line">
+                      {p.thumb?.kind === "video" ? (
+                        <video src={`${p.thumb.src}#t=0.5`} preload="metadata" muted playsInline aria-hidden="true" className="size-full object-cover" />
+                      ) : p.thumb?.kind === "image" ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- user media on the CDN, any size
+                        <img src={p.thumb.src} alt="" loading="lazy" className="size-full object-cover" />
+                      ) : (
+                        <Clapperboard className="size-5 text-ink-3" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="grid min-w-0 content-center gap-1">
+                      <span className="truncate text-[14px] font-medium">{p.name}</span>
+                      {p.prompt ? <span className="line-clamp-2 text-[12.5px] leading-snug text-ink-2">{p.prompt}</span> : null}
+                      <span className="tabular text-[11.5px] text-ink-3">
+                        {clock(p.durationMs)}
+                        {p.turns ? ` · ${p.turns} ${p.turns === 1 ? "request" : "requests"}` : ""} · edited {new Date(p.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                      </span>
                     </span>
                   </Link>
                 </li>
@@ -276,6 +345,8 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
             </ul>
           </section>
         ) : null}
+
+        <StartAbout />
       </main>
       <input ref={input} type="file" accept={ACCEPT} multiple className="sr-only" onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
     </div>

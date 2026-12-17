@@ -37,6 +37,16 @@ function lineStyle(style: CaptionStyle, canvas: Size): CSSProperties {
         WebkitTextStroke: `${Math.max(2, style.fontSize * 0.06)}px #000000`,
         paintOrder: "stroke fill",
       };
+    case "karaoke":
+      // A thin dark outline keeps light words readable over bright footage such as sky or stock B-roll.
+      return {
+        ...base,
+        WebkitTextStroke: `${Math.max(1.5, style.fontSize * 0.045)}px rgba(0, 0, 0, 0.85)`,
+        paintOrder: "stroke fill",
+        textShadow: "0 2px 10px rgba(0, 0, 0, 0.7)",
+      };
+    case "clean":
+      return { ...base, textShadow: "0 0 2px rgba(0, 0, 0, 0.9), 0 2px 12px rgba(0, 0, 0, 0.75)" };
     case "boxed":
       return {
         ...base,

@@ -402,7 +402,8 @@ export const EDITOR_TOOLS: EditorTool[] = [
         transform: { x: 0, y, scale: 1, rotation: 0, crop: { top: 0, right: 0, bottom: 0, left: 0 } },
         animationIn: animation === "none" ? undefined : animation,
       });
-      const next = addItem(project, { item: draft, placement: "first-free" });
+      // Text that overlaps other text keeps its time on another text track; it is never pushed later.
+      const next = addItem(project, { item: draft, placement: "new-track" });
       return { project: next, summary: `Added text "${text.slice(0, 40)}" at ${secs(start)}` };
     },
   },

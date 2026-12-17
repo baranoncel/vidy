@@ -45,6 +45,13 @@ export const STATIC_PAGES: PublicPage[] = [
     changeFrequency: "weekly",
   },
   {
+    path: "/app/editor/new",
+    title: "AI Video Agent: Edit and Make Videos by Chatting",
+    description: "Drop a video or describe one and say the edit. Vidy's AI video agent cuts, captions, reframes and adds stock footage, voiceover and music on a real timeline.",
+    priority: 0.9,
+    changeFrequency: "weekly",
+  },
+  {
     path: "/templates",
     title: "AI Video and Image Templates",
     description: "AI video and image templates with the exact prompt, model and settings behind each real result. Open one in Vidy and make it your own.",

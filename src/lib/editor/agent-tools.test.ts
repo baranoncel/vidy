@@ -103,3 +103,20 @@ describe("editor agent tools", () => {
     expect(() => runEditorTool(talk(), "nope", {})).toThrow(/Unknown tool/);
   });
 });
+
+describe("add_text", () => {
+  const text = (value: string, startMs: number, position = "bottom", durationMs = 2500) => ({ text: value, startMs, durationMs, position, size: "medium", color: "#fff", backgroundColor: null, animation: "pop" });
+
+  it("keeps overlapping text at its time on another text track", () => {
+    let p = createEmptyProject({ id: "p", name: "t", aspect: "9:16" });
+    for (const [value, start] of [["1. a", 0], ["2. b", 2500], ["3. c", 5000], ["4. d", 7500]] as const) p = runEditorTool(p, "add_text", text(value, start)).project;
+    p = runEditorTool(p, "add_text", text("Title", 0, "top")).project;
+    p = runEditorTool(p, "add_text", text("Save this", 8000, "top", 2000)).project;
+    const texts = p.tracks.filter((t) => t.kind === "text").flatMap((t) => t.items);
+    const at = (value: string) => texts.find((i) => i.type === "text" && i.text === value)?.start;
+    expect(at("Title")).toBe(0);
+    expect(at("Save this")).toBe(8000);
+    expect(p.tracks.filter((t) => t.kind === "text")).toHaveLength(2);
+    expect(projectDurationMs(p)).toBe(10_000);
+  });
+});

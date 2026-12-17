@@ -3,6 +3,7 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { ImagePlus, Library as LibraryIcon, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { DROP_ZONE_ACTIVE, useDropZone, useWindowFileDrag } from "@/ui/file-drop";
 import { useAuthGate } from "@/auth/AuthGate";
 import type { ElementKind } from "@/content/elements";
 import { cn } from "@/lib/utils";
@@ -117,33 +118,25 @@ interface PictureSlotProps {
 export function PictureSlot({ label, kind, pic, library, onUpload, onLibrary, onRemove, disabled, error, footer, aspect = "aspect-[4/5]" }: PictureSlotProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const { requireAuth } = useAuthGate();
-  const [dragging, setDragging] = useState(false);
-
   const pick = async (file: File | undefined) => {
     if (!file) return;
     if (!(await requireAuth("Create a free account to upload your files. It comes with 500 computational credits."))) return;
     onUpload(file);
   };
+  const zone = useDropZone((files) => void pick(files[0]), disabled || !!pic);
+  const pageDrag = useWindowFileDrag() && !disabled && !pic;
 
   return (
     <div className="grid content-start gap-1.5">
       <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          if (!disabled && !pic) void pick(e.dataTransfer.files[0]);
-        }}
+        {...zone.handlers}
         className={cn(
-          "group relative overflow-hidden rounded-panel border transition-colors",
+          "group relative overflow-hidden rounded-panel border transition-[border-color,background-color,transform] duration-200",
           aspect,
           pic ? "border-line bg-surface-3" : "border-dashed border-line-strong bg-surface-2/60 hover:border-ink-3",
-          dragging && "border-signal bg-signal/10",
-          error && !pic && "border-danger",
+          pageDrag && !zone.over && DROP_ZONE_ACTIVE,
+          zone.over && "scale-[1.02] border-2 border-signal bg-signal/[0.12]",
+          error && !pic && !pageDrag && "border-danger",
         )}
       >
         {pic ? (
@@ -166,6 +159,14 @@ export function PictureSlot({ label, kind, pic, library, onUpload, onLibrary, on
               <X className="size-3.5" />
             </button>
           </>
+        ) : pageDrag ? (
+          <div className="pointer-events-none grid size-full content-center justify-items-center gap-2 p-2 text-center" aria-live="polite">
+            <span className={cn("grid size-9 place-items-center rounded-full transition-[background-color,transform] duration-200", zone.over ? "-translate-y-1 bg-signal text-signal-ink" : "bg-signal/20 text-signal-text")}>
+              <Upload className="size-4" aria-hidden="true" />
+            </span>
+            <span className="text-[12.5px] font-semibold leading-tight">{zone.over ? "Release to add" : "Drop image here"}</span>
+            <span className="text-[11.5px] leading-tight text-ink-3">{label}</span>
+          </div>
         ) : (
           <div className="grid size-full content-center justify-items-center gap-2 p-2 text-center">
             <ImagePlus className="size-5 text-ink-3" aria-hidden="true" />

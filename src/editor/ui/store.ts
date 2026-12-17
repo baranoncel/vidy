@@ -16,6 +16,8 @@ export interface ChatMessage {
   error?: boolean;
   /** When it was written, ms since epoch. */
   at?: number;
+  /** The full request when it differs from the text shown (a template plan), for a retry. */
+  request?: string;
 }
 
 interface EditorState {
@@ -54,6 +56,7 @@ interface EditorState {
 export interface QueuedStart {
   text: string;
   styleId?: string;
+  templateId?: string;
   /** Files were added with it, so it waits until they are uploaded and transcribed. */
   withFiles: boolean;
 }

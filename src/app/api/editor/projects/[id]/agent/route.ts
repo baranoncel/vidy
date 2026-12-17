@@ -35,7 +35,7 @@ export const POST = withErrors(async (req: NextRequest, { params }: { params: Pr
   const id = (await params).id;
   if (!(await findOwnProject(user.id, id))) return jsonError(404, "Project not found", "not_found");
 
-  const body = (await req.json().catch(() => null)) as { project?: unknown; message?: unknown; history?: unknown; ids?: { user?: unknown; reply?: unknown } } | null;
+  const body = (await req.json().catch(() => null)) as { project?: unknown; message?: unknown; display?: unknown; history?: unknown; ids?: { user?: unknown; reply?: unknown } } | null;
   const message = typeof body?.message === "string" ? body.message.trim().slice(0, MAX_MESSAGE) : "";
   if (!message) return jsonError(400, "Say what to change.", "invalid_body");
   let project;
@@ -84,7 +84,7 @@ export const POST = withErrors(async (req: NextRequest, { params }: { params: Pr
   const ids = { user: typeof body?.ids?.user === "string" ? body.ids.user : crypto.randomUUID(), reply: typeof body?.ids?.reply === "string" ? body.ids.reply : crypto.randomUUID() };
   const at = Date.now();
   await appendChat(user.id, id, [
-    { id: ids.user, role: "user", text: message, at },
+    { id: ids.user, role: "user", text: typeof body?.display === "string" && body.display.trim() ? body.display.trim().slice(0, MAX_MESSAGE) : message, at },
     { id: ids.reply, role: "assistant", text: result.reply, steps: result.steps, charged, generationCoins: result.generationCoins || undefined, at },
   ]).catch((err: unknown) => log.error("editor chat save failed", { projectId: id, err: String(err) }));
   log.info("editor agent turn", { userId: user.id, projectId: id, steps: result.steps.length, usd: result.usd, charged });

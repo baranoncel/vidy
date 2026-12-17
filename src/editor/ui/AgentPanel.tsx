@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { useSWRConfig } from "swr";
 import { parseProject } from "@/editor/model";
 import { getEditorStyle } from "@/editor/styles";
+import { getEditorTemplate, templateRequest } from "@/editor/templates";
 import { useAuthGate } from "@/auth/AuthGate";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/ui/feedback";
@@ -57,15 +58,17 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
   }, [messages.length, busy]);
 
-  const send = async (message: string) => {
+  /** Sends a request. `shown` is what the chat shows when the request carries a template plan. */
+  const send = async (message: string, shown?: string) => {
     const trimmed = message.trim();
+    const label = shown?.trim() || trimmed;
     if (!trimmed || busy) return;
     if (!(await requireAuth("Create a free account to edit with AI. It comes with 500 computational credits."))) return;
     if (!(await useEditor.getState().ensureProject())) return;
     setText("");
     const historyTurns = messages.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text }));
     const userId = crypto.randomUUID();
-    addMessage({ id: userId, role: "user", text: trimmed, at: stamp() });
+    addMessage({ id: userId, role: "user", text: label, at: stamp(), ...(label !== trimmed ? { request: trimmed } : {}) });
     const replyId = crypto.randomUUID();
     addMessage({ id: replyId, role: "assistant", text: "" });
     setBusy(true);
@@ -82,7 +85,7 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
       const res = await fetch(`/api/editor/projects/${useEditor.getState().history.present.id}/agent`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ project: useEditor.getState().history.present, message: trimmed, history: historyTurns, ids: { user: userId, reply: replyId } }),
+        body: JSON.stringify({ project: useEditor.getState().history.present, message: trimmed, display: label, history: historyTurns, ids: { user: userId, reply: replyId } }),
       });
       return { res, body: (await res.json().catch(() => ({}))) as TurnBody };
     };
@@ -99,7 +102,7 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
         return;
       }
       const next = parseProject(body.project);
-      if ((body.steps ?? []).some((s) => s.ok)) edit(`AI: ${trimmed.slice(0, 40)}`, () => next);
+      if ((body.steps ?? []).some((s) => s.ok)) edit(`AI: ${label.slice(0, 40)}`, () => next);
       updateMessage(replyId, { text: body.reply ?? "Done.", steps: body.steps, charged: body.charged, generationCoins: body.generationCoins || undefined, at: stamp() });
       void mutate("/api/coins/balance");
     } catch {
@@ -115,7 +118,7 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
     const asked = index > 0 ? messages[index - 1] : undefined;
     if (!asked || asked.role !== "user") return;
     if (!(await requireCredits({ required: 0 }))) return;
-    void send(asked.text);
+    void send(asked.request ?? asked.text, asked.text);
   };
 
   const applyStyle = useApplyStyle();
@@ -132,7 +135,9 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
     // Runs after this effect: sending updates state.
     // No cleanup: clearing the queue re-runs this effect, and that must not cancel the send.
     setTimeout(() => {
-      if (start.styleId && !start.text) applyStyle(start.styleId);
+      const template = start.templateId ? getEditorTemplate(start.templateId) : undefined;
+      if (template) void send(templateRequest(template, start.text), `${template.name}: ${start.text.trim() || (template.input === "footage" ? "my video" : template.example)}`);
+      else if (start.styleId && !start.text) applyStyle(start.styleId);
       else if (start.text) {
         const style = start.styleId ? getEditorStyle(start.styleId) : undefined;
         void send(style ? `${start.text}\n\nUse the ${style.name} style.` : start.text);

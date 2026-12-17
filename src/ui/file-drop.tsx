@@ -1,7 +1,7 @@
 "use client";
 
 import { FileAudio, FileImage, FileVideo, Upload } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type DragEvent as ReactDragEvent } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
@@ -68,6 +68,56 @@ export function useWindowFileDrag(onDrop?: (files: File[]) => void): boolean {
 /** Call from a drop zone's own onDrop so a page-wide handler does not add the same files again. */
 export function markDropHandled(e: { nativeEvent: Event }) {
   (e.nativeEvent as Event & { vidyHandled?: boolean }).vidyHandled = true;
+}
+
+interface DropZone {
+  /** Files are over this zone right now. */
+  over: boolean;
+  handlers: {
+    onDragEnter: (e: ReactDragEvent) => void;
+    onDragOver: (e: ReactDragEvent) => void;
+    onDragLeave: (e: ReactDragEvent) => void;
+    onDrop: (e: ReactDragEvent) => void;
+  };
+}
+
+/**
+ * One drop target: `over` stays true while the pointer moves across the
+ * zone's children (a counter, not the flickering dragleave of each child),
+ * and a drop here is marked handled so a page-wide handler skips it.
+ */
+export function useDropZone(onFiles: (files: File[]) => void, disabled = false): DropZone {
+  const [over, setOver] = useState(false);
+  const depth = useRef(0);
+  const files = (e: ReactDragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+  return {
+    over: over && !disabled,
+    handlers: {
+      onDragEnter: (e) => {
+        if (!files(e)) return;
+        depth.current += 1;
+        setOver(true);
+      },
+      onDragOver: (e) => {
+        if (!files(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = disabled ? "none" : "copy";
+      },
+      onDragLeave: (e) => {
+        if (!files(e)) return;
+        depth.current = Math.max(0, depth.current - 1);
+        if (depth.current === 0) setOver(false);
+      },
+      onDrop: (e) => {
+        if (!files(e)) return;
+        e.preventDefault();
+        markDropHandled(e);
+        depth.current = 0;
+        setOver(false);
+        if (!disabled) onFiles(Array.from(e.dataTransfer.files));
+      },
+    },
+  };
 }
 
 type Kind = "video" | "audio" | "image";
