@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ExpandButton } from "@/ui/lightbox";
+import { showcaseLightbox } from "@/ui/lightbox-attrs";
 import { ArrowRight } from "lucide-react";
 import { showcaseMedia, showcaseStill } from "@/content/showcase";
 import { templateInputs, templatePreview, type Template } from "@/content/templates";
@@ -29,8 +31,8 @@ export function EffectsRail({ templates, total }: { templates: Template[]; total
             const media = showcaseMedia(item);
             const input = templateInputs(t)[0];
             return (
-              <li key={t.slug} className="w-[15rem] shrink-0 snap-start sm:w-[17rem]">
-                <Link href={`/templates/${t.slug}`} className="group grid gap-3">
+              <li key={t.slug} className="group relative w-[15rem] shrink-0 snap-start sm:w-[17rem]">
+                <Link href={`/templates/${t.slug}`} className="grid gap-3">
                   <div className="relative aspect-[9/16] overflow-hidden rounded-[22px] bg-[#151517] ring-1 ring-white/10 transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1">
                     <LoopVideo src={media.preview!} poster={media.poster!} width={item.width} height={item.height} label={t.name} className="size-full" />
                     {input ? (
@@ -50,6 +52,7 @@ export function EffectsRail({ templates, total }: { templates: Template[]; total
                     <span className="text-[13px] text-white/55">{t.summary}</span>
                   </span>
                 </Link>
+                <ExpandButton media={showcaseLightbox(item, t.name)} className="absolute right-3 top-3" />
               </li>
             );
           })}

@@ -21,7 +21,7 @@ export default function ToolsHubPage() {
     <>
       <JsonLd id="tools-list" data={listLd} />
       <section className="page grid gap-6 pb-12 pt-12">
-        <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Tools", path: "/tools" }]} />
+        <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Features", path: "/tools" }]} />
         <h1 className="h1 max-w-[14ch]">
           Every tool, <span className="accent-serif">one</span> editor.
         </h1>

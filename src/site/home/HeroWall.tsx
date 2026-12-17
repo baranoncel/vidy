@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ExpandButton } from "@/ui/lightbox";
+import { showcaseLightbox } from "@/ui/lightbox-attrs";
 import { showcaseMedia, type ShowcaseItem } from "@/content/showcase";
 import { templatePreview, type Template } from "@/content/templates";
 import { LoopVideo } from "@/site/media/LoopVideo";
@@ -14,16 +16,19 @@ const DURATIONS = ["70s", "85s", "64s", "92s"];
 function Tile({ template, item }: { template: Template; item: ShowcaseItem }) {
   const media = showcaseMedia(item);
   return (
+    <div className="group relative">
     <Link
       href={`/templates/${template.slug}`}
       tabIndex={-1}
-      className="group relative block overflow-hidden rounded-[18px] bg-[#151517] ring-1 ring-white/10"
+      className="relative block overflow-hidden rounded-[18px] bg-[#151517] ring-1 ring-white/10"
     >
       <LoopVideo src={media.preview!} poster={media.poster!} width={item.width} height={item.height} label={template.name} className="aspect-[3/4] h-auto w-full object-cover" />
       <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2.5 pt-8 text-[13px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
         {template.name}
       </span>
     </Link>
+    <ExpandButton media={showcaseLightbox(item, template.name)} className="absolute right-2 top-2" />
+    </div>
   );
 }
 

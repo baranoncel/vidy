@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ExpandButton } from "@/ui/lightbox";
 import Link from "next/link";
 import { Download, FileText } from "lucide-react";
 import { ALL_TOOLS } from "@/content/tools";
@@ -84,7 +85,10 @@ export default async function LibraryPage() {
       ) : (
         <ul className="columns-1 gap-5 sm:columns-2 xl:columns-3 [&>li]:mb-5 [&>li]:break-inside-avoid">
           {items.map(({ job, kind, model, toolName, toolSlug, text }) => (
-            <li key={job.id} className="overflow-hidden rounded-panel border border-line bg-surface shadow-1">
+            <li key={job.id} className="group relative overflow-hidden rounded-panel border border-line bg-surface shadow-1">
+              {(kind === "video" || kind === "image") && job.outputUrl ? (
+                <ExpandButton media={{ kind, src: job.outputUrl, title: text ?? `${toolName} result`, caption: text ?? undefined }} className="absolute right-2.5 top-2.5 z-10" />
+              ) : null}
               {kind === "video" && job.outputUrl ? (
                 <video src={job.outputUrl} controls preload="metadata" playsInline className="block h-auto w-full bg-black" />
               ) : kind === "image" && job.outputUrl ? (

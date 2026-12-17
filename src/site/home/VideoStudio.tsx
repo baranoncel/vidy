@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ExpandButton } from "@/ui/lightbox";
+import { showcaseLightbox } from "@/ui/lightbox-attrs";
 import { ArrowUpRight } from "lucide-react";
 import { ALL_MEDIA, showcaseMedia, type ShowcaseItem, showcaseStill } from "@/content/showcase";
 import { getTemplate } from "@/content/templates";
@@ -45,8 +47,8 @@ function Inset({ item }: { item: ShowcaseItem }) {
 function Tile({ entry, wide }: { entry: Resolved; wide: boolean }) {
   const media = showcaseMedia(entry.result);
   return (
-    <li className={wide ? "sm:col-span-2 sm:row-span-2" : ""}>
-      <Link href={`/tools/${entry.tool}`} className="group relative block h-full overflow-hidden rounded-[22px] bg-[#151517] ring-1 ring-white/10 transition-transform duration-500 hover:-translate-y-1">
+    <li className={`group relative ${wide ? "sm:col-span-2 sm:row-span-2" : ""}`}>
+      <Link href={`/tools/${entry.tool}`} className="relative block h-full overflow-hidden rounded-[22px] bg-[#151517] ring-1 ring-white/10 transition-transform duration-500 hover:-translate-y-1">
         <LoopVideo src={media.preview!} poster={media.poster!} width={entry.result.width} height={entry.result.height} label={entry.result.title} className="aspect-[9/16] h-full w-full object-cover" />
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
         {entry.inputs.length ? (
@@ -67,6 +69,7 @@ function Tile({ entry, wide }: { entry: Resolved; wide: boolean }) {
           <span className="text-[13px] text-white/70">{entry.line}</span>
         </span>
       </Link>
+      <ExpandButton media={showcaseLightbox(entry.result, entry.name)} className="absolute right-3 top-3" />
     </li>
   );
 }

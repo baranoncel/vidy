@@ -155,7 +155,8 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
           )}
         />
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-end gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           {tool.models.length > 1 ? (
             <ModelMenu
               models={tool.models}
@@ -169,18 +170,19 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
             />
           ) : null}
           {needsMedia ? (
-            <span className={cn("flex h-10 items-center gap-1.5 rounded-full border border-dashed px-3.5 text-[13px]", tone === "dark" ? "border-white/25 text-white/70" : "border-line-strong text-ink-3")}>
-              <ImagePlus className="size-3.5" aria-hidden="true" /> Add your {needsMedia.label.toLowerCase()} next
+            <span className={cn("flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed px-3.5 text-[13px]", tone === "dark" ? "border-white/25 text-white/70" : "border-line-strong text-ink-3")}>
+              <ImagePlus className="size-3.5" aria-hidden="true" /> {needsMedia.label} next
             </span>
           ) : null}
           {selects.map((f) => (
             <SettingMenu key={f.name} field={f} value={String(values[f.name] ?? f.default)} onChange={(v) => setSettings((s) => ({ ...s, [f.name]: v }))} tone={tone} />
           ))}
           {sound ? <SoundChip on={values.audio === true} onToggle={() => setSettings((s) => ({ ...s, audio: values.audio !== true }))} tone={tone} /> : null}
+          </div>
           <button
             type="submit"
             disabled={busy}
-            className="ml-auto flex h-11 items-center gap-2 rounded-full bg-signal pl-5 pr-2 text-[15px] font-semibold text-signal-ink shadow-[0_8px_30px_-6px_color-mix(in_oklab,var(--signal)_60%,transparent)] transition-[background-color,transform,opacity] hover:bg-signal-hover active:scale-[0.97] disabled:opacity-40 disabled:shadow-none"
+            className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-signal pl-5 pr-2 text-[15px] font-semibold text-signal-ink shadow-[0_8px_30px_-6px_color-mix(in_oklab,var(--signal)_60%,transparent)] transition-[background-color,transform,opacity] hover:bg-signal-hover active:scale-[0.97] disabled:opacity-40 disabled:shadow-none"
           >
             <span className="hidden @[40rem]:inline">{tool.action}</span>
             <span className="@[40rem]:hidden">{tool.action.split(" ")[0]}</span>

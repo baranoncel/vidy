@@ -1,5 +1,6 @@
 "use client";
 
+import { ExpandButton } from "@/ui/lightbox";
 import { Copy, Download, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { buildCues, fromElevenLabsWords, toSrt, toTxt, toVtt } from "@/lib/captions/subtitles";
@@ -88,7 +89,10 @@ export function ResultView({ output, url, json, onAgain }: ResultViewProps) {
         <Transcript json={json} />
       ) : url ? (
         <div className="grid gap-3">
-          <div className="overflow-hidden rounded-feature border border-line bg-[repeating-conic-gradient(var(--surface-2)_0_25%,var(--surface)_0_50%)] bg-[length:20px_20px]">
+          <div className="group relative overflow-hidden rounded-feature border border-line bg-[repeating-conic-gradient(var(--surface-2)_0_25%,var(--surface)_0_50%)] bg-[length:20px_20px]">
+            {output === "video" || output === "image" ? (
+              <ExpandButton media={{ kind: output, src: url, title: "Your result" }} className="absolute right-3 top-3 z-10 opacity-100" />
+            ) : null}
             {output === "video" ? (
               <video src={url} controls playsInline className="max-h-[60vh] w-full bg-black object-contain" />
             ) : output === "image" ? (

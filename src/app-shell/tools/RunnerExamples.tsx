@@ -1,5 +1,6 @@
 "use client";
 
+import { ExpandButton } from "@/ui/lightbox";
 import { ArrowUpRight, FolderOpen, SlidersHorizontal, Upload, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -31,7 +32,11 @@ export function RunnerExamples({ examples, noun, modelLabels, onUse }: RunnerExa
       </div>
 
       <figure className="grid gap-3">
-        <div className="relative grid max-h-[30rem] place-items-center overflow-hidden rounded-panel bg-[#0a0a0b]">
+        <div className="group relative grid max-h-[30rem] place-items-center overflow-hidden rounded-panel bg-[#0a0a0b]">
+          <ExpandButton
+            media={{ kind: current.kind === "video" ? "video" : "image", src: current.src, poster: current.still, title: current.title, caption: current.prompt || undefined }}
+            className="absolute right-3 top-3 z-10 opacity-100"
+          />
           {current.kind === "video" ? (
             <LoopVideo key={current.id} src={current.src} poster={current.still} width={current.width} height={current.height} label={current.title} className="max-h-[30rem] w-auto" />
           ) : (

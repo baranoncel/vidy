@@ -4,7 +4,7 @@ import { toolNavGroups } from "./nav";
 
 const COMPANY = [
   { href: "/pricing", label: "Pricing" },
-  { href: "/tools", label: "All tools" },
+  { href: "/tools", label: "All features" },
   { href: "/terms", label: "Terms of service" },
   { href: "/privacy", label: "Privacy policy" },
   { href: "/refund", label: "Refund policy" },

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { showcaseHref, showcaseMedia, showcaseModelLabel, type ShowcaseItem } from "@/content/showcase";
 import { cn } from "@/lib/utils";
 import { LoopVideo } from "@/site/media/LoopVideo";
+import { lightboxAttrs, showcaseLightbox } from "@/ui/lightbox-attrs";
 
 interface ShowcaseCardProps {
   item: ShowcaseItem;
@@ -35,6 +36,7 @@ export function ShowcaseCard({ item, captioned = false, className }: ShowcaseCar
             className={cn("block h-auto w-full", transparent && "checkerboard")}
           />
         )}
+        <button type="button" {...lightboxAttrs(showcaseLightbox(item))} aria-label={`View ${item.title} full screen`} className="absolute inset-0 cursor-zoom-in rounded-media" />
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-1.5 p-2.5">
           <span className="rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-medium text-white backdrop-blur-md">{model}</span>
           {item.sound ? (
@@ -44,7 +46,7 @@ export function ShowcaseCard({ item, captioned = false, className }: ShowcaseCar
           ) : null}
         </div>
         {item.prompt && !captioned ? (
-          <div className="absolute inset-x-0 bottom-0 grid translate-y-2 gap-2 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-3.5 pt-12 opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 grid translate-y-2 gap-2 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-3.5 pt-12 opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
             <p className="line-clamp-3 text-[13px] leading-snug text-white/90">{item.prompt}</p>
           </div>
         ) : null}

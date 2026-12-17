@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ExpandButton } from "@/ui/lightbox";
+import { showcaseLightbox } from "@/ui/lightbox-attrs";
 import Link from "next/link";
 import { TEMPLATE_BRINGS, type TemplateBrings } from "@/content/template-catalog/brings";
 import { notFound } from "next/navigation";
@@ -103,7 +105,8 @@ function PreviewMedia({ item, inputs, name }: { item: ShowcaseItem; inputs: Show
   const media = showcaseMedia(item);
   return (
     <figure className="grid gap-4">
-      <div className={`overflow-hidden rounded-media shadow-3 ring-1 ring-white/10 ${item.height > item.width ? "mx-auto w-full max-w-[24rem]" : ""}`}>
+      <div className={`group relative overflow-hidden rounded-media shadow-3 ring-1 ring-white/10 ${item.height > item.width ? "mx-auto w-full max-w-[24rem]" : ""}`}>
+        <ExpandButton media={showcaseLightbox(item, `${name} template`)} className="absolute right-3 top-3 z-10 opacity-100" />
         {media.video ? (
           <LoopVideo src={media.video} poster={media.poster!} width={item.width} height={item.height} label={`${name} template preview`} eager />
         ) : (

@@ -160,7 +160,7 @@ export function AgentPanel({ ready }: { ready: boolean }) {
             <Undo2 className="size-3.5" aria-hidden="true" /> Undo the last AI edit
           </button>
         ) : null}
-        <div className="flex items-end gap-2 rounded-panel border border-line-strong bg-surface p-2 focus-within:border-signal">
+        <div className="flex items-end gap-2 rounded-panel border border-line-strong bg-surface p-2 transition-[border-color,box-shadow] focus-within:border-signal/70 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--signal)_18%,transparent)]">
           <label htmlFor="agent-input" className="sr-only">
             Ask the AI editor
           </label>
@@ -173,7 +173,7 @@ export function AgentPanel({ ready }: { ready: boolean }) {
             onKeyDown={onKey}
             placeholder={ready ? "e.g. Cut the intro, add captions and make it vertical" : "Add a video first"}
             disabled={busy}
-            className="min-h-[2.75rem] flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none placeholder:text-ink-3"
+            className="min-h-[2.75rem] flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none placeholder:text-ink-3 focus-visible:shadow-none focus-visible:outline-none"
           />
           <button type="submit" disabled={!text.trim() || busy} aria-label="Send" className="grid size-9 shrink-0 place-items-center rounded-control bg-signal text-signal-ink transition-opacity disabled:opacity-40">
             {busy ? <Spinner /> : <ArrowUp className="size-4" />}

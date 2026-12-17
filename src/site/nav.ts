@@ -12,11 +12,14 @@ export interface NavLink {
 }
 
 /** Header and footer links come from the live tool catalog, so no link points at an unpublished page. */
+/** Ways of using the AI video generator, not features of their own: their pages stay for search, the menu leaves them out. */
+const GENERATOR_METHODS = new Set(["text-to-video", "image-to-video", "frames-to-video", "reference-to-video"]);
+
 export function toolNavGroups(): { id: string; name: string; links: NavLink[] }[] {
   return TOOL_CATEGORIES.map((c) => ({
     id: c.id,
     name: c.name,
-    links: LIVE_TOOLS.filter((t) => t.category === c.id).map((t) => ({ href: `/tools/${t.slug}`, label: t.name, description: t.tagline })),
+    links: LIVE_TOOLS.filter((t) => t.category === c.id && !GENERATOR_METHODS.has(t.slug)).map((t) => ({ href: `/tools/${t.slug}`, label: t.name, description: t.tagline })),
   })).filter((g) => g.links.length > 0);
 }
 

@@ -4,6 +4,7 @@ import { ThemeToggle } from "@/ui/theme";
 import { AccountActions } from "./AccountActions";
 import { ModelsMenu, TemplatesMenu } from "./MegaMenus";
 import { MobileNav } from "./MobileNav";
+import { ScrollRow } from "./ScrollRow";
 import { ToolsMenu } from "./ToolsMenu";
 import { menuModels, menuTemplates, shortcutLinks, toolNavGroups, type NavLink } from "./nav";
 
@@ -17,7 +18,7 @@ export function SiteHeader() {
   const primary: NavLink[] = [
     ...shortcuts,
     { href: "/models", label: "Models" },
-    { href: "/tools", label: "All tools" },
+    { href: "/tools", label: "All features" },
     { href: "/templates", label: "Templates" },
     { href: "/pricing", label: "Pricing" },
   ];
@@ -41,8 +42,8 @@ export function SiteHeader() {
           <MobileNav groups={groups} primary={primary} />
         </div>
       </div>
-      <nav aria-label="Features" className="hidden border-t border-line/50 lg:block">
-        <ul className="page hide-scrollbar flex h-10 items-center gap-1 overflow-x-auto">
+      <nav aria-label="Popular features" className="hidden border-t border-line/50 lg:block">
+        <ScrollRow className="page h-10" label="features">
           {shortcuts.map((l) => (
             <li key={l.href} className="shrink-0">
               <Link href={l.href} className="inline-flex h-7 items-center rounded-full px-3 text-[13px] font-medium text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
@@ -50,7 +51,7 @@ export function SiteHeader() {
               </Link>
             </li>
           ))}
-        </ul>
+        </ScrollRow>
       </nav>
     </header>
   );

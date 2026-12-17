@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ExpandButton } from "@/ui/lightbox";
+import { showcaseLightbox } from "@/ui/lightbox-attrs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -57,7 +59,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 function Hero({ item }: { item: ShowcaseItem }) {
   const media = showcaseMedia(item);
   return (
-    <figure className="overflow-hidden rounded-media shadow-3 ring-1 ring-white/10">
+    <figure className="group relative overflow-hidden rounded-media shadow-3 ring-1 ring-white/10">
+      <ExpandButton media={showcaseLightbox(item)} className="absolute right-3 top-3 z-10 opacity-100" />
       {media.video ? (
         <LoopVideo src={media.video} poster={media.poster!} width={item.width} height={item.height} label={item.title} eager />
       ) : (

@@ -69,7 +69,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="border-b border-line px-3 py-2 lg:hidden">
             <AppNav orientation="horizontal" />
           </div>
-          <main id="main" className="min-w-0 flex-1 px-4 py-8 lg:px-8">
+          <main id="main" data-lightbox-group className="min-w-0 flex-1 px-4 py-8 lg:px-8">
             {children}
           </main>
         </div>

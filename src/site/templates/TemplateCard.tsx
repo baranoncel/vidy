@@ -3,6 +3,8 @@ import { showcaseMedia, showcaseModelLabel } from "@/content/showcase";
 import { templatePreview, type Template } from "@/content/templates";
 import { getFalTool } from "@/lib/tools/fal-tools";
 import { LoopVideo } from "@/site/media/LoopVideo";
+import { ExpandButton } from "@/ui/lightbox";
+import { showcaseLightbox } from "@/ui/lightbox-attrs";
 
 const TOOL_NAMES: Record<string, string> = {
   "text-to-video": "Text to video",
@@ -29,7 +31,8 @@ export function TemplateCard({ template, tone = "light", fit = "natural", href }
   const media = showcaseMedia(item);
   const kind = TOOL_NAMES[item.toolId] ?? getFalTool(item.toolId)?.noun ?? "";
   return (
-    <Link href={href ?? `/templates/${template.slug}`} className="group grid content-start gap-3 rounded-media outline-offset-4">
+    <div className="group relative">
+    <Link href={href ?? `/templates/${template.slug}`} className="grid content-start gap-3 rounded-media outline-offset-4">
       <div className="relative overflow-hidden rounded-media bg-[#111] shadow-1 transition-shadow group-hover:shadow-3">
         <div className={`transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-[1.03] ${cover ? "aspect-[4/5] [&>*]:size-full! [&>*]:object-cover!" : ""}`}>
           {media.video ? (
@@ -48,5 +51,7 @@ export function TemplateCard({ template, tone = "light", fit = "natural", href }
         </span>
       </div>
     </Link>
+    <ExpandButton media={showcaseLightbox(item, template.name)} className="absolute right-2.5 top-2.5" />
+    </div>
   );
 }
