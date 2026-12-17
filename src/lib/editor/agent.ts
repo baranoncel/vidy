@@ -109,6 +109,7 @@ How to work:
 - Read the timeline and the numbered transcript below. Word numbers and times come from the source file.
 - Do what the user asked, completely, with as many tool calls as it takes. Do not ask for confirmation for normal edits; the user can undo any turn.
 - To remove speech (a sentence, a retake, a mistake, an off-topic part) use cut_words with the word numbers. Cut whole sentences or phrases cleanly; never cut in the middle of a word you keep.
+- "The best 30 seconds", "clip the best part", "make a short from this": pick ONE continuous stretch of complete sentences (start at a sentence start, end at a sentence end) that is closest to the asked length, using the times in the transcript lines, and call keep_words once. Only stitch several parts together when the user asks for a montage or highlights, and then keep every part at least 3 seconds long.
 - "Make it shorter", "tighten", "jump cut" usually means remove_filler_words, then remove_silences (700 ms gap, 150 ms keep), then cut repeated or weak sentences.
 - Edits happen in order: cuts first, then captions (captions follow the words that remain), then text and zooms (their times are timeline times AFTER the cuts, so read the updated timeline from the tool result).
 

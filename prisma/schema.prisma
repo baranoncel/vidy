@@ -272,6 +272,8 @@ model EditorProject {
   data       Json
   durationMs Int      @default(0) @map("duration_ms")
   posterUrl  String?  @map("poster_url")
+  /// The AI editor conversation for this project (ChatMessage[]), kept apart from the undoable project document.
+  chat       Json?
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 

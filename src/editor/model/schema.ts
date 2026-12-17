@@ -193,6 +193,8 @@ const assetShape = {
   generationJobId: z.string().min(1).max(64).optional(),
   /** Caption this asset's speech with this preset once it is generated and transcribed. */
   autoCaptions: z.enum(CAPTION_PRESETS).optional(),
+  /** Loudness every 10 ms, one byte per frame, base64 (src/lib/editor/envelope.ts); speech cuts land in its quiet spots. */
+  envelope: z.string().max(800_000).regex(/^[A-Za-z0-9+/]*={0,2}$/, "envelope must be base64").optional(),
 };
 
 const requireDuration = (a: { kind: string; durationMs?: number }) =>

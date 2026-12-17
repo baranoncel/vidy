@@ -3,6 +3,8 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { cutSourceRanges, sourceRangesToTimeline, type Asset, type Project } from "@/editor/model";
+import { dropSlivers } from "@/lib/editor/agent-tools";
+import { decodeEnvelope } from "@/lib/editor/envelope";
 import { spokenWords, wordSpan } from "@/lib/editor/transcript";
 import { cn } from "@/lib/utils";
 import { seekTo } from "./player-ref";
@@ -43,7 +45,12 @@ export function TranscriptPanel() {
     if (!range) return;
     const asset = project.assets[range.asset];
     const words = spokenWords(asset.transcript!.words);
-    edit("Cut words", (p) => cutSourceRanges(p, { assetId: asset.id, ranges: [wordSpan(words, range.from, range.to)] }));
+    // Same clean cut as the AI editor: between words, in the quietest spot, with no sliver left over.
+    edit("Cut words", (p) => {
+      const a = p.assets[asset.id];
+      const ctx = { durationMs: a?.durationMs, envelope: decodeEnvelope(a?.envelope) };
+      return dropSlivers(cutSourceRanges(p, { assetId: asset.id, ranges: [wordSpan(words, range.from, range.to, ctx)] }));
+    });
     setRange(null);
   };
 

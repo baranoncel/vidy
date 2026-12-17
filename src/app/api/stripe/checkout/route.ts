@@ -9,8 +9,11 @@ export const dynamic = "force-dynamic";
 
 export const POST = withErrors(async (req: NextRequest) => {
   const user = await requireUser(req);
-  const body = (await req.json().catch(() => ({}))) as { sku?: string };
+  const body = (await req.json().catch(() => ({}))) as { sku?: string; popup?: boolean };
   const sku = body.sku;
+  // Opened from the in-app dialog in its own tab: come back to a page that tells
+  // the original tab and closes itself, so the work in progress there is kept.
+  const popup = body.popup === true;
   if (!sku || typeof sku !== "string") return jsonError(400, "Missing sku", "missing_sku");
 
   const bundle = await prisma.bundle.findUnique({ where: { sku } });
@@ -47,8 +50,8 @@ export const POST = withErrors(async (req: NextRequest) => {
     customer: customerId,
     mode: bundle.isSubscription ? "subscription" : "payment",
     line_items: [{ price: bundle.stripePriceId, quantity: 1 }],
-    success_url: `${appUrl}/app/billing?checkout=success`,
-    cancel_url: `${appUrl}/pricing?checkout=cancelled`,
+    success_url: popup ? `${appUrl}/checkout/done?status=success` : `${appUrl}/app/billing?checkout=success`,
+    cancel_url: popup ? `${appUrl}/checkout/done?status=cancelled` : `${appUrl}/pricing?checkout=cancelled`,
     metadata: { userId: user.id, sku },
     allow_promotion_codes: true,
   });

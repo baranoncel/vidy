@@ -5,16 +5,24 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { Dialog, DialogContent } from "@/ui/overlays";
 import { LogoMark } from "@/ui/logo";
 import { AuthForm, type AuthMode } from "./AuthForm";
+import { CreditsDialog, type CreditsNeed } from "./CreditsDialog";
 
 interface AuthGateValue {
   signedIn: boolean;
   /**
    * Resolves true at once for a signed-in visitor. Otherwise opens the sign-in
    * dialog and resolves true after they sign in or sign up, false if they close it.
+   * Calls that overlap share the one dialog and all get its answer.
    */
   requireAuth: (reason?: string) => Promise<boolean>;
   /** Opens the dialog without waiting on the result, e.g. from a header button. */
   openAuth: (mode?: AuthMode) => void;
+  /**
+   * After the server refused an action for lack of computational credits:
+   * offers plans or packs in place and resolves true once the balance covers
+   * `required` (the caller then retries), false if the dialog is closed.
+   */
+  requireCredits: (need: CreditsNeed) => Promise<boolean>;
 }
 
 const AuthGateContext = createContext<AuthGateValue | null>(null);
@@ -25,63 +33,83 @@ interface AuthGateProviderProps {
   children: ReactNode;
 }
 
+type Waiters = ((ok: boolean) => void)[];
+
+function settleAll(waiters: { current: Waiters }, ok: boolean) {
+  const list = waiters.current;
+  waiters.current = [];
+  for (const resolve of list) resolve(ok);
+}
+
 /**
  * Everything in the app can be looked at without an account. The first action
  * that needs one (an upload, a run) asks for it here, in place, so the visitor
- * keeps the prompt and settings they already filled in.
+ * keeps the prompt and settings they already filled in. The same goes for
+ * running out of computational credits: the top-up happens in a dialog and
+ * the action carries on afterwards.
  */
 export function AuthGateProvider({ signedIn: initialSignedIn, googleEnabled, children }: AuthGateProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [signedIn, setSignedIn] = useState(initialSignedIn);
+  // Read by requireAuth, so a call made in the same tick as sign-in (before a re-render) already sees it.
+  const signedInNow = useRef(initialSignedIn);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<AuthMode>("register");
   const [reason, setReason] = useState<string | null>(null);
-  const pending = useRef<((ok: boolean) => void) | null>(null);
-
-  const settle = useCallback((ok: boolean) => {
-    pending.current?.(ok);
-    pending.current = null;
-  }, []);
+  const authWaiters = useRef<Waiters>([]);
+  const [creditsNeed, setCreditsNeed] = useState<CreditsNeed | null>(null);
+  const creditWaiters = useRef<Waiters>([]);
 
   const requireAuth = useCallback(
     (why?: string) => {
-      if (signedIn) return Promise.resolve(true);
-      settle(false);
-      setReason(why ?? null);
-      setMode("register");
-      setOpen(true);
+      if (signedInNow.current) return Promise.resolve(true);
+      if (authWaiters.current.length === 0) {
+        setReason(why ?? null);
+        setMode("register");
+        setOpen(true);
+      }
       return new Promise<boolean>((resolve) => {
-        pending.current = resolve;
+        authWaiters.current.push(resolve);
       });
     },
-    [signedIn, settle],
+    [],
   );
 
-  const openAuth = useCallback(
-    (m: AuthMode = "register") => {
-      settle(false);
-      setReason(null);
-      setMode(m);
-      setOpen(true);
-    },
-    [settle],
-  );
+  const openAuth = useCallback((m: AuthMode = "register") => {
+    settleAll(authWaiters, false);
+    setReason(null);
+    setMode(m);
+    setOpen(true);
+  }, []);
 
   const onSuccess = useCallback(() => {
+    signedInNow.current = true;
     setSignedIn(true);
     setOpen(false);
-    settle(true);
+    settleAll(authWaiters, true);
     // Server parts of the page (balance, plan, account menu) pick up the session.
     router.refresh();
-  }, [router, settle]);
+  }, [router]);
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
-    if (!next) settle(false);
+    if (!next) settleAll(authWaiters, false);
   };
 
-  const value = useMemo(() => ({ signedIn, requireAuth, openAuth }), [signedIn, requireAuth, openAuth]);
+  const requireCredits = useCallback((need: CreditsNeed) => {
+    if (creditWaiters.current.length === 0) setCreditsNeed(need);
+    return new Promise<boolean>((resolve) => {
+      creditWaiters.current.push(resolve);
+    });
+  }, []);
+
+  const onCreditsSettle = useCallback((ok: boolean) => {
+    setCreditsNeed(null);
+    settleAll(creditWaiters, ok);
+  }, []);
+
+  const value = useMemo(() => ({ signedIn, requireAuth, openAuth, requireCredits }), [signedIn, requireAuth, openAuth, requireCredits]);
   const returnTo = typeof window === "undefined" ? pathname : window.location.pathname + window.location.search;
 
   return (
@@ -98,6 +126,7 @@ export function AuthGateProvider({ signedIn: initialSignedIn, googleEnabled, chi
           </div>
         </DialogContent>
       </Dialog>
+      <CreditsDialog need={creditsNeed} onSettle={onCreditsSettle} />
     </AuthGateContext.Provider>
   );
 }
@@ -106,5 +135,13 @@ export function AuthGateProvider({ signedIn: initialSignedIn, googleEnabled, chi
 export function useAuthGate(): AuthGateValue {
   const ctx = useContext(AuthGateContext);
   if (ctx) return ctx;
-  return { signedIn: true, requireAuth: () => Promise.resolve(true), openAuth: () => undefined };
+  return {
+    signedIn: true,
+    requireAuth: () => Promise.resolve(true),
+    openAuth: () => undefined,
+    requireCredits: () => {
+      window.location.assign("/app/billing");
+      return Promise.resolve(false);
+    },
+  };
 }

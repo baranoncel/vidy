@@ -2,11 +2,12 @@
 
 import { ArrowUp, Captions, ChevronLeft, Clapperboard, FileText, ImagePlus, Mic, Music, Scissors, Smartphone, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import { EDITOR_STYLES, styleMedia } from "@/editor/styles";
 import { cn } from "@/lib/utils";
 import { LoopVideo } from "@/site/media/LoopVideo";
 import { ScrollRow } from "@/site/ScrollRow";
+import { DropOverlay, useWindowFileDrag } from "@/ui/file-drop";
 import { LogoMark } from "@/ui/logo";
 import { PROMPT_TRANSITION } from "./AgentPanel";
 
@@ -44,6 +45,12 @@ export interface RecentProject {
   name: string;
   durationMs: number;
   updatedAt: string;
+  /** The project's first video or image. */
+  thumb?: { kind: "video" | "image"; src: string } | null;
+  /** The first request made to the AI editor in this project. */
+  prompt?: string | null;
+  /** How many requests the AI editor has had in it. */
+  turns?: number;
 }
 
 const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round((ms % 60000) / 1000)).padStart(2, "0")}`;
@@ -60,21 +67,28 @@ const kindOf = (f: File) => (f.type.startsWith("video/") ? "Video" : f.type.star
  * The editor's first screen: one prompt box, quick actions and styles. On
  * send, the workspace takes over and this box glides into the chat panel.
  */
-export function EditorStart({ onStart, recent }: { onStart: (r: StartRequest) => void; recent: RecentProject[] }) {
-  const [text, setText] = useState("");
+interface EditorStartProps {
+  onStart: (r: StartRequest) => void;
+  recent: RecentProject[];
+  initialPrompt?: string;
+}
+
+export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps) {
+  const [text, setText] = useState(initialPrompt ?? "");
   const [files, setFiles] = useState<File[]>([]);
   const [styleId, setStyleId] = useState<string | undefined>();
-  const [dragging, setDragging] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const style = styleId ? EDITOR_STYLES.find((s) => s.id === styleId) : undefined;
   const canSend = text.trim().length > 0 || files.length > 0;
 
-  const addFiles = (list: FileList | File[] | null) => {
+  const addFiles = useCallback((list: FileList | File[] | null) => {
     const picked = Array.from(list ?? []).filter((f) => /^(video|audio|image)\//.test(f.type));
     if (picked.length) setFiles((prev) => [...prev, ...picked].slice(0, MAX_FILES));
-  };
+  }, []);
+  // A file dropped anywhere on the page joins the prompt.
+  const dragging = useWindowFileDrag(addFiles);
 
   const submit = () => {
     if (!canSend) return;
@@ -100,19 +114,9 @@ export function EditorStart({ onStart, recent }: { onStart: (r: StartRequest) =>
     }
   };
 
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault();
-    setDragging(false);
-    addFiles(e.dataTransfer.files);
-  };
-
   return (
-    <div
-      className="surface-editor relative min-h-dvh overflow-x-hidden bg-paper text-ink"
-      onDragOver={(e) => (e.preventDefault(), setDragging(true))}
-      onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
-      onDrop={onDrop}
-    >
+    <div className="surface-editor relative min-h-dvh overflow-x-hidden bg-paper text-ink">
+      <DropOverlay show={dragging} title="Drop to add to your video" hint="MP4, MOV or WebM video, MP3 or WAV audio, PNG, JPG or WebP images. Up to 10 files." kinds={["video", "audio", "image"]} />
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[-18rem] -z-0 size-[44rem] -translate-x-1/2 rounded-full bg-signal/10 blur-[140px]" />
       <header className="relative flex h-14 items-center px-3">
         <Link href="/app" className="flex items-center gap-1 rounded-control px-1.5 py-1 text-ink-3 hover:text-ink" aria-label="Back to Vidy">

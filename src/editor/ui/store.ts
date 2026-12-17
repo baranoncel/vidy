@@ -14,6 +14,8 @@ export interface ChatMessage {
   /** Computational credits held by generations this turn started. */
   generationCoins?: number;
   error?: boolean;
+  /** When it was written, ms since epoch. */
+  at?: number;
 }
 
 interface EditorState {
@@ -32,7 +34,8 @@ interface EditorState {
    */
   ensureProject: () => Promise<boolean>;
   setEnsureProject: (fn: () => Promise<boolean>) => void;
-  init: (project: Project) => void;
+  /** Starts editing a project. `messages` is its saved conversation; without it the copy kept in this browser is used. */
+  init: (project: Project, messages?: ChatMessage[]) => void;
   /** Runs one undoable edit. Returns false (and changes nothing) if the command throws. */
   edit: (label: string, fn: (p: Project) => Project, coalesceKey?: string) => boolean;
   undo: () => void;
@@ -101,7 +104,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   zoom: 60,
   ensureProject: async () => true,
   setEnsureProject: (fn) => set({ ensureProject: fn }),
-  init: (project) => set({ history: createHistory(project), selection: [], currentMs: 0, saveState: "saved", messages: loadChat(project.id) }),
+  init: (project, messages) =>
+    set({ history: createHistory(project), selection: [], currentMs: 0, saveState: "saved", messages: messages?.length ? messages : loadChat(project.id) }),
   edit: (label, fn, coalesceKey) => {
     try {
       const next = apply(get().history, label, fn, coalesceKey ? { coalesceKey } : {});

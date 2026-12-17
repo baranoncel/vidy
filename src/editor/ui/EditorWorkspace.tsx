@@ -2,11 +2,15 @@
 
 import { ChevronLeft, Film, LayoutTemplate, MessageSquareText, Redo2, Text, Undo2, Upload } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { onBeforeAuthRedirect } from "@/auth/before-redirect";
+import { useAuthGate } from "@/auth/AuthGate";
 import { canRedo, canUndo, deleteItems, projectDurationMs, type Project } from "@/editor/model";
+import { stashPut, stashTake } from "@/lib/browser-stash";
 import { cn } from "@/lib/utils";
 import { Progress } from "@/ui/feedback";
+import { DropOverlay, useWindowFileDrag } from "@/ui/file-drop";
 import { LogoMark } from "@/ui/logo";
 import { AgentPanel } from "./AgentPanel";
 import { StylesPanel } from "./StylesPanel";
@@ -14,12 +18,16 @@ import { EditorStart, type RecentProject, type StartRequest } from "./EditorStar
 import { ExportButton } from "./ExportButton";
 import { togglePlay } from "./player-ref";
 import { Preview } from "./Preview";
-import { LOCAL_PROJECT_ID, useEditor, useProject } from "./store";
+import { LOCAL_PROJECT_ID, useEditor, useProject, type ChatMessage } from "./store";
 import { splitAtPlayhead, Timeline } from "./Timeline";
 import { TranscriptPanel } from "./TranscriptPanel";
 import { useAddClip } from "./useAddClip";
 
 const AUTOSAVE_MS = 1500;
+const CHAT_SAVE_MS = 800;
+/** Where a start request waits while Google sign-in leaves the page, and how long it stays valid. */
+const START_STASH = "editor-start";
+const START_STASH_MAX_AGE_MS = 30 * 60 * 1000;
 const ACCEPT = "video/mp4,video/quicktime,video/webm,audio/mpeg,audio/mp4,audio/wav,audio/x-m4a,image/png,image/jpeg,image/webp";
 
 type Tab = "agent" | "styles" | "transcript" | "media";
@@ -45,6 +53,28 @@ function useAutosave(signedIn: boolean) {
     }, AUTOSAVE_MS);
     return () => clearTimeout(timer);
   }, [project, saveState, setSaveState, signedIn]);
+}
+
+/** Saves the AI conversation with the project, so it is there on any device and after a reload. */
+function useChatSync(signedIn: boolean) {
+  const messages = useEditor((s) => s.messages);
+  const id = useProject().id;
+  const lastSaved = useRef<string>("");
+  useEffect(() => {
+    if (!signedIn || id === LOCAL_PROJECT_ID || id === "loading") return;
+    // A reply still being written is saved by the server when the turn ends.
+    if (messages.some((m) => m.role === "assistant" && m.text === "")) return;
+    const body = JSON.stringify({ messages });
+    if (body === lastSaved.current) return;
+    const timer = setTimeout(() => {
+      fetch(`/api/editor/projects/${id}/chat`, { method: "PUT", headers: { "content-type": "application/json" }, body })
+        .then((res) => {
+          if (res.ok) lastSaved.current = body;
+        })
+        .catch(() => undefined);
+    }, CHAT_SAVE_MS);
+    return () => clearTimeout(timer);
+  }, [messages, id, signedIn]);
 }
 
 function useShortcuts() {
@@ -92,19 +122,35 @@ async function createServerCopy(): Promise<boolean> {
   const res = await fetch("/api/editor/projects", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: history.present.name }) });
   if (!res.ok) return false;
   const { project: created } = (await res.json()) as { project: Project };
-  const present = useEditor.getState().history.present;
-  useEditor.getState().init({ ...present, id: created.id });
+  const { history: latest, messages } = useEditor.getState();
+  // Same edits, same conversation: only the id changes.
+  useEditor.getState().init({ ...latest.present, id: created.id }, messages);
   useEditor.getState().setSaveState("dirty");
   window.history.replaceState(null, "", `/app/editor/${created.id}`);
   return true;
 }
 
-export function EditorWorkspace({ initial, signedIn: signedInAtLoad, recent = [] }: { initial: Project; signedIn: boolean; recent?: RecentProject[] }) {
+/** The start request waiting on sign-in; saved to the browser if sign-in leaves the page. */
+let pendingStart: StartRequest | null = null;
+/** The resume check runs once per page load, even though React mounts effects twice in development. */
+let resumeChecked = false;
+
+interface EditorWorkspaceProps {
+  initial: Project;
+  /** The project's saved AI conversation. */
+  initialChat?: ChatMessage[];
+  signedIn: boolean;
+  recent?: RecentProject[];
+  /** A request to type into the start screen's prompt box (from a ?prompt= link). */
+  startPrompt?: string;
+}
+
+export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad, recent = [], startPrompt }: EditorWorkspaceProps) {
   const { init, history, undo, redo, saveState, edit, setEnsureProject, messages, setQueued } = useEditor();
+  const { signedIn: gateSignedIn, requireAuth } = useAuthGate();
   const [started, setStarted] = useState(initial.id !== LOCAL_PROJECT_ID);
   const project = useProject();
   const [tab, setTab] = useState<Tab>("agent");
-  const [dragging, setDragging] = useState(false);
   const { add, status } = useAddClip();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -112,46 +158,85 @@ export function EditorWorkspace({ initial, signedIn: signedInAtLoad, recent = []
   // reloads). Re-initialising then would throw away unsaved edits, so only a
   // different project resets the store.
   useEffect(() => {
-    if (useEditor.getState().history.present.id !== initial.id) init(initial);
-  }, [init, initial]);
+    const present = useEditor.getState().history.present;
+    if (present.id === initial.id) return;
+    // The refresh that follows sign-in can render /app/editor/new again after
+    // this tab already saved its project to the account (the address bar then
+    // shows that project): keep the saved project and everything in it.
+    if (initial.id === LOCAL_PROJECT_ID && present.id !== "loading" && window.location.pathname === `/app/editor/${present.id}`) return;
+    init(initial, initialChat);
+  }, [init, initial, initialChat]);
   useEffect(() => setEnsureProject(promoteLocalProject), [setEnsureProject]);
-  const signedIn = signedInAtLoad || project.id !== LOCAL_PROJECT_ID;
+  const signedIn = signedInAtLoad || gateSignedIn || project.id !== LOCAL_PROJECT_ID;
   useAutosave(signedIn);
+  useChatSync(signedIn);
   useShortcuts();
+
+  // Google sign-in leaves the page: keep the prompt and files that were waiting on it.
+  useEffect(
+    () =>
+      onBeforeAuthRedirect(async () => {
+        if (pendingStart) await stashPut(START_STASH, pendingStart);
+      }),
+    [],
+  );
 
   const loaded = project.id !== "loading";
   const hasMedia = Object.keys(project.assets).length > 0;
   const transcribed = Object.values(project.assets).some((a) => a.transcript && a.transcript.words.length > 0);
   const pending = Object.values(status).filter((s) => s.stage === "uploading" || s.stage === "transcribing" || s.stage === "generating");
 
-  const pickFiles = (files: FileList | null) => {
-    for (const f of Array.from(files ?? [])) void add(f);
-  };
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault();
-    setDragging(false);
-    pickFiles(e.dataTransfer.files);
-  };
+  const pickFiles = useCallback(
+    (files: FileList | File[] | null) => {
+      for (const f of Array.from(files ?? [])) void add(f);
+    },
+    [add],
+  );
+  // Anywhere on the workspace: a dropped file goes onto the timeline.
+  const dragging = useWindowFileDrag(started || hasMedia || messages.length > 0 ? pickFiles : undefined);
 
-  /** From the start screen: open the workspace (the prompt box glides into the chat panel), then add the files and queue the request. */
-  const begin = (r: StartRequest) => {
-    const open = () =>
+  /** Opens the workspace (the prompt box glides into the chat panel), then adds the files and queues the request. */
+  const open = (r: StartRequest) => {
+    const show = () =>
       flushSync(() => {
         setStarted(true);
         setQueued({ text: r.text, styleId: r.styleId, withFiles: r.files.length > 0 });
       });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (typeof document.startViewTransition === "function" && !reduced) document.startViewTransition(open);
-    else open();
+    if (typeof document.startViewTransition === "function" && !reduced) document.startViewTransition(show);
+    else show();
     for (const f of r.files) void add(f);
   };
 
-  if (loaded && !started && !hasMedia && messages.length === 0) return <EditorStart onStart={begin} recent={recent} />;
+  /** From the start screen: sign in first, over the start screen, so nothing typed or added is lost. */
+  const begin = async (r: StartRequest) => {
+    if (!signedIn) {
+      pendingStart = r;
+      const ok = await requireAuth("Create a free account to start. It comes with 500 computational credits.");
+      pendingStart = null;
+      if (!ok) return;
+    }
+    open(r);
+  };
+
+  // Back from Google sign-in: pick up the request that was waiting on it.
+  useEffect(() => {
+    if (resumeChecked || !signedInAtLoad || initial.id !== LOCAL_PROJECT_ID) return;
+    resumeChecked = true;
+    void stashTake<StartRequest>(START_STASH, START_STASH_MAX_AGE_MS).then((r) => {
+      if (r && (r.text || r.files.length)) open(r);
+    });
+    // Runs once per page load; open reads the latest state itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (loaded && !started && !hasMedia && messages.length === 0) return <EditorStart onStart={(r) => void begin(r)} recent={recent} initialPrompt={startPrompt} />;
 
   const saveLabel = !signedIn ? "Not saved" : saveState === "saving" ? "Saving..." : saveState === "error" ? "Not saved, retrying" : saveState === "dirty" ? "Unsaved changes" : "Saved";
 
   return (
-    <div className="surface-editor flex h-dvh flex-col bg-paper text-ink" onDragOver={(e) => (e.preventDefault(), setDragging(true))} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+    <div className="surface-editor flex h-dvh flex-col bg-paper text-ink">
+      <DropOverlay show={dragging} title="Drop to add to the timeline" hint="Video and images go on the video track, audio on its own track. Speech is transcribed for the AI editor." kinds={["video", "audio", "image"]} />
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-2 sm:gap-3 sm:px-3">
         <Link href="/app/editor" className="flex items-center gap-1 rounded-control px-1.5 py-1 text-ink-3 hover:text-ink" aria-label="All projects">
           <ChevronLeft className="size-4" />

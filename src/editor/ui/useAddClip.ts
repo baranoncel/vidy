@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
+import { create } from "zustand";
 import { addAsset, addItem, newMediaItem, removeAsset, setCanvas, updateAsset, type Project } from "@/editor/model";
 import { applyCaptions, captionStyleFor } from "@/lib/editor/agent-tools";
 import { applyGeneratedMedia } from "@/editor/generated";
 import { extractAudio, NoAudioError } from "@/app-shell/tools/extract-audio";
+import { measureLoudness } from "@/app-shell/tools/measure-loudness";
 import { localMediaInfo, uploadFile } from "@/app-shell/tools/upload";
 import { useAuthGate } from "@/auth/AuthGate";
 import { wordsFromScribe } from "@/lib/editor/transcript";
@@ -92,13 +94,27 @@ function remoteMediaInfo(url: string, kind: "video" | "audio" | "image"): Promis
  */
 /** Jobs this tab is already polling, so a re-render or a second hook never polls twice. */
 const polling = new Set<string>();
+/** Assets whose loudness this tab has measured or is measuring. */
+const measured = new Set<string>();
+
+type StatusMap = Record<string, ClipStatus>;
+
+/**
+ * Upload and transcription progress, outside any component: the workspace can
+ * remount mid-upload (the refresh after sign-in does that) without losing it.
+ */
+const useClipStatus = create<{ status: StatusMap; setStatus: (fn: (prev: StatusMap) => StatusMap) => void }>((set) => ({
+  status: {},
+  setStatus: (fn) => set((s) => ({ status: fn(s.status) })),
+}));
 
 export function useAddClip() {
-  const { requireAuth } = useAuthGate();
-  const [status, setStatus] = useState<Record<string, ClipStatus>>({});
+  const { requireAuth, requireCredits } = useAuthGate();
+  const status = useClipStatus((s) => s.status);
+  const setStatus = useClipStatus((s) => s.setStatus);
   const edit = useEditor((s) => s.edit);
 
-  const patch = useCallback((id: string, p: Partial<ClipStatus>) => setStatus((prev) => ({ ...prev, [id]: { ...prev[id], ...p } })), []);
+  const patch = useCallback((id: string, p: Partial<ClipStatus>) => setStatus((prev) => ({ ...prev, [id]: { ...prev[id], ...p } })), [setStatus]);
 
   const finishTranscription = useCallback(
     async (assetId: string, jobId: string) => {
@@ -136,12 +152,20 @@ export function useAddClip() {
   /** Starts transcribing a file that is already stored, and waits for the words. */
   const transcribeUrl = useCallback(
     async (id: string, audioUrl: string) => {
-      const run = await fetch("/api/tools/transcribe/run", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ model: SCRIBE, values: { source: audioUrl, speakers: false } }),
-      });
-      const body = (await run.json().catch(() => ({}))) as { jobId?: string; error?: string };
+      const start = () =>
+        fetch("/api/tools/transcribe/run", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ model: SCRIBE, values: { source: audioUrl, speakers: false } }),
+        });
+      type StartBody = { jobId?: string; error?: string; details?: { required?: number; balance?: number } };
+      let run = await start();
+      let body = (await run.json().catch(() => ({}))) as StartBody;
+      // Not enough computational credits: top up in place, then transcribe the same clip.
+      if (run.status === 402 && (await requireCredits({ required: body.details?.required ?? 0, balance: body.details?.balance }))) {
+        run = await start();
+        body = (await run.json().catch(() => ({}))) as StartBody;
+      }
       if (run.status === 402) throw new Error("Not enough computational credits to transcribe this clip.");
       if (!run.ok || !body.jobId) throw new Error(body.error || "Transcription could not start.");
       const jobId = body.jobId;
@@ -149,7 +173,7 @@ export function useAddClip() {
       edit("Transcribe", (p) => (p.assets[id] ? updateAsset(p, { assetId: id, patch: { transcriptJobId: jobId } }) : p), `add-${id}`);
       await finishTranscription(id, jobId);
     },
-    [edit, finishTranscription],
+    [edit, finishTranscription, requireCredits],
   );
 
   /** Waits for a generation the AI editor started, then swaps the finished file in at its real length. */
@@ -211,6 +235,18 @@ export function useAddClip() {
     }
   }, [project.assets, finishTranscription]);
 
+  // Clips transcribed before loudness was measured (or by another tab): measure once, so cuts land in silence.
+  useEffect(() => {
+    for (const asset of Object.values(project.assets)) {
+      if (measured.has(asset.id) || asset.envelope || asset.generationJobId || asset.kind === "image" || asset.hasAudio === false) continue;
+      if (!asset.transcript?.words.length || !/^https:\/\//.test(asset.src)) continue;
+      measured.add(asset.id);
+      void measureLoudness(asset.src, asset.durationMs).then((envelope) => {
+        if (envelope) edit("Measure sound", (p) => (p.assets[asset.id] && !p.assets[asset.id].envelope ? updateAsset(p, { assetId: asset.id, patch: { envelope } }) : p), `sound-${asset.id}`);
+      });
+    }
+  }, [project.assets, edit]);
+
   const add = useCallback(
     async (file: File, opts: { transcribe: boolean } = { transcribe: true }) => {
       if (!(await requireAuth("Create a free account to edit your video. It comes with 500 computational credits."))) return;
@@ -262,13 +298,18 @@ export function useAddClip() {
 
         patch(id, { stage: "transcribing", progress: 0 });
         const audio = audioFile ?? file;
+        // Loudness for clean cuts, measured from the local file while the transcript is made.
+        measured.add(id);
+        void measureLoudness(audio, durationMs).then((envelope) => {
+          if (envelope) edit(`Add ${file.name}`, (p) => (p.assets[id] ? updateAsset(p, { assetId: id, patch: { envelope } }) : p), `add-${id}`);
+        });
         const { url: audioUrl } = await uploadFile(audio, (progress) => patch(id, { progress: progress * 0.3 }));
         await transcribeUrl(id, audioUrl);
       } catch (err) {
         patch(id, { stage: "error", message: err instanceof Error ? err.message : "Something went wrong." });
       }
     },
-    [requireAuth, edit, transcribeUrl, patch],
+    [requireAuth, edit, transcribeUrl, patch, setStatus],
   );
 
   // A transcription resumed after a reload has no status of its own yet; show it as running.

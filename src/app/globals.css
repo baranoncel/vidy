@@ -317,3 +317,41 @@
     animation: none !important;
   }
 }
+
+/* Top-of-window page loading bar (src/ui/RouteProgress.tsx): transform and opacity only. */
+.route-progress {
+  transform: scaleX(0);
+  opacity: 0;
+}
+.route-progress[data-phase="loading"] {
+  opacity: 1;
+  animation: route-progress-crawl 8s cubic-bezier(0.1, 0.8, 0.2, 1) forwards;
+}
+.route-progress[data-phase="done"] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition: transform 200ms ease-out, opacity 300ms ease 150ms;
+}
+@keyframes route-progress-crawl {
+  0% { transform: scaleX(0); }
+  10% { transform: scaleX(0.35); }
+  40% { transform: scaleX(0.7); }
+  100% { transform: scaleX(0.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-progress[data-phase="loading"] { animation: none; transform: scaleX(0.6); }
+}
+
+/* Drag-and-drop guides (src/ui/file-drop.tsx). */
+.drop-dash { animation: drop-march 1.2s linear infinite; }
+@keyframes drop-march { to { stroke-dashoffset: -24; } }
+.drop-float { animation: drop-float 1.8s ease-in-out infinite; }
+@keyframes drop-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.drop-zone-active { animation: drop-pulse 1.4s ease-in-out infinite; }
+@keyframes drop-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--signal) 0%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--signal) 22%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drop-dash, .drop-float, .drop-zone-active { animation: none; }
+}

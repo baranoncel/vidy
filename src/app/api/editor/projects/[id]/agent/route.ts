@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { enforceLimit, jsonError, requireUser, withErrors } from "@/lib/api";
 import { debitCoinsOrThrow, getCoinBalance, InsufficientCoinsError, reconcileCoins, refundCoins } from "@/lib/coins";
 import { EDITOR_MODEL, MAX_INPUT_TOKENS, MAX_OUTPUT_TOKENS, maxTurnUsd, OPENAI_PRICES, promptTokens, runEditorAgent, turnBudgetUsd, usageUsd, type ChatTurn } from "@/lib/editor/agent";
-import { findOwnProject, ProjectInputError, readProject, saveProject } from "@/lib/editor/projects";
+import { appendChat, findOwnProject, ProjectInputError, readProject, saveProject } from "@/lib/editor/projects";
 import { log } from "@/lib/logger";
 import { openaiConfigured } from "@/lib/openai";
 import { falUsdToCoins, providerUsdForCoins } from "@/lib/pricing";
@@ -35,7 +35,7 @@ export const POST = withErrors(async (req: NextRequest, { params }: { params: Pr
   const id = (await params).id;
   if (!(await findOwnProject(user.id, id))) return jsonError(404, "Project not found", "not_found");
 
-  const body = (await req.json().catch(() => null)) as { project?: unknown; message?: unknown; history?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { project?: unknown; message?: unknown; history?: unknown; ids?: { user?: unknown; reply?: unknown } } | null;
   const message = typeof body?.message === "string" ? body.message.trim().slice(0, MAX_MESSAGE) : "";
   if (!message) return jsonError(400, "Say what to change.", "invalid_body");
   let project;
@@ -80,6 +80,13 @@ export const POST = withErrors(async (req: NextRequest, { params }: { params: Pr
   const charged = Math.min(hold, falUsdToCoins(result.usd));
   await reconcileCoins(user.id, hold, charged, { modelSlug: EDITOR_MODEL, notes: `AI editor turn: ${result.usage.inputTokens} in, ${result.usage.outputTokens} out` });
   await saveProject(user.id, result.project);
+  // The turn is kept with the project even if the tab closes before the reply arrives.
+  const ids = { user: typeof body?.ids?.user === "string" ? body.ids.user : crypto.randomUUID(), reply: typeof body?.ids?.reply === "string" ? body.ids.reply : crypto.randomUUID() };
+  const at = Date.now();
+  await appendChat(user.id, id, [
+    { id: ids.user, role: "user", text: message, at },
+    { id: ids.reply, role: "assistant", text: result.reply, steps: result.steps, charged, generationCoins: result.generationCoins || undefined, at },
+  ]).catch((err: unknown) => log.error("editor chat save failed", { projectId: id, err: String(err) }));
   log.info("editor agent turn", { userId: user.id, projectId: id, steps: result.steps.length, usd: result.usd, charged });
   return NextResponse.json({ project: result.project, reply: result.reply, steps: result.steps, charged, generationCoins: result.generationCoins });
 });

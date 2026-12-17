@@ -1,7 +1,6 @@
 "use client";
 
 import { Coins, Sparkles } from "lucide-react";
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useSWRConfig } from "swr";
 import { estimateFalUsd, falUsdToCoins, type FalUnit } from "@/lib/pricing";
@@ -107,7 +106,7 @@ export function ToolRunner({ toolId, prices, initial, examples = [] }: ToolRunne
   const [values, setValues] = useState<Values>(() => initial?.values ?? defaultValues(model));
   const [media, setMedia] = useState<Record<string, MediaItem[]>>({});
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
-  const { job, error, submitting, run, reset } = useToolRun(toolId, () => void mutate("/api/coins/balance"));
+  const { job, error, submitting, run, reset, topUpAndRetry } = useToolRun(toolId, () => void mutate("/api/coins/balance"));
 
   const switchModel = (slug: string) => {
     setModelSlug(slug);
@@ -211,9 +210,9 @@ export function ToolRunner({ toolId, prices, initial, examples = [] }: ToolRunne
         {error?.kind === "coins" ? (
           <Notice tone="warning" title="Not enough computational credits">
             This run needs {error.required.toLocaleString("en-US")} computational credits and you have {error.balance.toLocaleString("en-US")}.{" "}
-            <Link href="/app/billing" className="font-medium underline underline-offset-4">
-              Get more computational credits
-            </Link>
+            <button type="button" onClick={() => void topUpAndRetry()} className="font-medium underline underline-offset-4">
+              Top up and continue
+            </button>
           </Notice>
         ) : error?.kind === "message" ? (
           <Notice tone="danger" title="The run did not start">

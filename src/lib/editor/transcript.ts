@@ -5,6 +5,7 @@
  */
 import type { CaptionWord } from "@/editor/model";
 import type { TimeRange } from "@/editor/model/types";
+import { quietestPoint, SNAP_REACH_MS } from "./envelope";
 
 /** Hesitation sounds removed by "remove filler words". Real words such as "like" or "so" are left alone. */
 export const FILLER_WORDS = new Set(["um", "umm", "uh", "uhh", "uhm", "erm", "er", "ah", "ahh", "eh", "hmm", "hm", "mm", "mmm", "mhm"]);
@@ -31,27 +32,77 @@ export function spokenWords(words: readonly CaptionWord[]): CaptionWord[] {
   return words.filter((w) => normalizeWord(w.text).length > 0 && w.endMs > w.startMs);
 }
 
+/** What a cut can use beyond the words: the source length and its loudness (see envelope.ts). */
+export interface CutContext {
+  durationMs?: number;
+  envelope?: Uint8Array | null;
+}
+
+/**
+ * Where to cut between two neighbouring words (source ms). With a loudness
+ * envelope it is the quietest moment from a little before the earlier word
+ * ends to a little after the later one starts (word timings are only that
+ * accurate); otherwise halfway into the pause but at least WORD_GUARD_MS
+ * clear of the word that is kept.
+ */
+export function boundaryBetween(before: CaptionWord, after: CaptionWord, keep: "before" | "after", envelope?: Uint8Array | null): number {
+  const mid = (before.endMs + after.startMs) / 2;
+  if (envelope?.length) {
+    const from = Math.max(before.startMs + (before.endMs - before.startMs) / 2, before.endMs - SNAP_REACH_MS);
+    const to = Math.min(after.startMs + (after.endMs - after.startMs) / 2, after.startMs + SNAP_REACH_MS);
+    return quietestPoint(envelope, from, to, mid);
+  }
+  return keep === "before" ? Math.max(before.endMs + WORD_GUARD_MS, mid) : Math.min(after.startMs - WORD_GUARD_MS, mid);
+}
+
 /**
  * The source span to remove for words[from..to] (inclusive, indices into
- * spokenWords). It reaches halfway into the pauses on either side, but stays
- * WORD_GUARD_MS clear of the neighbouring words.
+ * spokenWords). Each end lands between words (see boundaryBetween). Cutting
+ * the first or last word takes the lead-in or tail with it when the source
+ * length is known, so no stray breath or noise is left at the edge.
  */
-export function wordSpan(words: readonly CaptionWord[], from: number, to: number): TimeRange {
+export function wordSpan(words: readonly CaptionWord[], from: number, to: number, ctx: CutContext = {}): TimeRange {
   const first = words[from];
   const last = words[to];
   const prev = words[from - 1];
   const next = words[to + 1];
-  const startMs = prev ? Math.max(prev.endMs + WORD_GUARD_MS, (prev.endMs + first.startMs) / 2) : first.startMs;
-  const endMs = next ? Math.min(next.startMs - WORD_GUARD_MS, (last.endMs + next.startMs) / 2) : last.endMs;
-  return { startMs: Math.round(Math.min(startMs, first.startMs)), endMs: Math.round(Math.max(endMs, last.endMs)) };
+  const startMs = prev ? boundaryBetween(prev, first, "before", ctx.envelope) : ctx.durationMs !== undefined ? 0 : first.startMs;
+  const endMs = next ? boundaryBetween(last, next, "after", ctx.envelope) : ctx.durationMs !== undefined ? ctx.durationMs : last.endMs;
+  const lo = prev ? prev.startMs + (prev.endMs - prev.startMs) / 2 : 0;
+  const hi = next ? next.startMs + (next.endMs - next.startMs) / 2 : Infinity;
+  // Never past the middle of a kept neighbour. Without loudness, also never inside the words being
+  // removed; with it, the measured silence is more exact than the speech model's word edges.
+  const measured = !!ctx.envelope?.length;
+  const a = measured ? startMs : Math.min(startMs, first.startMs);
+  const b = measured ? endMs : Math.max(endMs, last.endMs);
+  return { startMs: Math.round(Math.max(lo, a)), endMs: Math.round(Math.min(hi, b)) };
 }
 
+/**
+ * The source spans to remove so only words[from..to] remain (inclusive,
+ * indices into spokenWords): everything before and after, cut between words.
+ */
+export function keepSpanCuts(words: readonly CaptionWord[], from: number, to: number, ctx: CutContext & { durationMs: number }): TimeRange[] {
+  const out: TimeRange[] = [];
+  const prev = words[from - 1];
+  const next = words[to + 1];
+  // Before the first kept word: a little air stays, but no part of the word before it.
+  const start = prev ? boundaryBetween(prev, words[from], "after", ctx.envelope) : Math.max(0, words[from].startMs - EDGE_AIR_MS);
+  const end = next ? boundaryBetween(words[to], next, "before", ctx.envelope) : Math.min(ctx.durationMs, words[to].endMs + EDGE_AIR_MS);
+  if (start > 0) out.push({ startMs: 0, endMs: Math.round(start) });
+  if (end < ctx.durationMs) out.push({ startMs: Math.round(end), endMs: ctx.durationMs });
+  return out;
+}
+
+/** Air kept before the first and after the last word of a kept span when nothing is spoken there. */
+const EDGE_AIR_MS = 200;
+
 /** Source spans for every filler word. */
-export function fillerRanges(words: readonly CaptionWord[]): TimeRange[] {
+export function fillerRanges(words: readonly CaptionWord[], ctx: CutContext = {}): TimeRange[] {
   const spoken = spokenWords(words);
   const out: TimeRange[] = [];
   spoken.forEach((w, i) => {
-    if (isFiller(w)) out.push(wordSpan(spoken, i, i));
+    if (isFiller(w)) out.push(wordSpan(spoken, i, i, ctx));
   });
   return out;
 }

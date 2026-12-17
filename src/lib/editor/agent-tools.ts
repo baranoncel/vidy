@@ -21,6 +21,7 @@ import {
   splitItem,
   updateItem,
   updateTrack,
+  type Asset,
   type AspectPreset,
   type CaptionStyle,
   type MediaItem,
@@ -28,7 +29,9 @@ import {
   type TextItem,
 } from "@/editor/model";
 import { itemEnd } from "@/editor/model/time";
-import { fillerRanges, silenceRanges, spokenWords, wordSpan } from "./transcript";
+import type { TimeRange } from "@/editor/model/types";
+import { decodeEnvelope } from "./envelope";
+import { fillerRanges, keepSpanCuts, silenceRanges, spokenWords, wordSpan, type CutContext } from "./transcript";
 
 export interface ToolResult {
   project: Project;
@@ -88,6 +91,36 @@ function requireTranscribed(project: Project, assetId?: unknown) {
   const one = assets.find((a) => a.id === assetId);
   if (!one) throw new CommandError("NOT_FOUND", `Asset "${String(assetId)}" has no transcript`);
   return [one];
+}
+
+/** What a speech cut needs to land cleanly: the source length and its loudness. */
+function cutContext(asset: Asset): CutContext {
+  return { durationMs: asset.durationMs, envelope: decodeEnvelope(asset.envelope) };
+}
+
+/** A clip this short after a cut is never wanted: it is a stray breath, click or the edge of a word. */
+const SLIVER_MS = 350;
+
+/**
+ * Removes the slivers a cut can leave behind (clips under SLIVER_MS that do
+ * not hold one whole spoken word), closing the gap on every track so captions
+ * stay in sync.
+ */
+export function dropSlivers(project: Project): Project {
+  const ranges: TimeRange[] = [];
+  for (const track of project.tracks) {
+    if (track.locked) continue;
+    for (const item of track.items) {
+      if (item.type !== "media" || item.duration >= SLIVER_MS) continue;
+      const asset = project.assets[item.assetId];
+      if (!asset || asset.kind === "image" || !asset.transcript) continue;
+      const from = item.trimStart;
+      const to = item.trimStart + item.duration * item.speed;
+      const holdsWord = spokenWords(asset.transcript.words).some((w) => w.startMs >= from && w.endMs <= to);
+      if (!holdsWord) ranges.push({ startMs: item.start, endMs: itemEnd(item) });
+    }
+  }
+  return ranges.length ? cutTimelineRanges(project, { ranges }) : project;
 }
 
 const TEXT_SIZES = { small: 0.035, medium: 0.05, large: 0.075, xl: 0.11 } as const;
@@ -168,11 +201,37 @@ export const EDITOR_TOOLS: EditorTool[] = [
         const from = num(r.fromWord, "fromWord");
         const to = num(r.toWord, "toWord");
         if (from < 0 || to >= words.length || to < from) throw new CommandError("INVALID_ARGUMENT", `Word range ${from}-${to} is outside 0-${words.length - 1}`);
-        return wordSpan(words, from, to);
+        return wordSpan(words, from, to, cutContext(asset));
       });
-      const next = cutSourceRanges(project, { assetId: asset.id, ranges });
+      const next = dropSlivers(cutSourceRanges(project, { assetId: asset.id, ranges }));
       const count = (args.ranges as Args[]).reduce((s, r) => s + (Number(r.toWord) - Number(r.fromWord) + 1), 0);
       return { project: next, summary: `Cut ${count} words (${secs(projectDurationMs(project) - projectDurationMs(next))})` };
+    },
+  },
+  {
+    name: "keep_words",
+    description:
+      "Keep only one continuous part of a clip's speech, by transcript word numbers (inclusive), and remove everything before and after it. Use this for 'the best 30 seconds', 'just the part about X' or 'make a clip of ...': pick whole sentences, starting at a sentence start and ending at a sentence end. The cuts land in the silence between words.",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        assetId: { type: "string", description: "The asset whose transcript the word numbers refer to." },
+        fromWord: { type: "integer" },
+        toWord: { type: "integer" },
+      },
+      required: ["assetId", "fromWord", "toWord"],
+    },
+    run: (project, args) => {
+      const [asset] = requireTranscribed(project, args.assetId);
+      const words = spokenWords(asset.transcript!.words);
+      const from = num(args.fromWord, "fromWord");
+      const to = num(args.toWord, "toWord");
+      if (from < 0 || to >= words.length || to < from) throw new CommandError("INVALID_ARGUMENT", `Word range ${from}-${to} is outside 0-${words.length - 1}`);
+      if (asset.durationMs === undefined) throw new CommandError("INVALID_ARGUMENT", "This clip has no known length");
+      const cuts = keepSpanCuts(words, from, to, { ...cutContext(asset), durationMs: asset.durationMs });
+      const next = dropSlivers(cuts.length ? cutSourceRanges(project, { assetId: asset.id, ranges: cuts }) : project);
+      return { project: next, summary: `Kept words ${from} to ${to} (${secs(projectDurationMs(next))})` };
     },
   },
   {
@@ -181,7 +240,7 @@ export const EDITOR_TOOLS: EditorTool[] = [
     parameters: { type: "object", additionalProperties: false, properties: { ranges: { type: "array", items: range } }, required: ["ranges"] },
     run: (project, args) => {
       const ranges = (args.ranges as Args[]).map((r) => ({ startMs: num(r.startMs, "startMs"), endMs: num(r.endMs, "endMs") }));
-      const next = cutTimelineRanges(project, { ranges });
+      const next = dropSlivers(cutTimelineRanges(project, { ranges }));
       return { project: next, summary: `Cut ${secs(totalMs(ranges))} from the timeline` };
     },
   },
@@ -209,10 +268,11 @@ export const EDITOR_TOOLS: EditorTool[] = [
       let next = project;
       let count = 0;
       for (const asset of requireTranscribed(project)) {
-        const ranges = fillerRanges(asset.transcript!.words);
+        const ranges = fillerRanges(asset.transcript!.words, cutContext(asset));
         count += ranges.length;
         if (ranges.length) next = cutSourceRanges(next, { assetId: asset.id, ranges });
       }
+      next = dropSlivers(next);
       const saved = projectDurationMs(project) - projectDurationMs(next);
       return { project: next, summary: count ? `Removed ${count} filler words (${secs(saved)})` : "Found no filler words" };
     },
@@ -236,6 +296,7 @@ export const EDITOR_TOOLS: EditorTool[] = [
         count += ranges.length;
         if (ranges.length) next = cutSourceRanges(next, { assetId: asset.id, ranges });
       }
+      next = dropSlivers(next);
       const saved = projectDurationMs(project) - projectDurationMs(next);
       return { project: next, summary: count ? `Removed ${count} pauses (${secs(saved)})` : "Found no pauses that long" };
     },

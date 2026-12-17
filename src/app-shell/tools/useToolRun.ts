@@ -32,11 +32,12 @@ async function fetchJob(id: string): Promise<Partial<JobView>> {
 const SIGN_IN_REASON = "Create a free account to generate. It comes with 500 computational credits.";
 
 export function useToolRun(toolId: string, onSettled?: () => void) {
-  const { requireAuth } = useAuthGate();
+  const { requireAuth, requireCredits } = useAuthGate();
   const [job, setJob] = useState<JobView | null>(null);
   const [error, setError] = useState<RunError | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const stream = useRef<StreamHandle | null>(null);
+  const lastRun = useRef<[string, Values, string | undefined] | null>(null);
 
   useEffect(() => () => stream.current?.close(), []);
 
@@ -70,6 +71,7 @@ export function useToolRun(toolId: string, onSettled?: () => void) {
   const run = useCallback(
     /** toolOverride sends the run to another tool, for the generator that picks its endpoint per run. */
     async (model: string, values: Values, toolOverride?: string) => {
+      lastRun.current = [model, values, toolOverride];
       setError(null);
       if (!(await requireAuth(SIGN_IN_REASON))) return;
       setSubmitting(true);
@@ -80,16 +82,22 @@ export function useToolRun(toolId: string, onSettled?: () => void) {
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ model, values }),
           });
-        let res = await send();
-        // The session ended while the page was open: sign in again in place, then retry once.
-        if (res.status === 401 && (await requireAuth("Your session ended. Sign in again to run this."))) res = await send();
-        const body = (await res.json().catch(() => ({}))) as {
+        type RunBody = {
           jobId?: string;
           estCoins?: number;
           error?: string;
           code?: string;
           details?: { required?: number; balance?: number; fields?: Record<string, string> };
         };
+        let res = await send();
+        // The session ended while the page was open: sign in again in place, then retry once.
+        if (res.status === 401 && (await requireAuth("Your session ended. Sign in again to run this."))) res = await send();
+        let body = (await res.json().catch(() => ({}))) as RunBody;
+        // Not enough computational credits: top up in place, then run the same request again.
+        if (res.status === 402 && (await requireCredits({ required: body.details?.required ?? 0, balance: body.details?.balance }))) {
+          res = await send();
+          body = (await res.json().catch(() => ({}))) as RunBody;
+        }
         if (res.status === 402) {
           setError({ kind: "coins", required: body.details?.required ?? 0, balance: body.details?.balance ?? 0 });
           return;
@@ -111,8 +119,15 @@ export function useToolRun(toolId: string, onSettled?: () => void) {
         setSubmitting(false);
       }
     },
-    [toolId, follow, onSettled, requireAuth],
+    [toolId, follow, onSettled, requireAuth, requireCredits],
   );
+
+  /** After a refusal for computational credits: top up in place, then send the same run again. */
+  const topUpAndRetry = useCallback(async () => {
+    const last = lastRun.current;
+    if (!last || error?.kind !== "coins") return;
+    if (await requireCredits({ required: error.required, balance: error.balance })) await run(...last);
+  }, [error, requireCredits, run]);
 
   const reset = useCallback(() => {
     stream.current?.close();
@@ -120,5 +135,5 @@ export function useToolRun(toolId: string, onSettled?: () => void) {
     setError(null);
   }, []);
 
-  return { job, error, submitting, run, reset };
+  return { job, error, submitting, run, reset, topUpAndRetry };
 }

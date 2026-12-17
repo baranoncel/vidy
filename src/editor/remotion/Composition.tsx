@@ -36,7 +36,8 @@ function ItemView({ project, track, item, canvas }: ItemViewProps) {
 
 function TrackView({ project, track, canvas }: { project: Project; track: Track; canvas: Size }) {
   if (track.kind === "caption") return <CaptionLayer track={track} fps={project.fps} canvas={canvas} />;
-  const premountFor = project.fps;
+  // Two seconds ahead: a clip cut from deep inside a long file has time to seek before it plays.
+  const premountFor = project.fps * 2;
   return (
     <AbsoluteFill>
       {track.items.map((item) => {

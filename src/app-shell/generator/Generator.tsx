@@ -82,7 +82,7 @@ export function Generator({ kind, prices, library, start, examples }: GeneratorP
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const [switchNote, setSwitchNote] = useState<string | null>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
-  const { job, error, submitting, run, reset } = useToolRun(kind === "video" ? "text-to-video" : "ai-image-generator", () => void mutate("/api/coins/balance"));
+  const { job, error, submitting, run, reset, topUpAndRetry } = useToolRun(kind === "video" ? "text-to-video" : "ai-image-generator", () => void mutate("/api/coins/balance"));
 
   const filled = refs.filter((r) => r.pic);
   const inputs = { start: Boolean(startPic), end: Boolean(endPic), references: filled.length };
@@ -352,9 +352,9 @@ export function Generator({ kind, prices, library, start, examples }: GeneratorP
         {error?.kind === "coins" ? (
           <Notice tone="warning" title="Not enough computational credits">
             This run needs {error.required.toLocaleString("en-US")} computational credits and you have {error.balance.toLocaleString("en-US")}.{" "}
-            <Link href="/app/billing" className="font-medium underline underline-offset-4">
-              Get more computational credits
-            </Link>
+            <button type="button" onClick={() => void topUpAndRetry()} className="font-medium underline underline-offset-4">
+              Top up and continue
+            </button>
           </Notice>
         ) : error?.kind === "message" ? (
           <Notice tone="danger" title="The run did not start">

@@ -14,6 +14,22 @@ interface MediaLayerProps {
   canvas: Size;
 }
 
+/**
+ * Sound ramps in and out over this long wherever a clip starts or ends in the
+ * middle of its source file (every cut), so a join never clicks and the edge
+ * of a neighbouring word cannot slip through.
+ */
+const JOIN_RAMP_MS = 45;
+
+/** 0..1 gain for the cut edges of a clip at localMs (the time at the start of this frame). */
+export function joinGain(item: MediaItem, asset: Asset, localMs: number, frameMs: number): number {
+  let gain = 1;
+  if (item.trimStart > 0) gain = Math.min(gain, localMs / JOIN_RAMP_MS);
+  const sourceEnd = item.trimStart + item.duration * item.speed;
+  if (asset.durationMs !== undefined && sourceEnd < asset.durationMs - frameMs) gain = Math.min(gain, (item.duration - localMs - frameMs) / JOIN_RAMP_MS);
+  return Math.max(0, Math.min(1, gain));
+}
+
 /** Must render inside a <Sequence> that starts at the item's start. */
 export function MediaLayer({ item, asset, track, fps, canvas }: MediaLayerProps) {
   const frame = useCurrentFrame();
@@ -23,7 +39,7 @@ export function MediaLayer({ item, asset, track, fps, canvas }: MediaLayerProps)
   // HTMLMediaElement volume is capped at 1; only the server render can amplify.
   // Gain is computed from this Sequence's own frame (not a volume callback) so
   // fades follow the item's timeline position whatever trimBefore or speed is.
-  const volume = Math.min(isRendering ? 2 : 1, mediaGain(item, localMs));
+  const volume = Math.min(isRendering ? 2 : 1, mediaGain(item, localMs) * joinGain(item, asset, localMs, 1000 / fps));
   const trimFrames = asset.kind === "image" ? 0 : msToFrames(item.trimStart, fps);
   // Pass the key only when set: Html5Audio spreads an explicit undefined onto the <audio> tag.
   const trim = trimFrames > 0 ? { trimBefore: trimFrames } : {};
@@ -48,6 +64,7 @@ export function MediaLayer({ item, asset, track, fps, canvas }: MediaLayerProps)
         volume={volume}
         muted={muted}
         allowAmplificationDuringRender
+        pauseWhenBuffering
       />
     );
   }
@@ -88,7 +105,8 @@ export function MediaLayer({ item, asset, track, fps, canvas }: MediaLayerProps)
     );
   } else {
     element = (
-      <Html5Video src={asset.src} {...trim} playbackRate={item.speed} volume={volume} muted={muted} style={fill} />
+      // The player waits while a clip seeks into a long source after a cut, instead of letting picture and captions drift apart.
+      <Html5Video src={asset.src} {...trim} playbackRate={item.speed} volume={volume} muted={muted} style={fill} pauseWhenBuffering />
     );
   }
 

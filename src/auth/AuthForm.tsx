@@ -7,6 +7,7 @@ import { signIn, signUp } from "@/lib/auth-client";
 import { Button } from "@/ui/button";
 import { Spinner } from "@/ui/feedback";
 import { Field, Input } from "@/ui/field";
+import { saveBeforeAuthRedirect } from "./before-redirect";
 import { safeNext } from "./safe-next";
 
 export type AuthMode = "login" | "register";
@@ -81,6 +82,8 @@ export function AuthForm({ mode, googleEnabled, onSuccess, onSwitchMode, returnT
   const google = async () => {
     setBusy("google");
     setError(null);
+    // Google is a full redirect: let the page keep its prompt, files and settings first.
+    await saveBeforeAuthRedirect();
     const res = await signIn.social({ provider: "google", callbackURL: returnTo ?? next });
     if (res?.error) {
       setBusy(null);

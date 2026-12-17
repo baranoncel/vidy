@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowUp, Check, CircleAlert, Undo2 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useSWRConfig } from "swr";
 import { parseProject } from "@/editor/model";
@@ -24,12 +23,15 @@ export const QUICK_PROMPTS = [
   { label: "Cinematic look", prompt: "Give it a cinematic color look and fade in and out.", needsSpeech: false },
 ];
 
+/** When a chat message is written (only ever called from event handlers). */
+const stamp = () => Date.now();
+
 /** The shared name that lets the start screen's prompt box glide into this panel. */
 export const PROMPT_TRANSITION = "editor-prompt";
 
 export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolean }) {
   const { messages, addMessage, updateMessage, edit, undo, history, queued, setQueued } = useEditor();
-  const { requireAuth } = useAuthGate();
+  const { requireAuth, requireCredits } = useAuthGate();
   const { mutate } = useSWRConfig();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,42 +48,58 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
     if (!(await useEditor.getState().ensureProject())) return;
     setText("");
     const historyTurns = messages.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text }));
-    addMessage({ id: crypto.randomUUID(), role: "user", text: trimmed });
+    const userId = crypto.randomUUID();
+    addMessage({ id: userId, role: "user", text: trimmed, at: stamp() });
     const replyId = crypto.randomUUID();
     addMessage({ id: replyId, role: "assistant", text: "" });
     setBusy(true);
-    try {
+    type TurnBody = {
+      project?: unknown;
+      reply?: string;
+      steps?: { tool: string; summary: string; ok: boolean }[];
+      charged?: number;
+      generationCoins?: number;
+      error?: string;
+      details?: { required?: number; balance?: number };
+    };
+    const turn = async () => {
       const res = await fetch(`/api/editor/projects/${useEditor.getState().history.present.id}/agent`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ project: useEditor.getState().history.present, message: trimmed, history: historyTurns }),
+        body: JSON.stringify({ project: useEditor.getState().history.present, message: trimmed, history: historyTurns, ids: { user: userId, reply: replyId } }),
       });
-      const body = (await res.json().catch(() => ({}))) as {
-        project?: unknown;
-        reply?: string;
-        steps?: { tool: string; summary: string; ok: boolean }[];
-        charged?: number;
-        generationCoins?: number;
-        error?: string;
-        details?: { required?: number };
-      };
+      return { res, body: (await res.json().catch(() => ({}))) as TurnBody };
+    };
+    try {
+      let { res, body } = await turn();
+      // Not enough computational credits: top up in place, then send the same request again.
+      if (res.status === 402 && (await requireCredits({ required: body.details?.required ?? 0, balance: body.details?.balance }))) ({ res, body } = await turn());
       if (!res.ok || !body.project) {
         const text =
           res.status === 402
             ? `This needs about ${(body.details?.required ?? 0).toLocaleString("en-US")} computational credits and your balance is lower.`
             : body.error || "The AI editor could not finish. Try again.";
-        updateMessage(replyId, { text, error: true });
+        updateMessage(replyId, { text, error: true, at: stamp() });
         return;
       }
       const next = parseProject(body.project);
       if ((body.steps ?? []).some((s) => s.ok)) edit(`AI: ${trimmed.slice(0, 40)}`, () => next);
-      updateMessage(replyId, { text: body.reply ?? "Done.", steps: body.steps, charged: body.charged, generationCoins: body.generationCoins || undefined });
+      updateMessage(replyId, { text: body.reply ?? "Done.", steps: body.steps, charged: body.charged, generationCoins: body.generationCoins || undefined, at: stamp() });
       void mutate("/api/coins/balance");
     } catch {
-      updateMessage(replyId, { text: "Network error. Check your connection and try again.", error: true });
+      updateMessage(replyId, { text: "Network error. Check your connection and try again.", error: true, at: stamp() });
     } finally {
       setBusy(false);
     }
+  };
+
+  /** From a refused turn: top up in place, then ask again with the same words. */
+  const topUpAndRetry = async (failedId: string) => {
+    const index = messages.findIndex((m) => m.id === failedId);
+    const asked = index > 0 ? messages[index - 1] : undefined;
+    if (!asked || asked.role !== "user") return;
+    if (!(await requireCredits({ required: 0 }))) return;
+    void send(asked.text);
   };
 
   const applyStyle = useApplyStyle();
@@ -167,9 +185,9 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
                       {m.error && m.text.includes("computational credits") ? (
                         <>
                           {" "}
-                          <Link href="/app/billing" className="font-medium underline underline-offset-4">
-                            Get more
-                          </Link>
+                          <button type="button" disabled={busy} onClick={() => void topUpAndRetry(m.id)} className="font-medium text-ink underline underline-offset-4">
+                            Top up and continue
+                          </button>
                         </>
                       ) : null}
                     </p>
