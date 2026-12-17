@@ -113,7 +113,7 @@ export default function TemplatesPage() {
         </div>
       </section>
 
-      <nav aria-label="Template categories" className="sticky top-16 z-30 border-b border-line bg-paper/90 backdrop-blur-md">
+      <nav aria-label="Template categories" className="sticky top-16 z-30 border-b border-line bg-paper/90 backdrop-blur-md lg:top-[6.5rem]">
         <ul className="page flex gap-2 overflow-x-auto py-3 [scrollbar-width:none]">
           {groups.map((g) => (
             <li key={g.id} className="shrink-0">
@@ -131,7 +131,7 @@ export default function TemplatesPage() {
 
       <div className="page grid gap-20 py-[var(--space-section)]">
         {groups.map((g) => (
-          <section key={g.id} id={g.id} aria-labelledby={`${g.id}-heading`} className="grid scroll-mt-36 gap-7">
+          <section key={g.id} id={g.id} aria-labelledby={`${g.id}-heading`} className="grid scroll-mt-36 gap-7 lg:scroll-mt-48">
             <div className="grid gap-3 border-t border-ink pt-5 md:grid-cols-[1fr_auto] md:items-end md:gap-10">
               <div className="grid gap-2">
                 <h2 id={`${g.id}-heading`} className="h2">

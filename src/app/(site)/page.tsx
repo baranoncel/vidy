@@ -65,7 +65,7 @@ function Hero({ prices, wall, videoModels, imageModels }: { prices: RawModelPric
     <section aria-labelledby="hero-heading" className="stage grain relative isolate overflow-hidden">
       <div aria-hidden="true" className="absolute -left-56 -top-64 -z-10 size-[44rem] rounded-full bg-signal/20 blur-[140px]" />
       <div aria-hidden="true" className="absolute -bottom-72 right-0 -z-10 size-[40rem] rounded-full bg-[#6d5dfc]/20 blur-[140px]" />
-      <div className="page grid gap-12 pb-16 pt-14 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-center lg:gap-12 lg:py-10">
+      <div className="page grid gap-12 pb-16 pt-14 lg:min-h-[calc(100svh-6.5rem)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-center lg:gap-12 lg:py-10">
         <div className="@container grid min-w-0 grid-cols-[minmax(0,1fr)] content-center gap-8">
           <p className="eyebrow flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-2 text-white/80">

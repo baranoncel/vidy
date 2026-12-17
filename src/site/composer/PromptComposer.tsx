@@ -30,6 +30,8 @@ interface PromptComposerProps {
   suggestions?: string[];
   tone?: ComposerTone;
   className?: string;
+  /** The model the first mode starts on, e.g. on a model's own page. */
+  initialModel?: string;
 }
 
 type SelectField = Extract<ToolField, { kind: "select" }>;
@@ -40,13 +42,13 @@ function modeIcon(toolId: string) {
 }
 
 /** The prompt bar on public pages: pick a model and settings, then continue in the app with everything carried over. */
-export function PromptComposer({ modes, prices, suggestions = [], tone = "dark", className }: PromptComposerProps) {
+export function PromptComposer({ modes, prices, suggestions = [], tone = "dark", className, initialModel }: PromptComposerProps) {
   const router = useRouter();
   const skin = composerSkin(tone);
   const [modeIndex, setModeIndex] = useState(0);
   const mode = modes[modeIndex];
   const tool = getFalTool(mode.toolId)!;
-  const [modelSlug, setModelSlug] = useState(tool.models[0].slug);
+  const [modelSlug, setModelSlug] = useState(initialModel && tool.models.some((m) => m.slug === initialModel) ? initialModel : tool.models[0].slug);
   const model = tool.models.some((m) => m.slug === modelSlug) ? getToolModel(tool, modelSlug) : tool.models[0];
   const [settings, setSettings] = useState<Values>({});
   const [prompt, setPrompt] = useState("");

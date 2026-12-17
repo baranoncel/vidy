@@ -1,3 +1,4 @@
+import { modelDescription, modelPages as modelCatalog, modelTitle } from "@/content/models";
 import { TEMPLATE_CATEGORIES } from "@/content/template-categories";
 import { TEMPLATES, templateTitle, templatesInCategory } from "@/content/templates";
 import { LIVE_TOOLS } from "@/content/tools";
@@ -33,6 +34,13 @@ export const STATIC_PAGES: PublicPage[] = [
     path: "/tools",
     title: "AI Video Tools",
     description: "Every Vidy tool in one place: AI text to video, image to video, image generation and editing, background removal and transcription.",
+    priority: 0.9,
+    changeFrequency: "weekly",
+  },
+  {
+    path: "/models",
+    title: "AI Video and Image Models: Kling, Veo, Seedance and More",
+    description: "Every AI video and image model in Vidy, with the inputs each one takes, its top quality and clip length, and real results made with it.",
     priority: 0.9,
     changeFrequency: "weekly",
   },
@@ -79,6 +87,17 @@ export function categoryPages(): PublicPage[] {
   }));
 }
 
+/** One page per model family. */
+export function modelPages(): PublicPage[] {
+  return modelCatalog().map((m) => ({
+    path: `/models/${m.slug}`,
+    title: modelTitle(m),
+    description: modelDescription(m),
+    priority: 0.85,
+    changeFrequency: "weekly",
+  }));
+}
+
 export function allPublicPages(): PublicPage[] {
-  return [...STATIC_PAGES, ...toolPages(), ...categoryPages(), ...templatePages()];
+  return [...STATIC_PAGES, ...toolPages(), ...modelPages(), ...categoryPages(), ...templatePages()];
 }

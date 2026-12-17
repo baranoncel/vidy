@@ -2,15 +2,21 @@ import Link from "next/link";
 import { Logo } from "@/ui/logo";
 import { ThemeToggle } from "@/ui/theme";
 import { AccountActions } from "./AccountActions";
+import { ModelsMenu, TemplatesMenu } from "./MegaMenus";
 import { MobileNav } from "./MobileNav";
 import { ToolsMenu } from "./ToolsMenu";
-import { agentLinks, toolNavGroups, type NavLink } from "./nav";
+import { menuModels, menuTemplates, shortcutLinks, toolNavGroups, type NavLink } from "./nav";
+
+const LINK = "inline-flex h-9 items-center rounded-control px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink";
 
 export function SiteHeader() {
   const groups = toolNavGroups();
-  const agents = agentLinks();
+  const shortcuts = shortcutLinks();
+  const models = menuModels();
+  const templates = menuTemplates();
   const primary: NavLink[] = [
-    ...agents.map((a) => ({ href: a.href, label: a.label })),
+    ...shortcuts,
+    { href: "/models", label: "Models" },
     { href: "/tools", label: "All tools" },
     { href: "/templates", label: "Templates" },
     { href: "/pricing", label: "Pricing" },
@@ -22,16 +28,10 @@ export function SiteHeader() {
           <Logo />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-0.5 lg:flex">
+          <ModelsMenu video={models.video} image={models.image} />
           {groups.length > 0 ? <ToolsMenu groups={groups} /> : null}
-          {agents.map((a) => (
-            <Link key={a.href} href={a.href} className="inline-flex h-9 items-center rounded-control px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink">
-              {a.label.replace(" agent", "")}
-            </Link>
-          ))}
-          <Link href="/templates" className="inline-flex h-9 items-center rounded-control px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink">
-            Templates
-          </Link>
-          <Link href="/pricing" className="inline-flex h-9 items-center rounded-control px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink">
+          <TemplatesMenu categories={templates.categories} total={templates.total} feature={templates.feature} />
+          <Link href="/pricing" className={LINK}>
             Pricing
           </Link>
         </nav>
@@ -41,6 +41,17 @@ export function SiteHeader() {
           <MobileNav groups={groups} primary={primary} />
         </div>
       </div>
+      <nav aria-label="Features" className="hidden border-t border-line/50 lg:block">
+        <ul className="page hide-scrollbar flex h-10 items-center gap-1 overflow-x-auto">
+          {shortcuts.map((l) => (
+            <li key={l.href} className="shrink-0">
+              <Link href={l.href} className="inline-flex h-7 items-center rounded-full px-3 text-[13px] font-medium text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </header>
   );
 }
