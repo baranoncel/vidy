@@ -57,20 +57,23 @@ function HeroMedia({ item }: { item: ShowcaseItem }) {
   const media = showcaseMedia(item);
   const source = item.from ? showcaseItem(item.from) : null;
   return (
-    <figure className="relative">
-      <div className="overflow-hidden rounded-media shadow-3 ring-1 ring-white/10">
-        {media.video ? (
-          <LoopVideo src={media.video} poster={media.poster!} width={item.width} height={item.height} label={item.title} eager />
-        ) : (
+    <figure>
+      {/* The "before" inset is pinned to the media, not the figure, so it never covers the caption. */}
+      <div className="relative">
+        <div className="overflow-hidden rounded-media shadow-3 ring-1 ring-white/10">
+          {media.video ? (
+            <LoopVideo src={media.video} poster={media.poster!} width={item.width} height={item.height} label={item.title} eager />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
+            <img src={media.image} width={item.width} height={item.height} alt={item.title} fetchPriority="high" className={item.toolId === "background-remover" ? "checkerboard block h-auto w-full" : "block h-auto w-full"} />
+          )}
+        </div>
+        {source ? (
           // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
-          <img src={media.image} width={item.width} height={item.height} alt={item.title} fetchPriority="high" className={item.toolId === "background-remover" ? "checkerboard block h-auto w-full" : "block h-auto w-full"} />
-        )}
+          <img src={showcaseStill(source)} width={source.width} height={source.height} alt={`Before: ${source.title}`} className="absolute -bottom-5 -left-5 w-1/3 rounded-panel shadow-3 ring-4 ring-[#0a0a0b]" />
+        ) : null}
       </div>
-      {source ? (
-        // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
-        <img src={showcaseStill(source)} width={source.width} height={source.height} alt={`Before: ${source.title}`} className="absolute -bottom-5 -left-5 w-1/3 rounded-panel shadow-3 ring-4 ring-[#0a0a0b]" />
-      ) : null}
-      <figcaption className="mt-8 text-[13px] text-white/55">
+      <figcaption className="mt-9 text-[13px] text-white/55">
         Made in Vidy{item.prompt ? <>: &ldquo;{item.prompt}&rdquo;</> : "."}
       </figcaption>
     </figure>

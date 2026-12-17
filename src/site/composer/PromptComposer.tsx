@@ -1,12 +1,17 @@
 "use client";
 
-import { ArrowUp, ImagePlus } from "lucide-react";
+import { ArrowUp, Clapperboard, ImageIcon, ImagePlus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
-import { estimateFalUsd, falUsdToCoins, type FalUnit } from "@/lib/pricing";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { defaultValues, getFalTool, getToolModel, type ToolField, type Values } from "@/lib/tools/fal-tools";
 import { prefillQuery } from "@/lib/tools/prefill";
 import { cn } from "@/lib/utils";
+import type { ComposerPrice } from "./model-facts";
+import { ModelMenu } from "./ModelMenu";
+import { SettingMenu, SoundChip } from "./SettingMenu";
+import { composerSkin, type ComposerTone } from "./skin";
+
+export type { ComposerPrice } from "./model-facts";
 
 export interface ComposerMode {
   /** fal tool id, e.g. "text-to-video". */
@@ -14,12 +19,8 @@ export interface ComposerMode {
   /** Public slug of the app tool page the composer opens. */
   slug: string;
   label: string;
-}
-
-export interface ComposerPrice {
-  slug: string;
-  unit: string;
-  unitPriceUsd: number;
+  /** A second way in that starts from the user's own file, e.g. a photo to animate. */
+  attach?: { label: string; toolId: string; slug: string };
 }
 
 interface PromptComposerProps {
@@ -27,16 +28,21 @@ interface PromptComposerProps {
   prices: ComposerPrice[];
   /** Ideas shown under the box; clicking one fills the prompt. */
   suggestions?: string[];
-  tone?: "dark" | "light";
+  tone?: ComposerTone;
   className?: string;
 }
 
-type ChipField = Extract<ToolField, { kind: "select" | "toggle" }>;
-const CHIP_FIELDS = ["duration", "aspect", "resolution", "quality", "audio"];
+type SelectField = Extract<ToolField, { kind: "select" }>;
+const SETTING_FIELDS = ["duration", "aspect", "resolution", "size", "quality"];
+
+function modeIcon(toolId: string) {
+  return toolId.includes("image") && !toolId.includes("video") ? ImageIcon : Clapperboard;
+}
 
 /** The prompt bar on public pages: pick a model and settings, then continue in the app with everything carried over. */
 export function PromptComposer({ modes, prices, suggestions = [], tone = "dark", className }: PromptComposerProps) {
   const router = useRouter();
+  const skin = composerSkin(tone);
   const [modeIndex, setModeIndex] = useState(0);
   const mode = modes[modeIndex];
   const tool = getFalTool(mode.toolId)!;
@@ -45,15 +51,18 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
   const [settings, setSettings] = useState<Values>({});
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
+  const promptRef = useRef<HTMLTextAreaElement>(null);
 
   const values: Values = { ...defaultValues(model), ...settings, prompt };
   const promptField = model.fields.find((f) => f.kind === "prompt");
-  const chips = model.fields.filter((f): f is ChipField => (f.kind === "select" || f.kind === "toggle") && CHIP_FIELDS.includes(f.name));
+  const selects = SETTING_FIELDS.map((name) => model.fields.find((f): f is SelectField => f.kind === "select" && f.name === name)).filter(
+    (f): f is SelectField => !!f && f.options.length > 1,
+  );
+  const sound = model.fields.find((f) => f.kind === "toggle" && f.name === "audio");
   const needsMedia = model.fields.find((f) => f.kind === "media");
-  const price = prices.find((p) => p.slug === model.slug);
-  const coins = price ? falUsdToCoins(estimateFalUsd(price.unit as FalUnit, price.unitPriceUsd, model.estimate(values, { mediaSeconds: {}, mediaKinds: {} }))) : null;
   const maxLength = promptField?.kind === "prompt" ? promptField.maxLength : 2500;
-  const canSubmit = !busy && (prompt.trim().length > 0 || (promptField?.kind === "prompt" && !promptField.required));
+  const placeholder = promptField?.kind === "prompt" && promptField.placeholder ? promptField.placeholder : "Describe what you want to see";
+  const promptOptional = promptField?.kind !== "prompt" || !promptField.required;
 
   const switchMode = (i: number) => {
     setModeIndex(i);
@@ -63,50 +72,66 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
-    if (!canSubmit) return;
+    if (busy) return;
+    if (!prompt.trim() && !promptOptional) {
+      // An empty box gets the example as a starting point instead of a dead button.
+      if (promptField?.kind === "prompt" && promptField.placeholder) setPrompt(promptField.placeholder);
+      promptRef.current?.focus();
+      return;
+    }
     setBusy(true);
     const carried: Record<string, string | number | boolean> = {};
     for (const [k, v] of Object.entries(values)) if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") carried[k] = v;
     router.push(`/app/tools/${mode.slug}?${prefillQuery(model.slug, { ...carried, prompt: prompt.trim() })}`);
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit();
+  const startFromFile = () => {
+    const attach = mode.attach;
+    const target = attach ? getFalTool(attach.toolId) : undefined;
+    if (!attach || !target) return;
+    const carried: Record<string, string> = prompt.trim() ? { prompt: prompt.trim() } : {};
+    router.push(`/app/tools/${attach.slug}?${prefillQuery(target.models[0].slug, carried)}`);
   };
 
-  const dark = tone === "dark";
-  const chipClass = cn(
-    "h-8 appearance-none rounded-full border px-3 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2",
-    dark ? "border-white/15 bg-white/8 text-white hover:bg-white/14 focus-visible:ring-white/60 [&>option]:text-ink" : "border-line-strong bg-surface text-ink hover:bg-surface-2 focus-visible:ring-ink",
-  );
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
+  };
 
   return (
-    <div className={cn("grid gap-3", className)}>
-      <form
-        onSubmit={submit}
-        aria-label="Describe what to create"
-        className={cn(
-          "grid gap-3 rounded-[22px] border p-3 shadow-3 backdrop-blur-xl sm:p-4",
-          dark ? "border-white/14 bg-[#141416]/80 text-white" : "border-line-strong bg-surface text-ink",
-        )}
-      >
-        {modes.length > 1 ? (
-          <div role="tablist" aria-label="What to create" className="flex gap-1">
-            {modes.map((m, i) => (
-              <button
-                key={m.toolId}
-                type="button"
-                role="tab"
-                aria-selected={i === modeIndex}
-                onClick={() => switchMode(i)}
-                className={cn(
-                  "rounded-full px-3 py-1 text-[13px] font-medium transition-colors",
-                  i === modeIndex ? (dark ? "bg-white text-[#0a0a0b]" : "bg-ink text-ink-inverse") : dark ? "text-white/65 hover:text-white" : "text-ink-3 hover:text-ink",
-                )}
-              >
-                {m.label}
+    <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", className)}>
+      <form onSubmit={submit} aria-label="Describe what to create" className={cn("@container relative grid gap-1 rounded-[26px] border p-2 backdrop-blur-xl transition-colors", skin.card)}>
+        {modes.length > 1 || mode.attach ? (
+          <div className="flex items-center justify-between gap-2 px-1.5 pt-1">
+            {modes.length > 1 ? (
+              <div role="tablist" aria-label="What to create" className={cn("flex gap-0.5 rounded-full p-0.5", tone === "dark" ? "bg-white/[0.06]" : "bg-surface-2")}>
+                {modes.map((m, i) => {
+                  const Icon = modeIcon(m.toolId);
+                  const on = i === modeIndex;
+                  return (
+                    <button
+                      key={m.toolId}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      onClick={() => switchMode(i)}
+                      className={cn("flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors sm:px-3.5", on ? skin.pillOn : cn(skin.muted, "hover:text-current"))}
+                    >
+                      <Icon className="size-3.5" aria-hidden="true" />
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <span />
+            )}
+            {mode.attach ? (
+              <button type="button" onClick={startFromFile} className={cn("flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[12.5px] font-medium transition-colors sm:px-3", skin.muted, "hover:text-current")}>
+                <ImagePlus className="size-4" aria-hidden="true" />
+                <span className="hidden @[26rem]:inline">{mode.attach.label}</span>
+                <span className="@[26rem]:hidden">Use a photo</span>
               </button>
-            ))}
+            ) : null}
           </div>
         ) : null}
 
@@ -115,67 +140,67 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
         </label>
         <textarea
           id="composer-prompt"
+          ref={promptRef}
           rows={3}
           value={prompt}
           maxLength={maxLength}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={promptField?.kind === "prompt" && promptField.placeholder ? promptField.placeholder : "Describe what you want to see"}
-          className={cn("w-full resize-none bg-transparent px-1 text-[16px] leading-relaxed outline-none sm:text-[17px]", dark ? "placeholder:text-white/40" : "placeholder:text-ink-3")}
+          placeholder={placeholder}
+          className={cn(
+            "min-h-[6.5rem] w-full resize-none bg-transparent px-3 pb-2 pt-2.5 text-[17px] leading-relaxed outline-none focus-visible:shadow-none focus-visible:outline-none sm:text-[18px]",
+            tone === "dark" ? "placeholder:text-white/35" : "placeholder:text-ink-3",
+          )}
         />
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {tool.models.length > 1 ? (
+            <ModelMenu
+              models={tool.models}
+              prices={prices}
+              value={model.slug}
+              onChange={(slug) => {
+                setModelSlug(slug);
+                setSettings({});
+              }}
+              tone={tone}
+            />
+          ) : null}
           {needsMedia ? (
-            <span className={cn("flex h-8 items-center gap-1.5 rounded-full border border-dashed px-3 text-[13px]", dark ? "border-white/25 text-white/70" : "border-line-strong text-ink-3")}>
+            <span className={cn("flex h-10 items-center gap-1.5 rounded-full border border-dashed px-3.5 text-[13px]", tone === "dark" ? "border-white/25 text-white/70" : "border-line-strong text-ink-3")}>
               <ImagePlus className="size-3.5" aria-hidden="true" /> Add your {needsMedia.label.toLowerCase()} next
             </span>
           ) : null}
-          {tool.models.length > 1 ? (
-            <select aria-label="Model" value={model.slug} onChange={(e) => { setModelSlug(e.target.value); setSettings({}); }} className={chipClass}>
-              {tool.models.map((m) => (
-                <option key={m.slug} value={m.slug}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          ) : null}
-          {chips.map((f) =>
-            f.kind === "select" ? (
-              <select key={f.name} aria-label={f.label} value={String(values[f.name] ?? f.default)} onChange={(e) => setSettings((s) => ({ ...s, [f.name]: e.target.value }))} className={chipClass}>
-                {f.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <button key={f.name} type="button" aria-pressed={values[f.name] === true} onClick={() => setSettings((s) => ({ ...s, [f.name]: values[f.name] !== true }))} className={chipClass}>
-                Sound {values[f.name] === true ? "on" : "off"}
-              </button>
-            ),
-          )}
-          <div className="ml-auto flex items-center gap-3">
-            {coins !== null ? <span className={cn("tabular text-[13px]", dark ? "text-white/60" : "text-ink-3")}>{coins.toLocaleString("en-US")} computational credits</span> : null}
-            <button
-              type="submit"
-              disabled={!canSubmit}
-              className="flex h-10 items-center gap-2 rounded-full bg-signal px-5 text-[15px] font-semibold text-signal-ink transition-[background-color,transform] hover:bg-signal-hover active:scale-[0.97] disabled:opacity-45"
-            >
-              {tool.action} <ArrowUp className="size-4" aria-hidden="true" />
-            </button>
-          </div>
+          {selects.map((f) => (
+            <SettingMenu key={f.name} field={f} value={String(values[f.name] ?? f.default)} onChange={(v) => setSettings((s) => ({ ...s, [f.name]: v }))} tone={tone} />
+          ))}
+          {sound ? <SoundChip on={values.audio === true} onToggle={() => setSettings((s) => ({ ...s, audio: values.audio !== true }))} tone={tone} /> : null}
+          <button
+            type="submit"
+            disabled={busy}
+            className="ml-auto flex h-11 items-center gap-2 rounded-full bg-signal pl-5 pr-2 text-[15px] font-semibold text-signal-ink shadow-[0_8px_30px_-6px_color-mix(in_oklab,var(--signal)_60%,transparent)] transition-[background-color,transform,opacity] hover:bg-signal-hover active:scale-[0.97] disabled:opacity-40 disabled:shadow-none"
+          >
+            <span className="hidden @[40rem]:inline">{tool.action}</span>
+            <span className="@[40rem]:hidden">{tool.action.split(" ")[0]}</span>
+            <span className="grid size-7 place-items-center rounded-full bg-signal-ink/10">
+              <ArrowUp className="size-4" aria-hidden="true" />
+            </span>
+          </button>
         </div>
       </form>
 
       {suggestions.length ? (
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <span className={dark ? "text-white/55" : "text-ink-3"}>Try</span>
+          <span className={skin.muted}>Try</span>
           {suggestions.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => setPrompt(s)}
-              className={cn("max-w-[22rem] truncate rounded-full border px-3 py-1 transition-colors", dark ? "border-white/15 text-white/80 hover:border-white/40 hover:text-white" : "border-line text-ink-2 hover:border-ink-3")}
+              className={cn(
+                "max-w-[22rem] truncate rounded-full border px-3 py-1 transition-colors",
+                tone === "dark" ? "border-white/12 text-white/75 hover:border-white/35 hover:text-white" : "border-line text-ink-2 hover:border-ink-3",
+              )}
             >
               {s}
             </button>

@@ -27,8 +27,8 @@ export const metadata: Metadata = pageMetadata(PAGE);
 export const revalidate = 3600;
 
 const MODES: ComposerMode[] = [
-  { toolId: "text-to-video", slug: "text-to-video", label: "Video" },
-  { toolId: "ai-image-generator", slug: "ai-image-generator", label: "Image" },
+  { toolId: "text-to-video", slug: "text-to-video", label: "Video", attach: { label: "Animate a photo", toolId: "image-to-video", slug: "image-to-video" } },
+  { toolId: "ai-image-generator", slug: "ai-image-generator", label: "Image", attach: { label: "Edit a photo", toolId: "ai-image-editor", slug: "ai-image-editor" } },
 ];
 
 const SUGGESTIONS = [
@@ -64,8 +64,8 @@ function Hero({ prices, wall, videoModels, imageModels }: { prices: RawModelPric
     <section aria-labelledby="hero-heading" className="stage grain relative isolate overflow-hidden">
       <div aria-hidden="true" className="absolute -left-56 -top-64 -z-10 size-[44rem] rounded-full bg-signal/20 blur-[140px]" />
       <div aria-hidden="true" className="absolute -bottom-72 right-0 -z-10 size-[40rem] rounded-full bg-[#6d5dfc]/20 blur-[140px]" />
-      <div className="page grid gap-12 pb-16 pt-14 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10 lg:py-10">
-        <div className="grid content-center gap-8">
+      <div className="page grid gap-12 pb-16 pt-14 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-center lg:gap-12 lg:py-10">
+        <div className="@container grid min-w-0 grid-cols-[minmax(0,1fr)] content-center gap-8">
           <p className="eyebrow flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-2 text-white/80">
               <span className="size-2 animate-pulse rounded-full bg-signal" aria-hidden="true" /> {TEMPLATES.length} templates
@@ -73,7 +73,7 @@ function Hero({ prices, wall, videoModels, imageModels }: { prices: RawModelPric
             <span>{videoModels} video models</span>
             <span>{imageModels} image models</span>
           </p>
-          <h1 id="hero-heading" className="display text-[clamp(2.4rem,0.4rem+9vw,7rem)] lg:text-[clamp(4rem,5.6vw,6rem)] text-white">
+          <h1 id="hero-heading" className="display text-[clamp(2.4rem,13.5cqi,6.75rem)] text-white">
             Make
             <br />
             anything
