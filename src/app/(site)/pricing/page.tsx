@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Check, CreditCard, Eye, Minus, RotateCcw, ShieldCheck } from "lucide-react";
 import { PublicAuthGate } from "@/auth/PublicAuthGate";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { coinExamples, topUpBundles, type CoinExample } from "@/lib/coin-examples";
-import { PLAN_ORDER, PLANS, formatPrice, type Plan } from "@/lib/plans";
-import { bestTopUpCentsPerCredit, jobsFor, planSavingsPercent, roundDownFriendly } from "@/lib/pricing-math";
+import { coinExamples, topUpBundles } from "@/lib/coin-examples";
+import { LAUNCH_DISCOUNT_PERCENT, PLAN_ORDER, PLANS, formatPrice, type Plan } from "@/lib/plans";
+import { planOffers, FEATURED_PLAN, SIGNUP_CREDITS, type PlanOffer } from "@/lib/plan-offers";
+import { resolutionLabel } from "@/lib/plan-perks";
 import { STATIC_PAGES } from "@/lib/public-pages";
 import { pageMetadata, softwareApplicationLd } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -13,21 +14,22 @@ import { Breadcrumbs } from "@/site/Breadcrumbs";
 import { FaqList } from "@/site/FaqList";
 import { CheckoutButton } from "@/site/pricing/CheckoutButton";
 import { StickyPlanBar } from "@/site/pricing/StickyPlanBar";
-import { Badge } from "@/ui/badge";
 import { Button } from "@/ui/button";
 
 const PAGE = STATIC_PAGES.find((p) => p.path === "/pricing")!;
 export const metadata: Metadata = pageMetadata(PAGE);
 export const revalidate = 3600;
 
-const FEATURED = "creator";
-const SIGNUP_CREDITS = 500;
+const FEATURED = FEATURED_PLAN;
 const coins = (n: number) => n.toLocaleString("en-US");
 
-/* Only what works today. Editor limits from PLANS join this table when they are enforced. */
+/* Only what works today: storage and upload size are not metered per plan, so they are left out. */
 const ROWS: { label: string; value: (p: Plan) => string | boolean }[] = [
   { label: "Computational credits", value: (p) => (p.monthlyCoins ? `${coins(p.monthlyCoins)} a month` : `${SIGNUP_CREDITS} to start`) },
   { label: "Buy extra computational credits", value: (p) => p.topUps },
+  { label: "Editor exports without a watermark", value: (p) => !p.watermark },
+  { label: "Largest export", value: (p) => resolutionLabel(p.maxExportHeight) },
+  { label: "Longest export", value: (p) => `${p.maxExportMinutes} minutes` },
   { label: "Every AI model: Kling, Veo, Seedance, FLUX and more", value: () => true },
   { label: "AI video agent and editor", value: () => true },
   { label: "Free tools and templates", value: () => true },
@@ -50,27 +52,11 @@ const FAQ = [
   { q: "What happens to unused computational credits?", a: "Computational credits you receive stay in your balance. Monthly plan computational credits are added at the start of each billing period." },
   { q: "Do failed AI runs cost computational credits?", a: "No. If a generation fails or returns nothing, the computational credits for that run are refunded to your balance automatically." },
   { q: "Can I cancel any time?", a: "Yes. Cancel from Settings or the billing page in your account and your plan stays active until the end of the period you paid for. Computational credits you already received stay in your balance." },
+  { q: "Is there a watermark?", a: "Videos you export from the editor on the Free plan carry a small Vidy mark in the corner; every paid plan exports without it. AI images and videos you generate never have a Vidy watermark, on any plan." },
   { q: "Who can buy extra computational credits?", a: "Top-ups are available on any paid plan, for when you need more AI work in a month than your plan includes." },
 ];
 
-interface PlanFacts {
-  savings: number | null;
-  makes: { label: string; count: number }[];
-}
-
-/** What a plan's credits buy, each on its own (not added together), at today's prices. */
-function planFacts(plan: Plan, examples: CoinExample[], topUpRate: number | null): PlanFacts {
-  const credits = plan.monthlyCoins || SIGNUP_CREDITS;
-  const price = (id: CoinExample["id"]) => examples.find((e) => e.id === id)?.coins;
-  const makes = [
-    { label: "AI images", count: jobsFor(credits, price("image")) },
-    { label: "5 s clips of 1080p AI video", count: jobsFor(credits, price("video")) },
-    { label: "minutes of AI voiceover", count: jobsFor(credits, price("voiceover")) },
-  ].flatMap((m) => (m.count ? [{ label: m.label, count: roundDownFriendly(m.count) }] : []));
-  return { savings: planSavingsPercent(plan, topUpRate), makes };
-}
-
-function PlanCard({ plan, facts, featured }: { plan: Plan; facts: PlanFacts; featured: boolean }) {
+function PlanCard({ plan, facts, featured }: { plan: Plan; facts: PlanOffer; featured: boolean }) {
   return (
     <article
       id={`plan-${plan.id}`}
@@ -80,24 +66,27 @@ function PlanCard({ plan, facts, featured }: { plan: Plan; facts: PlanFacts; fea
       )}
     >
       {featured ? <div aria-hidden="true" className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-signal to-transparent" /> : null}
+      {featured ? (
+        <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-signal px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-signal-ink shadow-2">Recommended</span>
+      ) : null}
       <div className="grid gap-3">
         <div className="flex min-h-7 items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">{plan.name}</h2>
-          {featured ? <Badge tone="signal">Recommended</Badge> : facts.savings ? <span className="text-[12.5px] font-medium text-success">Credits {facts.savings}% cheaper</span> : null}
+          {facts.discountPercent ? <span className="whitespace-nowrap rounded-full bg-signal px-2.5 py-1 text-[12px] font-black uppercase leading-none text-signal-ink">{facts.discountPercent}% off</span> : null}
         </div>
-        <p className="flex items-baseline gap-1.5">
+        <p className="flex flex-wrap items-baseline gap-x-1.5">
           <span className="text-[3.4rem] font-semibold leading-none tracking-[-0.045em]">{formatPrice(plan.priceUsdCents)}</span>
+          {plan.regularPriceUsdCents ? <s className="tabular order-first text-[1.6rem] font-semibold tracking-[-0.03em] text-ink-3">{formatPrice(plan.regularPriceUsdCents)}</s> : null}
           {plan.priceUsdCents > 0 ? <span className="text-ink-3">/ month</span> : <span className="text-ink-3">forever</span>}
+          {plan.regularPriceUsdCents ? <span className="basis-full pt-1.5 text-[12.5px] text-ink-3">Launch price. Goes up after launch.</span> : null}
         </p>
         <p className="tabular text-[15px] font-medium">
           {plan.monthlyCoins ? `${coins(plan.monthlyCoins)} computational credits a month` : `${SIGNUP_CREDITS} computational credits to start`}
         </p>
-        {featured && facts.savings ? (
-          <p className="w-fit rounded-full bg-signal/15 px-2.5 py-1 text-[12.5px] font-medium text-signal-text">Credits {facts.savings}% cheaper than top-ups</p>
-        ) : null}
+        {facts.savingsPercent ? <p className="text-[12.5px] font-medium text-success">Credits {facts.savingsPercent}% cheaper than top-ups</p> : null}
       </div>
       {plan.stripeSku ? (
-        <CheckoutButton sku={plan.stripeSku} label={`Get ${plan.name}`} variant={featured ? "signal" : "primary"} size="lg" className="w-full" />
+        <CheckoutButton sku={plan.stripeSku} label={`Get ${plan.name}`} variant={featured ? "signal" : "primary"} size="lg" className={cn("w-full", featured && "shine")} />
       ) : (
         <Button asChild variant="outline" size="lg" className="w-full">
           <Link href="/register">Start free, no card</Link>
@@ -118,6 +107,12 @@ function PlanCard({ plan, facts, featured }: { plan: Plan; facts: PlanFacts; fea
         </div>
       ) : null}
       <ul className="grid gap-2.5 text-sm">
+        {facts.perks.map((perk) => (
+          <li key={perk} className="flex gap-2.5">
+            {plan.watermark && perk.includes("watermark") ? <Minus className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden="true" /> : <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />}
+            {perk}
+          </li>
+        ))}
         <li className="flex gap-2.5">
           <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
           Every AI model and tool
@@ -142,8 +137,8 @@ function Cell({ value }: { value: string | boolean }) {
 }
 
 export default async function PricingPage() {
-  const [examples, topUps] = await Promise.all([coinExamples(), topUpBundles()]);
-  const topUpRate = bestTopUpCentsPerCredit(topUps);
+  const [examples, topUps, planFacts] = await Promise.all([coinExamples(), topUpBundles(), planOffers()]);
+  const factsFor = (id: Plan["id"]) => planFacts.find((o) => o.id === id)!;
   const offers = PLAN_ORDER.map((id) => ({ name: PLANS[id].name, priceUsd: PLANS[id].priceUsdCents / 100 }));
   const featured = PLANS[FEATURED];
 
@@ -153,11 +148,14 @@ export default async function PricingPage() {
       <section className="page relative grid gap-6 pb-12 pt-12">
         <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 -z-10 size-[30rem] rounded-full bg-signal/10 blur-[120px]" />
         <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing" }]} />
+        <p className="w-fit -rotate-1 rounded-[12px] bg-signal px-3.5 py-2 text-[clamp(1.1rem,0.9rem+1vw,1.6rem)] font-black uppercase leading-none tracking-[-0.02em] text-signal-ink shadow-[0_14px_40px_-12px_color-mix(in_oklab,var(--signal)_80%,transparent)]">
+          Launch prices: {LAUNCH_DISCOUNT_PERCENT}% off every plan
+        </p>
         <h1 className="h1 max-w-[18ch]">
           Make more video. <span className="accent-serif">Pay</span> for what you make.
         </h1>
         <p className="lead max-w-[58ch]">
-          Start free with {SIGNUP_CREDITS} computational credits. A plan gives you a monthly allowance at a lower price per credit, and every run shows its price before it starts.
+          Every plan is {LAUNCH_DISCOUNT_PERCENT}% off its regular price while we launch, and prices go up after. Start free with {SIGNUP_CREDITS} computational credits; every run shows its price before it starts.
         </p>
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-ink-2">
           {["No card to start", "Cancel any time", "Failed runs refunded"].map((t) => (
@@ -170,7 +168,7 @@ export default async function PricingPage() {
 
       <section aria-label="Plans" id="plans" className="page grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4 xl:py-4">
         {PLAN_ORDER.map((id) => (
-          <PlanCard key={id} plan={PLANS[id]} facts={planFacts(PLANS[id], examples, topUpRate)} featured={id === FEATURED} />
+          <PlanCard key={id} plan={PLANS[id]} facts={factsFor(id)} featured={id === FEATURED} />
         ))}
       </section>
       <p className="page pt-5 text-[12.5px] text-ink-3">

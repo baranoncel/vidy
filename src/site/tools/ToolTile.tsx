@@ -25,8 +25,12 @@ import {
   VolumeX,
 } from "lucide-react";
 import Link from "next/link";
+import { CREATIVE_EXAMPLE } from "@/content/creative-example";
+import { STORYBOARD_EXAMPLE } from "@/content/storyboard-example";
 import { showcaseMedia, toolExamples } from "@/content/showcase";
+import { TOOL_COVERS } from "@/content/tool-covers";
 import type { ToolCategoryId, ToolPage } from "@/content/tools";
+import { LoopVideo } from "@/site/media/LoopVideo";
 
 const CATEGORY_ICON: Record<ToolCategoryId, LucideIcon> = {
   agents: Sparkles,
@@ -61,26 +65,43 @@ const SLUG_ICON: Record<string, LucideIcon> = {
   "reference-to-video": UserRoundCheck,
 };
 
-/** A real result to show on the tile: a showcase frame for AI tools, the editor demo for the editor. */
-function coverFor(tool: ToolPage): string | null {
-  if (tool.runner.kind === "agent-edit") return "https://cdn.vidy.ai/site/editor-demo/after.jpg";
-  const item = toolExamples(tool.runner, tool.slug)[0];
-  if (!item) return null;
-  const media = showcaseMedia(item);
-  return media.poster ?? media.thumb ?? null;
+interface TileCover {
+  poster: string;
+  video?: string;
 }
 
+/** A real result to show on the tile, as a moving clip whenever one exists. */
+function coverFor(tool: ToolPage): TileCover | null {
+  if (tool.runner.kind === "agent-edit") return { video: "https://cdn.vidy.ai/site/editor-demo/after.mp4", poster: "https://cdn.vidy.ai/site/editor-demo/after.jpg" };
+  if (tool.runner.kind === "studio") {
+    if (tool.runner.path === "/app/storyboard") return STORYBOARD_EXAMPLE ? { video: STORYBOARD_EXAMPLE.clip.video, poster: STORYBOARD_EXAMPLE.clip.poster } : null;
+    const clip = CREATIVE_EXAMPLE?.items.find((i) => i.kind === "video" && i.poster);
+    return clip?.poster ? { video: clip.url, poster: clip.poster } : null;
+  }
+  const item = toolExamples(tool.runner, tool.slug)[0];
+  if (item) {
+    const media = showcaseMedia(item);
+    if (media.poster) return { video: media.preview, poster: media.poster };
+    if (media.thumb) return { poster: media.thumb };
+  }
+  return TOOL_COVERS[tool.slug] ?? null;
+}
+
+const COVER_CLASS = "size-full object-cover object-[50%_18%] transition-transform duration-500 group-hover:scale-[1.04]";
+
 /** A tool link with a real result as its picture, or a bold category mark for tools without one. */
-export function ToolTile({ tool, compact = false }: { tool: ToolPage; compact?: boolean }) {
+export function ToolTile({ tool, compact = false, vertical = false, href }: { tool: ToolPage; compact?: boolean; vertical?: boolean; href?: string }) {
   const cover = coverFor(tool);
   const Icon = SLUG_ICON[tool.slug] ?? CATEGORY_ICON[tool.category];
   const free = tool.runner.kind === "browser";
   return (
-    <Link href={`/tools/${tool.slug}`} className="group grid h-full content-start gap-3 rounded-panel focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal">
-      <div className={`relative ${compact ? "aspect-[16/10]" : "aspect-[4/3]"} overflow-hidden rounded-panel border border-line bg-surface-2`}>
-        {cover ? (
+    <Link href={href ?? `/tools/${tool.slug}`} className="group grid h-full content-start gap-3 rounded-panel focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal">
+      <div className={`relative ${vertical ? "aspect-[3/4]" : compact ? "aspect-[16/10]" : "aspect-[4/3]"} overflow-hidden rounded-panel border border-line bg-surface-2`}>
+        {cover?.video ? (
+          <LoopVideo src={cover.video} poster={cover.poster} width={600} height={800} label={`${tool.name}, a real result`} className={`absolute inset-0 h-full ${COVER_CLASS}`} />
+        ) : cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- CDN media, sized by the tile
-          <img src={cover} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+          <img src={cover.poster} alt="" loading="lazy" className={COVER_CLASS} />
         ) : (
           <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_30%_20%,color-mix(in_oklch,var(--signal)_22%,transparent),transparent_60%)]">
             <Icon className="size-12 text-signal-text transition-transform duration-500 group-hover:scale-110" strokeWidth={1.5} aria-hidden="true" />

@@ -22,5 +22,7 @@ export function appHrefFor(tool: ToolPage): string {
       return `/app/convert/${tool.slug}`;
     case "record":
       return `/app/record/${tool.runner.mode}`;
+    case "studio":
+      return tool.runner.path;
   }
 }

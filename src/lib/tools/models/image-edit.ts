@@ -16,6 +16,7 @@ import {
   KREA3,
   KREA3_REFERENCE,
   KREA3_SIZES,
+  NANO_ASPECTS,
   NANO_PRO,
   QWEN3,
   QWEN3_SIZES,
@@ -68,8 +69,13 @@ export const IMAGE_EDIT_MODELS: ToolModel[] = [
     slug: "fal-ai/nano-banana-pro/edit",
     label: "Nano Banana Pro Edit",
     note: "Google's Gemini Pro image model. Up to 8 reference images, up to 4K.",
-    fields: [editImages(8), editPrompt(50000, "Turn this sketch into a finished product render on a white background"), select("resolution", "Quality", ["1K", "2K", "4K"], "1K")],
-    build: (v) => ({ prompt: s(v.prompt), image_urls: list(v.images), resolution: s(v.resolution, "1K"), num_images: 1, output_format: "png", enable_web_search: false }),
+    fields: [
+      editImages(8),
+      editPrompt(50000, "Turn this sketch into a finished product render on a white background"),
+      select("aspect", "Shape", ["auto", ...NANO_ASPECTS], "auto", (v) => (v === "auto" ? "Match input" : v)),
+      select("resolution", "Quality", ["1K", "2K", "4K"], "1K"),
+    ],
+    build: (v) => ({ prompt: s(v.prompt), image_urls: list(v.images), aspect_ratio: s(v.aspect, "auto"), resolution: s(v.resolution, "1K"), num_images: 1, output_format: "png", enable_web_search: false }),
     estimate: (v) => ({ usd: rate(NANO_PRO, s(v.resolution, "1K")) }),
   },
   {

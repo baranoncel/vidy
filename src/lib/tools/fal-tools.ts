@@ -17,6 +17,7 @@ import { MOTION_TRANSFER_MODELS } from "./models/motion-transfer";
 import { MUSIC_MODELS, UNTESTED_MUSIC_MODELS } from "./models/music";
 import { REFERENCE_TO_VIDEO_MODELS } from "./models/reference-to-video";
 import { RELIGHT_MODELS } from "./models/relight";
+import { STORYBOARD_MODELS } from "./models/storyboard";
 import { TEXT_TO_VIDEO_MODELS } from "./models/text-to-video";
 import { VIDEO_DUBBING_MODELS } from "./models/video-dubbing";
 import { VIDEO_EDIT_MODELS } from "./models/video-edit";
@@ -221,6 +222,14 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     noun: "image",
     action: "Relight photo",
     models: RELIGHT_MODELS,
+  },
+
+  "ai-storyboard": {
+    id: "ai-storyboard",
+    output: "image",
+    noun: "storyboard",
+    action: "Draw storyboard",
+    models: STORYBOARD_MODELS,
   },
 
   "change-photo-angle": {

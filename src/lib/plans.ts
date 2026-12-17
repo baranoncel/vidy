@@ -1,9 +1,10 @@
 /**
  * Plan matrix: the single source of truth for what each subscription tier
  * unlocks. AI features are not gated by plan; they cost computational credits on every plan.
- * Plans include a monthly allowance of computational credits and top-ups. The editor limits below
- * (export resolution, watermark, storage, length) apply once the editor ships;
- * public pages must not advertise them before then.
+ * Plans include a monthly allowance of computational credits and top-ups. Of the editor limits
+ * below, export resolution, watermark and length are enforced by the editor's
+ * export (see plan-perks.ts); storage and upload size are not metered yet, so
+ * public pages must not advertise them.
  *
  * `stripeSku` must match the Bundle.sku rows in prisma/seeds/bundles.ts: the
  * Stripe webhook writes that sku to User.plan when an invoice is paid.
@@ -16,6 +17,11 @@ export interface Plan {
   name: string;
   stripeSku: string | null;
   priceUsdCents: number;
+  /**
+   * The regular monthly price. Today's prices are launch prices at least
+   * LAUNCH_DISCOUNT_PERCENT below it; the owner raises them later. Null for Free.
+   */
+  regularPriceUsdCents: number | null;
   monthlyCoins: number;
   /** Export height in pixels: 720, 1080 or 2160 (4K). */
   maxExportHeight: 720 | 1080 | 2160;
@@ -34,6 +40,7 @@ export const PLANS: Record<PlanId, Plan> = {
     name: "Free",
     stripeSku: null,
     priceUsdCents: 0,
+    regularPriceUsdCents: null,
     monthlyCoins: 0,
     maxExportHeight: 720,
     watermark: true,
@@ -49,6 +56,7 @@ export const PLANS: Record<PlanId, Plan> = {
     name: "Starter",
     stripeSku: "sub_starter",
     priceUsdCents: 900,
+    regularPriceUsdCents: 1_500,
     monthlyCoins: 10_000,
     maxExportHeight: 1080,
     watermark: false,
@@ -64,6 +72,7 @@ export const PLANS: Record<PlanId, Plan> = {
     name: "Creator",
     stripeSku: "sub_creator",
     priceUsdCents: 2_900,
+    regularPriceUsdCents: 4_900,
     monthlyCoins: 35_000,
     maxExportHeight: 2160,
     watermark: false,
@@ -79,6 +88,7 @@ export const PLANS: Record<PlanId, Plan> = {
     name: "Studio",
     stripeSku: "sub_studio",
     priceUsdCents: 9_900,
+    regularPriceUsdCents: 16_500,
     monthlyCoins: 130_000,
     maxExportHeight: 2160,
     watermark: false,
@@ -90,6 +100,15 @@ export const PLANS: Record<PlanId, Plan> = {
     summary: "130,000 computational credits every month for heavy video generation, plus top-ups.",
   },
 };
+
+/** Launch prices are at least this much below the regular prices. */
+export const LAUNCH_DISCOUNT_PERCENT = 40;
+
+/** How far below its regular price a plan is today, rounded down; null without a regular price. */
+export function launchDiscountPercent(plan: Plan): number | null {
+  if (!plan.regularPriceUsdCents || plan.regularPriceUsdCents <= plan.priceUsdCents) return null;
+  return Math.floor(((plan.regularPriceUsdCents - plan.priceUsdCents) * 100) / plan.regularPriceUsdCents);
+}
 
 export const PLAN_ORDER: readonly PlanId[] = ["free", "starter", "creator", "studio"];
 

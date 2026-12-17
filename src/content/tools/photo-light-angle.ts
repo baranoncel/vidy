@@ -3,15 +3,16 @@ import type { ToolPage } from "./types";
 /**
  * Relight and camera-angle tools. Every model listed here had a real run on fal
  * on 2026-12-17 and returned a visibly changed photo; the copy only states what
- * the model schemas and those runs show. They go live once production has
- * their three fal_model price rows (scripts/seed-tool-models.ts --apply).
+ * the model schemas and those runs show. Both went live on 2026-12-17 after a
+ * run through the app (credits charged, result saved) and with production's
+ * three fal_model price rows in place.
  */
 export const PHOTO_LIGHT_ANGLE_TOOLS: ToolPage[] = [
   {
     slug: "relight-photo",
     name: "Relight photo",
     category: "ai-image",
-    status: "planned",
+    status: "live",
     runner: { kind: "fal", toolId: "relight-photo" },
     title: "AI Photo Relighting: Change the Light in a Photo",
     description: "Change the lighting of a photo with AI. Pick where the light comes from and its type, from sunrise and blue hour to moonlight and spotlight.",
@@ -50,7 +51,7 @@ export const PHOTO_LIGHT_ANGLE_TOOLS: ToolPage[] = [
     slug: "change-photo-angle",
     name: "Change photo angle",
     category: "ai-image",
-    status: "planned",
+    status: "live",
     runner: { kind: "fal", toolId: "change-photo-angle" },
     title: "Change the Camera Angle of a Photo with AI",
     description: "Turn the camera around the subject of one photo. Set the rotation, camera height and distance to get a side, back, low-angle or top-down view.",

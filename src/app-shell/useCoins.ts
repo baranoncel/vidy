@@ -8,8 +8,9 @@ const fetcher = async (url: string) => {
   return res.json();
 };
 
-export function useCoinBalance() {
-  const { data, error, mutate, isLoading } = useSWR<{ balance: number }>("/api/coins/balance", fetcher, { refreshInterval: 30_000 });
+/** The signed-in user's balance; pass `enabled: false` for a visitor, so nothing is fetched. */
+export function useCoinBalance(enabled = true) {
+  const { data, error, mutate, isLoading } = useSWR<{ balance: number }>(enabled ? "/api/coins/balance" : null, fetcher, { refreshInterval: 30_000 });
   return { balance: data?.balance ?? null, error, isLoading, refresh: mutate };
 }
 

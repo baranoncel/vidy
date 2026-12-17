@@ -10,7 +10,9 @@ export type ToolRunner =
   | { kind: "browser"; op: string }
   /** A guided prompt builder that opens a fal tool with the prompt it composed. */
   | { kind: "builder"; preset: "influencer" | "ad"; toolId: string }
-  | { kind: "record"; mode: "screen" | "webcam" | "voice" | "teleprompter" };
+  | { kind: "record"; mode: "screen" | "webcam" | "voice" | "teleprompter" }
+  /** A guided studio in the app with its own page, such as the storyboard or the creative agent. */
+  | { kind: "studio"; path: "/app/storyboard" | "/app/creative" };
 
 export interface ToolPage {
   slug: string;

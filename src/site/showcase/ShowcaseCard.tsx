@@ -55,7 +55,7 @@ export function ShowcaseCard({ item, captioned = false, className }: ShowcaseCar
       {item.prompt ? (
         <Link
           href={showcaseHref(item)}
-          className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-ink opacity-0 shadow-2 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+          className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-black opacity-0 shadow-2 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
         >
           Use prompt <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </Link>

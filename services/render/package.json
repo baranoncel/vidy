@@ -1,0 +1,26 @@
+{
+  "name": "vidy-render",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Cloud Run job that renders one editor project to an MP4 with Remotion.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "bundle": "node bundle.mjs",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1042.0",
+    "@remotion/bundler": "4.0.550",
+    "@remotion/captions": "4.0.550",
+    "@remotion/media": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "react": "19.2.5",
+    "react-dom": "19.2.5",
+    "remotion": "4.0.550",
+    "zod": "4.6.7"
+  },
+  "overrides": {
+    "mediabunny": "1.66.7"
+  }
+}

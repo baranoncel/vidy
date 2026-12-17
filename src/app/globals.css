@@ -362,3 +362,32 @@
   .drop-dash, .drop-float, .drop-zone-active { animation: none; }
   .notice-fade { animation-duration: 0.01s; animation-delay: 6s; }
 }
+
+/* Upgrade calls to action: a light sweep across the button every few seconds. */
+.shine {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.shine::after {
+  content: "";
+  position: absolute;
+  inset: -50% auto -50% -60%;
+  width: 45%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 0%, rgb(255 255 255 / 0.55) 50%, transparent 100%);
+  transform: skewX(-18deg) translateX(0);
+  animation: shine-sweep 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+@keyframes shine-sweep {
+  0%, 55% { transform: skewX(-18deg) translateX(0); }
+  100% { transform: skewX(-18deg) translateX(420%); }
+}
+/* A slow glow behind the upgrade card and the top banner. */
+.glow-signal {
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--signal) 55%, transparent), 0 10px 40px -12px color-mix(in oklab, var(--signal) 55%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shine::after { animation: none; opacity: 0; }
+}

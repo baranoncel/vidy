@@ -5,7 +5,8 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { Dialog, DialogContent } from "@/ui/overlays";
 import { LogoMark } from "@/ui/logo";
 import { AuthForm, type AuthMode } from "./AuthForm";
-import { CreditsDialog, type CreditsNeed } from "./CreditsDialog";
+import { PaywallDialog } from "./paywall/PaywallDialog";
+import type { CreditsNeed, PaywallReason } from "./paywall/useCheckout";
 
 interface AuthGateValue {
   signedIn: boolean;
@@ -23,6 +24,11 @@ interface AuthGateValue {
    * `required` (the caller then retries), false if the dialog is closed.
    */
   requireCredits: (need: CreditsNeed) => Promise<boolean>;
+  /**
+   * Opens the plans from an upgrade button, a banner or a locked feature. A
+   * visitor without an account signs up first; nothing waits on the result.
+   */
+  openPaywall: (reason?: PaywallReason) => void;
 }
 
 const AuthGateContext = createContext<AuthGateValue | null>(null);
@@ -104,12 +110,26 @@ export function AuthGateProvider({ signedIn: initialSignedIn, googleEnabled, chi
     });
   }, []);
 
-  const onCreditsSettle = useCallback((ok: boolean) => {
-    setCreditsNeed(null);
-    settleAll(creditWaiters, ok);
-  }, []);
+  const onCreditsSettle = useCallback(
+    (ok: boolean) => {
+      setCreditsNeed(null);
+      settleAll(creditWaiters, ok);
+      // A new plan changes what the page may do (export size, watermark, banners): reload its server parts.
+      if (ok) router.refresh();
+    },
+    [router],
+  );
 
-  const value = useMemo(() => ({ signedIn, requireAuth, openAuth, requireCredits }), [signedIn, requireAuth, openAuth, requireCredits]);
+  const openPaywall = useCallback(
+    (why: PaywallReason = "upgrade") => {
+      void requireAuth("Create a free account to pick a plan.").then((ok) => {
+        if (ok) void requireCredits({ required: 0, reason: why });
+      });
+    },
+    [requireAuth, requireCredits],
+  );
+
+  const value = useMemo(() => ({ signedIn, requireAuth, openAuth, requireCredits, openPaywall }), [signedIn, requireAuth, openAuth, requireCredits, openPaywall]);
   const returnTo = typeof window === "undefined" ? pathname : window.location.pathname + window.location.search;
 
   return (
@@ -126,7 +146,7 @@ export function AuthGateProvider({ signedIn: initialSignedIn, googleEnabled, chi
           </div>
         </DialogContent>
       </Dialog>
-      <CreditsDialog need={creditsNeed} onSettle={onCreditsSettle} />
+      <PaywallDialog need={creditsNeed} onSettle={onCreditsSettle} />
     </AuthGateContext.Provider>
   );
 }
@@ -143,5 +163,6 @@ export function useAuthGate(): AuthGateValue {
       window.location.assign("/app/billing");
       return Promise.resolve(false);
     },
+    openPaywall: () => window.location.assign("/pricing#plans"),
   };
 }

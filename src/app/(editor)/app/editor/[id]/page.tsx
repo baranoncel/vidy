@@ -8,6 +8,8 @@ import { prisma } from "@/lib/db";
 import { readChat, type StoredMessage } from "@/lib/editor/chat";
 import { findOwnProject } from "@/lib/editor/projects";
 import { getServerUser } from "@/lib/session";
+import { exportPolicy } from "@/lib/plan-perks";
+import { planForUser } from "@/lib/plans";
 import { AGENT_FAQ } from "@/editor/ui/StartAbout";
 import { STATIC_PAGES } from "@/lib/public-pages";
 import { breadcrumbLd, faqLd, jsonLd, pageMetadata, softwareApplicationLd, url } from "@/lib/seo";
@@ -76,7 +78,8 @@ export default async function EditorPage({ params, searchParams }: { params: Pro
     project = parseProject(row.data);
     chat = readChat(row.chat);
   }
-  const workspace = <EditorWorkspace initial={project} initialChat={chat} signedIn={!!user} recent={recent} startPrompt={startPrompt} />;
+  const policy = exportPolicy(planForUser({ plan: (user as { plan?: string } | null)?.plan }));
+  const workspace = <EditorWorkspace initial={project} initialChat={chat} signedIn={!!user} recent={recent} startPrompt={startPrompt} exportPolicy={policy} />;
   if (id !== "new") return workspace;
   const ld = [
     { ...softwareApplicationLd(), name: "Vidy AI Video Agent", url: url(AGENT_PATH) },

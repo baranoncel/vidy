@@ -16,6 +16,7 @@ import { AgentPanel } from "./AgentPanel";
 import { StylesPanel } from "./StylesPanel";
 import { EditorStart, type RecentProject, type StartRequest } from "./EditorStart";
 import { ExportButton } from "./ExportButton";
+import type { ExportPolicy } from "@/lib/plan-perks";
 import { togglePlay } from "./player-ref";
 import { Preview } from "./Preview";
 import { LOCAL_PROJECT_ID, useEditor, useProject, type ChatMessage } from "./store";
@@ -143,9 +144,11 @@ interface EditorWorkspaceProps {
   recent?: RecentProject[];
   /** A request to type into the start screen's prompt box (from a ?prompt= link). */
   startPrompt?: string;
+  /** What the user's plan may export: size, length and watermark. */
+  exportPolicy: ExportPolicy;
 }
 
-export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad, recent = [], startPrompt }: EditorWorkspaceProps) {
+export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad, recent = [], startPrompt, exportPolicy }: EditorWorkspaceProps) {
   const { init, history, undo, redo, saveState, edit, setEnsureProject, messages, setQueued } = useEditor();
   const { signedIn: gateSignedIn, requireAuth } = useAuthGate();
   const [started, setStarted] = useState(initial.id !== LOCAL_PROJECT_ID);
@@ -268,7 +271,7 @@ export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad
           <span className="tabular hidden text-[12px] text-ink-3 md:inline">
             {project.width}x{project.height} · {(projectDurationMs(project) / 1000).toFixed(1)} s
           </span>
-          <ExportButton />
+          <ExportButton policy={exportPolicy} />
         </div>
       </header>
 

@@ -14,6 +14,7 @@ import { falToolPrices, falToolRawPrices } from "@/lib/tool-prices";
 import { getFalTool } from "@/lib/tools/fal-tools";
 import { Breadcrumbs } from "@/site/Breadcrumbs";
 import { EditorBeforeAfter } from "@/site/editor/EditorShowcase";
+import { CoverHero, heroCoverFor } from "@/site/tools/CoverHero";
 import { ToolTile } from "@/site/tools/ToolTile";
 import { BrowserTool } from "@/site/browser-tools/BrowserTool";
 import { PromptBuilder } from "@/site/builders/PromptBuilder";
@@ -41,7 +42,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!tool) return {};
   const cover = toolExamples(tool.runner, tool.slug)[0];
   const media = cover ? showcaseMedia(cover) : null;
-  return pageMetadata({ path: `/tools/${tool.slug}`, title: tool.title, description: tool.description, ogImage: media ? (media.poster ?? media.image) : undefined });
+  const hero = media ? null : heroCoverFor(tool)?.main;
+  const ogImage = media ? (media.poster ?? media.image) : hero ? (hero.poster ?? hero.src) : undefined;
+  return pageMetadata({ path: `/tools/${tool.slug}`, title: tool.title, description: tool.description, ogImage });
 }
 
 /** Tool name inside a sentence: "Video to GIF" -> "video to GIF". Acronyms and brand casing stay as written. */
@@ -92,6 +95,7 @@ export default async function ToolPageView({ params }: Params) {
   const falId = tool.runner.kind === "fal" ? tool.runner.toolId : null;
   const [prices, rawPrices] = falId ? await Promise.all([falToolPrices(falId), falToolRawPrices(falId)]) : [[], []];
   const examples = toolExamples(tool.runner, tool.slug);
+  const heroCover = examples[0] ? null : heroCoverFor(tool);
   const templates = falId ? templatesForTool(falId) : [];
   const composerTool = promptTool(tool);
   const methods = (tool.methods ?? []).map((slug) => getLiveTool(slug)).filter((m): m is ToolPage => Boolean(m));
@@ -200,6 +204,7 @@ export default async function ToolPageView({ params }: Params) {
             </section>
           ) : null}
           {!browserOp && !builder && examples[0] ? <HeroMedia item={examples.find((e) => e.kind === "video") ?? examples[examples.length - 1]} /> : null}
+          {!browserOp && !builder && !examples[0] && tool.runner.kind !== "agent-edit" && heroCover ? <CoverHero cover={heroCover} /> : null}
         </div>
       </section>
 

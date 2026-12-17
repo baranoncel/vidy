@@ -3,7 +3,8 @@ import { requireUser, withErrors } from "@/lib/api";
 import { topUpBundles } from "@/lib/coin-examples";
 import { getCoinBalance } from "@/lib/coins";
 import { prisma } from "@/lib/db";
-import { PLAN_ORDER, PLANS, planForUser } from "@/lib/plans";
+import { planOffers, type PlanOffer } from "@/lib/plan-offers";
+import { PLAN_ORDER, planForUser } from "@/lib/plans";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,8 +12,8 @@ export const dynamic = "force-dynamic";
 export interface BillingOffers {
   balance: number;
   plan: { id: string; name: string };
-  /** Plans above the current one; empty for subscribers, who switch from the billing page. */
-  plans: { sku: string; name: string; priceUsdCents: number; monthlyCoins: number; summary: string }[];
+  /** Paid plans above the current one; empty for subscribers, who switch from the billing page. */
+  plans: PlanOffer[];
   /** One-off packs, offered to subscribers only (the checkout route enforces the same rule). */
   topUps: { sku: string; coinAmount: number; priceUsdCents: number }[];
 }
@@ -20,22 +21,18 @@ export interface BillingOffers {
 /** What the "not enough computational credits" dialog can offer this user, without leaving the page. */
 export const GET = withErrors(async (req: NextRequest) => {
   const user = await requireUser(req);
-  const [account, balance, packs] = await Promise.all([
+  const [account, balance, packs, offers] = await Promise.all([
     prisma.user.findUnique({ where: { id: user.id }, select: { plan: true } }),
     getCoinBalance(user.id),
     topUpBundles(),
+    planOffers(),
   ]);
   const plan = planForUser({ plan: account?.plan });
   const subscriber = plan.id !== "free";
   const body: BillingOffers = {
     balance,
     plan: { id: plan.id, name: plan.name },
-    plans: subscriber
-      ? []
-      : PLAN_ORDER.filter((id) => PLANS[id].stripeSku).map((id) => {
-          const p = PLANS[id];
-          return { sku: p.stripeSku!, name: p.name, priceUsdCents: p.priceUsdCents, monthlyCoins: p.monthlyCoins, summary: p.summary };
-        }),
+    plans: subscriber ? [] : offers.filter((o) => o.sku && PLAN_ORDER.indexOf(o.id) > PLAN_ORDER.indexOf(plan.id)),
     topUps: subscriber ? packs : [],
   };
   return NextResponse.json(body);

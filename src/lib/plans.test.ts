@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLANS, PLAN_ORDER, canExportAt, exportHeightFor, getPlan, planForUser } from "./plans";
+import { LAUNCH_DISCOUNT_PERCENT, PLANS, PLAN_ORDER, canExportAt, exportHeightFor, getPlan, launchDiscountPercent, planForUser } from "./plans";
 
 describe("plans", () => {
   it("falls back to free for unknown or missing plan ids", () => {
@@ -50,5 +50,24 @@ describe("plans", () => {
     expect(PLANS.starter.priceUsdCents).toBe(900);
     expect(PLANS.creator.priceUsdCents).toBe(2_900);
     expect(PLANS.studio.priceUsdCents).toBe(9_900);
+  });
+});
+
+describe("launch prices", () => {
+  it("every paid plan is at least the advertised launch discount below its regular price", () => {
+    for (const id of PLAN_ORDER) {
+      const plan = PLANS[id];
+      if (plan.priceUsdCents === 0) {
+        expect(launchDiscountPercent(plan)).toBeNull();
+        continue;
+      }
+      expect(launchDiscountPercent(plan), id).toBeGreaterThanOrEqual(LAUNCH_DISCOUNT_PERCENT);
+    }
+  });
+
+  it("rounds the discount down, so it is never overstated", () => {
+    expect(launchDiscountPercent(PLANS.starter)).toBe(40);
+    expect(launchDiscountPercent(PLANS.creator)).toBe(40);
+    expect(launchDiscountPercent(PLANS.studio)).toBe(40);
   });
 });
