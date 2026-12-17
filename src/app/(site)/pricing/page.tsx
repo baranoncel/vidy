@@ -40,15 +40,15 @@ const ROWS: { label: string; value: (p: Plan) => string | boolean }[] = [
 
 const PROMISES = [
   { icon: Eye, title: "See the price first", text: "Every run shows its cost in computational credits before it starts." },
-  { icon: RotateCcw, title: "Failed runs refunded", text: "If a generation fails or returns nothing, its credits come straight back." },
-  { icon: CreditCard, title: "Cancel any time", text: "Your plan runs to the end of the period, and credits you have stay yours." },
+  { icon: RotateCcw, title: "Failed runs refunded", text: "If a generation fails or returns nothing, its computational credits come straight back." },
+  { icon: CreditCard, title: "Cancel any time", text: "Your plan runs to the end of the period, and computational credits you have stay yours." },
   { icon: ShieldCheck, title: "Secure checkout", text: "Payments run through Stripe. Vidy never sees your card number." },
 ];
 
 const FAQ = [
   { q: "Can I use Vidy for free?", a: `Yes. You get ${SIGNUP_CREDITS} computational credits when you sign up, enough to try the AI tools, and every model is available on the Free plan. No card is needed.` },
-  { q: "What is the difference between a plan and computational credits?", a: "Computational credits pay for AI work such as generating video and images, voiceover, music and transcription, on every plan. A paid plan adds a monthly allowance of computational credits at a lower price per credit than top-ups, and lets you buy top-ups when you need more." },
-  { q: "Which plan should I pick?", a: "Pick the plan whose monthly credits cover the work you do in a typical month; the counts on each plan show what they buy at today's prices. If you run out, buy a top-up or move up a plan at any time." },
+  { q: "What is the difference between a plan and computational credits?", a: "Computational credits pay for AI work such as generating video and images, voiceover, music and transcription, on every plan. A paid plan adds a monthly allowance of computational credits at a lower price per computational credit than top-ups, and lets you buy top-ups when you need more." },
+  { q: "Which plan should I pick?", a: "Pick the plan whose monthly computational credits cover the work you do in a typical month; the counts on each plan show what they buy at today's prices. If you run out, buy a top-up or move up a plan at any time." },
   { q: "What happens to unused computational credits?", a: "Computational credits you receive stay in your balance. Monthly plan computational credits are added at the start of each billing period." },
   { q: "Do failed AI runs cost computational credits?", a: "No. If a generation fails or returns nothing, the computational credits for that run are refunded to your balance automatically." },
   { q: "Can I cancel any time?", a: "Yes. Cancel from Settings or the billing page in your account and your plan stays active until the end of the period you paid for. Computational credits you already received stay in your balance." },
@@ -83,7 +83,7 @@ function PlanCard({ plan, facts, featured }: { plan: Plan; facts: PlanOffer; fea
         <p className="tabular text-[15px] font-medium">
           {plan.monthlyCoins ? `${coins(plan.monthlyCoins)} computational credits a month` : `${SIGNUP_CREDITS} computational credits to start`}
         </p>
-        {facts.savingsPercent ? <p className="text-[12.5px] font-medium text-success">Credits {facts.savingsPercent}% cheaper than top-ups</p> : null}
+        {facts.savingsPercent ? <p className="text-[12.5px] font-medium text-success">Computational credits {facts.savingsPercent}% cheaper than top-ups</p> : null}
       </div>
       {plan.stripeSku ? (
         <CheckoutButton sku={plan.stripeSku} label={`Get ${plan.name}`} variant={featured ? "signal" : "primary"} size="lg" className={cn("w-full", featured && "shine")} />
@@ -172,7 +172,7 @@ export default async function PricingPage() {
         ))}
       </section>
       <p className="page pt-5 text-[12.5px] text-ink-3">
-        Counts use today&apos;s prices for Nano Banana images, Kling 4.0 video and ElevenLabs voiceover, rounded down; each is what the credits buy on their own.
+        Counts use today&apos;s prices for Nano Banana images, Kling 4.0 video and ElevenLabs voiceover, rounded down; each is what the computational credits buy on their own.
       </p>
 
       <section aria-label="Our promises" className="page pt-[var(--space-section)]">
@@ -237,9 +237,9 @@ export default async function PricingPage() {
           {examples.length ? (
             <dl className="divide-y divide-line rounded-feature border border-line bg-surface">
               {examples.map((e) => (
-                <div key={e.id} className="flex items-baseline justify-between gap-6 px-5 py-4">
+                <div key={e.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-4">
                   <dt className="text-ink-2">{e.label}</dt>
-                  <dd className="tabular whitespace-nowrap font-medium">{coins(e.coins)} computational credits</dd>
+                  <dd className="tabular font-medium sm:whitespace-nowrap">{coins(e.coins)} computational credits</dd>
                 </div>
               ))}
             </dl>

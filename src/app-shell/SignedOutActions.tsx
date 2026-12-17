@@ -8,7 +8,7 @@ export function SignedOutActions() {
   const { openAuth } = useAuthGate();
   return (
     <div className="flex items-center gap-1.5">
-      <Button variant="ghost" size="sm" onClick={() => openAuth("login")} className="hidden sm:inline-flex">
+      <Button variant="ghost" size="sm" onClick={() => openAuth("login")} className="px-2.5 sm:px-3">
         Sign in
       </Button>
       <Button variant="signal" size="sm" onClick={() => openAuth("register")}>

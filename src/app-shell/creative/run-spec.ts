@@ -43,26 +43,29 @@ export interface CreativePrices {
 
 /** Changes whenever what the item would make changes, so an old result is never shown for a new prompt. */
 export const itemSignature = (item: CreativeItem, refs: readonly string[]): string =>
-  JSON.stringify([item.id, item.kind, item.prompt, item.aspect, creativeModel(item.kind, item.model).id, item.kind === "video" ? item.from : refs]);
+  JSON.stringify([item.id, item.kind, item.prompt, item.aspect, creativeModel(item.kind, item.model).id, item.override ?? null, item.kind === "video" ? item.from : refs]);
+
+const toolHas = (toolId: RunSpec["toolId"], slug: string) => Boolean(getFalTool(toolId)?.models.some((m) => m.slug === slug));
 
 /**
- * The tool run that makes one item, with the model the agent chose for it.
- * With reference images an image goes through that model's edit model (or
- * Nano Banana Pro Edit when it has none); a video animates the image it
- * names, so it needs that image's URL.
+ * The tool run that makes one item. The model is the one the user set on the
+ * card, else the one the agent chose. With reference images an image goes
+ * through an edit model (the chosen one's, or Nano Banana Pro Edit); a video
+ * animates the image it names, so it needs that image's URL.
  */
 export function runSpecFor(item: CreativeItem, refs: readonly string[], sourceUrl?: string | null): RunSpec {
   const choice = creativeModel(item.kind, item.model);
-  if (item.kind === "video") {
-    const values = fitValues("image-to-video", choice.slug, { ...choice.preset, prompt: item.prompt }, item.aspect);
-    return { toolId: "image-to-video", model: choice.slug, values: { ...values, ...(sourceUrl ? { image: sourceUrl } : {}) } };
+  const toolId: RunSpec["toolId"] = item.kind === "video" ? "image-to-video" : refs.length ? "ai-image-editor" : "ai-image-generator";
+  let slug = item.kind === "video" || !refs.length ? choice.slug : (choice.editSlug ?? DEFAULT_EDIT_SLUG);
+  let base: Values = item.kind === "image" && refs.length && !choice.editSlug ? creativeModel("image", undefined).preset : choice.preset;
+  if (item.override && toolHas(toolId, item.override.model)) {
+    slug = item.override.model;
+    base = item.override.values as Values;
   }
-  if (refs.length) {
-    const slug = choice.editSlug ?? DEFAULT_EDIT_SLUG;
-    const preset = choice.editSlug ? choice.preset : creativeModel("image", undefined).preset;
-    return { toolId: "ai-image-editor", model: slug, values: { ...fitValues("ai-image-editor", slug, { ...preset, prompt: item.prompt }, item.aspect), images: [...refs] } };
-  }
-  return { toolId: "ai-image-generator", model: choice.slug, values: fitValues("ai-image-generator", choice.slug, { ...choice.preset, prompt: item.prompt }, item.aspect) };
+  const values = fitValues(toolId, slug, { ...base, prompt: item.prompt }, item.aspect);
+  if (toolId === "image-to-video") return { toolId, model: slug, values: { ...values, ...(sourceUrl ? { image: sourceUrl } : {}) } };
+  if (toolId === "ai-image-editor") return { toolId, model: slug, values: { ...values, images: [...refs] } };
+  return { toolId, model: slug, values };
 }
 
 /** The shape the item will come out in: the planned one, or the nearest the model offers. */

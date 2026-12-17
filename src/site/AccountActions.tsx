@@ -19,7 +19,7 @@ export function AccountActions({ compact = false }: { compact?: boolean }) {
   }
   return (
     <div className="flex items-center gap-1.5">
-      <Button asChild variant="ghost" size={compact ? "sm" : "md"} className={compact ? "" : "hidden sm:inline-flex"}>
+      <Button asChild variant="ghost" size={compact ? "sm" : "md"} className={compact ? "" : "px-2.5 sm:px-4"}>
         <Link href="/login">Sign in</Link>
       </Button>
       <Button asChild size={compact ? "sm" : "md"}>

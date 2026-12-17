@@ -1,13 +1,14 @@
 "use client";
 
-import { Download, Film, ImageIcon, Play, RotateCcw } from "lucide-react";
+import { ChevronDown, Download, Film, ImageIcon, Play, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { CreativeItem } from "@/lib/creative/planner";
 import { Spinner } from "@/ui/feedback";
 import { useToolRun } from "../tools/useToolRun";
 import { formatCoins } from "./price";
-import { creativeModel, creativeModelsFor } from "@/lib/creative/models";
-import { itemAspect, runSpecFor } from "./run-spec";
+import { creativeModel } from "@/lib/creative/models";
+import { RunSettings, runModel, type RunChoice } from "../tools/RunSettings";
+import { itemAspect, runSpecFor, type CreativePrices } from "./run-spec";
 import { VideoPlayer } from "@/ui/player/VideoPlayer";
 
 export interface ItemResult {
@@ -25,12 +26,16 @@ interface ItemCardProps {
   /** Bumped by "Make all": the card starts once its inputs are ready. */
   startToken: number;
   onDone: (url: string) => void;
-  /** Switches the model that makes this item. */
-  onModel: (model: string) => void;
+  prices: CreativePrices;
+  /** Whether the settings panel is open. Held by the studio: a settings change remounts the card. */
+  settingsOpen: boolean;
+  onToggleSettings: () => void;
+  /** Sets the model and settings that make this item. */
+  onOverride: (choice: RunChoice) => void;
 }
 
 /** One planned image or video: its prompt, price and state, and the run that makes it. */
-export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, startToken, onDone, onModel }: ItemCardProps) {
+export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, startToken, onDone, prices, settingsOpen, onToggleSettings, onOverride }: ItemCardProps) {
   const { job, error, submitting, run, topUpAndRetry } = useToolRun(runSpecFor(item, refs).toolId);
   const handled = useRef(0);
   const working = submitting || job?.status === "running" || job?.status === "queued";
@@ -56,8 +61,13 @@ export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, star
   }, [finished, onDone]);
 
   const Icon = item.kind === "video" ? Film : ImageIcon;
+  const spec = runSpecFor(item, refs);
+  const specModel = runModel(spec.toolId, spec.model);
   const choice = creativeModel(item.kind, item.model);
   const aspect = itemAspect(item, refs);
+  const table = spec.toolId === "image-to-video" ? prices.video : spec.toolId === "ai-image-editor" ? prices.edit : prices.image;
+  // The settings panel edits everything but what the plan fills in.
+  const settingValues = Object.fromEntries(Object.entries(spec.values).filter(([k]) => !["prompt", "image", "images", "aspect", "count"].includes(k)));
   return (
     <li className="grid content-start gap-3 rounded-feature border border-line bg-surface p-3 shadow-1">
       <div className="relative overflow-hidden rounded-panel bg-surface-2 ring-1 ring-line" style={{ aspectRatio: aspect.replace(":", " / ") }}>
@@ -92,22 +102,27 @@ export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, star
         <p className="line-clamp-3 text-[13px] leading-snug text-ink-3">{item.prompt}</p>
         {item.kind === "video" && sourceTitle ? <p className="text-[12px] text-ink-3">Animates: {sourceTitle}</p> : null}
       </div>
-      <label className="grid gap-1">
-        <span className="sr-only">Model for {item.title}</span>
-        <select
-          value={choice.id}
-          onChange={(e) => onModel(e.target.value)}
+      <div className="grid gap-2 rounded-panel bg-surface-2/70 p-2">
+        <button
+          type="button"
+          aria-expanded={settingsOpen}
+          onClick={onToggleSettings}
           disabled={working}
-          className="h-9 w-full rounded-[8px] border border-line bg-surface-2 px-2.5 text-[13px] font-medium text-ink hover:border-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-45"
+          className="flex items-center gap-2 rounded-[8px] px-1.5 py-1 text-left transition-colors hover:bg-surface disabled:opacity-45"
         >
-          {creativeModelsFor(item.kind).map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-        <span className="text-[12px] leading-snug text-ink-3">{choice.bestFor}</span>
-      </label>
+          <SlidersHorizontal className="size-3.5 shrink-0 text-ink-3" aria-hidden="true" />
+          <span className="grid min-w-0 flex-1">
+            <span className="truncate text-[13px] font-semibold">{specModel?.label ?? choice.label}</span>
+            <span className="truncate text-[11.5px] text-ink-3">{item.override ? "Your settings" : choice.bestFor}</span>
+          </span>
+          <ChevronDown className={`size-4 shrink-0 text-ink-3 transition-transform ${settingsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+        </button>
+        {settingsOpen ? (
+          <div className="px-1.5 pb-1.5">
+            <RunSettings toolId={spec.toolId} prices={table} choice={{ model: spec.model, values: settingValues }} onChange={onOverride} hide={["aspect", "count"]} disabled={working} />
+          </div>
+        ) : null}
+      </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {output ? (
           <>

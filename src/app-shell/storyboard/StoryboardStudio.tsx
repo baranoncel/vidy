@@ -9,19 +9,20 @@ import { STORYBOARD_ASPECTS, STORYBOARD_STYLES, storyboardPrompt, type Storyboar
 import { Button } from "@/ui/button";
 import { Segmented } from "@/ui/controls";
 import { Notice, Progress, Spinner } from "@/ui/feedback";
-import { Field, Input, Textarea } from "@/ui/field";
+import { Field, Textarea } from "@/ui/field";
 import { formatCoins, runCoins } from "../creative/price";
 import { usePlanner } from "../creative/usePlanner";
 import { MediaInput, type MediaItem } from "../tools/MediaInput";
 import { useToolRun } from "../tools/useToolRun";
-import { PanelCard } from "./PanelCard";
+import { ShotFrame } from "./ShotFrame";
 import { splitGrid, type Panel } from "./split-grid";
 import { StoryboardEmpty } from "./StoryboardEmpty";
 
 const STORE_KEY = "vidy.storyboard.v1";
 const DRAW_MODEL = "fal-ai/nano-banana-pro";
 const DRAW_EDIT_MODEL = "fal-ai/nano-banana-pro/edit";
-const RESOLUTION = "2K";
+const RESOLUTIONS = ["2K", "4K"] as const;
+type Resolution = (typeof RESOLUTIONS)[number];
 const IDEAS = [
   "A lost robot finds its way home through a rainy neon city",
   "A barista opens her tiny coffee shop at dawn, first customer to closing time",
@@ -48,6 +49,7 @@ export function StoryboardStudio({ drawPrices, animatePrices, planCoins }: Story
   const [idea, setIdea] = useState("");
   const [style, setStyle] = useState<StoryboardStyleId>("cinematic");
   const [aspect, setAspect] = useState<StoryboardAspect>("16:9");
+  const [resolution, setResolution] = useState<Resolution>("2K");
   const [refs, setRefs] = useState<MediaItem[]>([]);
   const [plan, setPlan] = useState<StoryboardPlan | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
@@ -120,8 +122,8 @@ export function StoryboardStudio({ drawPrices, animatePrices, planCoins }: Story
     const tool = getFalTool("ai-storyboard");
     if (!tool) return null;
     const model = getToolModel(tool, drawModelSlug);
-    return runCoins(drawPrices, model, { aspect, resolution: RESOLUTION });
-  }, [drawPrices, drawModelSlug, aspect]);
+    return runCoins(drawPrices, model, { aspect, resolution });
+  }, [drawPrices, drawModelSlug, aspect, resolution]);
 
   const drawing = draw.submitting || draw.job?.status === "running" || draw.job?.status === "queued";
 
@@ -136,7 +138,7 @@ export function StoryboardStudio({ drawPrices, animatePrices, planCoins }: Story
   const drawSheet = () => {
     if (!plan) return;
     const prompt = storyboardPrompt({ shots: plan.shots, cast: plan.cast, style, aspect, references: readyRefs.length });
-    const values = { prompt, aspect, resolution: RESOLUTION, ...(readyRefs.length ? { images: readyRefs.map((r) => r.url!) } : {}) };
+    const values = { prompt, aspect, resolution, ...(readyRefs.length ? { images: readyRefs.map((r) => r.url!) } : {}) };
     setSheet(null);
     void draw.run(drawModelSlug, values);
   };
@@ -234,34 +236,80 @@ export function StoryboardStudio({ drawPrices, animatePrices, planCoins }: Story
             <>
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">Shot list</p>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">{sheetUrl ? "Your storyboard" : "Shot list"}</p>
                   <h2 className="h3 mt-1">{plan.title}</h2>
                 </div>
-                <button type="button" onClick={startOver} className="text-sm text-ink-3 underline underline-offset-4 hover:text-ink">
-                  Start over
-                </button>
+                <div className="flex items-center gap-4">
+                  {sheetUrl && !drawing ? (
+                    <a href={sheetUrl} download="storyboard.png" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 underline underline-offset-4 hover:text-ink">
+                      <Download className="size-4" aria-hidden="true" /> Whole sheet
+                    </a>
+                  ) : null}
+                  <button type="button" onClick={startOver} className="text-sm text-ink-3 underline underline-offset-4 hover:text-ink">
+                    Start over
+                  </button>
+                </div>
               </div>
 
-              <Field label="Cast and setting" htmlFor="sb-cast" hint="Kept the same in every panel.">
-                <Textarea id="sb-cast" rows={3} maxLength={900} value={plan.cast} onChange={(e) => setPlan({ ...plan, cast: e.target.value })} disabled={drawing} />
-              </Field>
+              <label className="grid gap-1 rounded-panel bg-surface-2/60 px-3 py-2.5">
+                <span className="px-2 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">Cast and setting, kept the same in every frame</span>
+                <textarea
+                  rows={2}
+                  maxLength={900}
+                  value={plan.cast}
+                  onChange={(e) => setPlan({ ...plan, cast: e.target.value })}
+                  disabled={drawing}
+                  className="w-full resize-none rounded-[8px] border border-transparent bg-transparent px-2 py-1 text-[13.5px] leading-relaxed [field-sizing:content] hover:border-line focus:border-ink-3 focus:bg-surface focus:outline-none"
+                />
+              </label>
 
-              <ol className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-                {plan.shots.map((shot, i) => (
-                  <li key={i} className="grid gap-2 rounded-panel border border-line bg-surface p-3 shadow-1 focus-within:border-ink-3">
-                    <div className="flex items-center gap-2">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink font-mono text-[11px] font-semibold text-ink-inverse">{i + 1}</span>
-                      <Input aria-label={`Panel ${i + 1} camera`} value={shot.camera} maxLength={120} onChange={(e) => editShot(i, { camera: e.target.value })} disabled={drawing} className="h-8 text-[13px]" />
-                    </div>
-                    <Textarea aria-label={`Panel ${i + 1} action`} rows={3} maxLength={400} value={shot.action} onChange={(e) => editShot(i, { action: e.target.value })} disabled={drawing} className="text-[13px]" />
-                  </li>
-                ))}
+              {drawing ? (
+                <div className="grid gap-2 rounded-panel border border-line bg-surface px-4 py-3">
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <Clapperboard className="size-4" aria-hidden="true" /> Drawing nine frames, usually under a minute
+                  </p>
+                  <Progress value={null} label="Drawing the storyboard" />
+                </div>
+              ) : null}
+              {cutError ? <Notice tone="danger">{cutError}</Notice> : null}
+              {sheetUrl && !drawing && !panels.length && !cutError ? (
+                <p className="flex items-center gap-2 text-sm text-ink-3">
+                  <Spinner /> Cutting the sheet into frames
+                </p>
+              ) : null}
+
+              <ol data-lightbox-group className="grid gap-x-4 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+                {plan.shots.map((shot, i) => {
+                  const panel = sheetUrl && !drawing ? (panels[i] ?? null) : null;
+                  return (
+                    <ShotFrame
+                      key={panel?.url ?? `shot-${i}`}
+                      index={i}
+                      shot={shot}
+                      aspect={aspect}
+                      panel={panel}
+                      savedClip={(panel && sheetUrl && clips[sheetUrl]?.[i]) || null}
+                      prices={animatePrices}
+                      locked={drawing}
+                      onEdit={(patch) => editShot(i, patch)}
+                      onClip={(clip) => saveClip(i, clip)}
+                    />
+                  );
+                })}
               </ol>
+              {panels.length && !drawing ? (
+                <p className="flex items-center gap-1.5 text-[13px] text-ink-3">
+                  <ArrowRight className="size-3.5" aria-hidden="true" /> Hover a frame to enlarge, download or animate it. Pick any video model, its length and quality; the price updates as you choose.
+                </p>
+              ) : null}
 
               <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-feature border border-line bg-surface/95 p-3 pl-4 shadow-2 backdrop-blur">
-                <p className="text-sm text-ink-2">
-                  Nano Banana Pro draws all nine panels in one 2K sheet{readyRefs.length ? `, using your ${readyRefs.length} reference image${readyRefs.length > 1 ? "s" : ""}` : ""}.
-                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Segmented label="Sheet quality" value={resolution} onValueChange={setResolution} options={RESOLUTIONS.map((r) => ({ value: r, label: r }))} />
+                  <p className="text-sm text-ink-2">
+                    Nano Banana Pro draws all nine panels in one {resolution} sheet{readyRefs.length ? `, using your ${readyRefs.length} reference image${readyRefs.length > 1 ? "s" : ""}` : ""}.
+                  </p>
+                </div>
                 <Button type="button" variant="signal" size="lg" className="shine" onClick={drawSheet} disabled={drawing || uploading || drawCoins === null || plan.shots.some((s) => !s.action.trim())}>
                   {drawing ? <Spinner /> : <Sparkles />}
                   {drawing ? "Drawing..." : sheetUrl ? "Draw again" : "Draw the storyboard"}
@@ -289,41 +337,6 @@ export function StoryboardStudio({ drawPrices, animatePrices, planCoins }: Story
                 <Notice tone="danger" title="The drawing failed">
                   Your computational credits were refunded. Edit a shot or try again.
                 </Notice>
-              ) : null}
-              {drawing ? (
-                <div className="grid gap-3 rounded-feature border border-line bg-surface p-6">
-                  <p className="flex items-center gap-2 font-medium">
-                    <Clapperboard className="size-4" aria-hidden="true" /> Drawing nine panels
-                  </p>
-                  <Progress value={null} label="Drawing the storyboard" />
-                  <p className="text-sm text-ink-3">This usually takes under a minute. You can keep editing the shots for the next version.</p>
-                </div>
-              ) : null}
-
-              {sheetUrl && !drawing ? (
-                <div className="grid gap-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="h3">Your frames</h2>
-                    <a href={sheetUrl} download="storyboard.png" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 underline underline-offset-4 hover:text-ink">
-                      <Download className="size-4" aria-hidden="true" /> Whole sheet
-                    </a>
-                  </div>
-                  {cutError ? <Notice tone="danger">{cutError}</Notice> : null}
-                  {panels.length ? (
-                    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                      {panels.map((p, i) => (
-                        <PanelCard key={p.url} index={i} url={p.url} blob={p.blob} action={plan.shots[i]?.action ?? ""} aspect={aspect} prices={animatePrices} savedClip={(sheetUrl && clips[sheetUrl]?.[i]) || null} onClip={(clip) => saveClip(i, clip)} />
-                      ))}
-                    </ul>
-                  ) : !cutError ? (
-                    <p className="flex items-center gap-2 text-sm text-ink-3">
-                      <Spinner /> Cutting the sheet into frames
-                    </p>
-                  ) : null}
-                  <p className="flex items-center gap-1.5 text-[13px] text-ink-3">
-                    <ArrowRight className="size-3.5" aria-hidden="true" /> Animate makes a 5 second clip from the frame with Kling 4.0 Flash, with sound.
-                  </p>
-                </div>
               ) : null}
             </>
           )}

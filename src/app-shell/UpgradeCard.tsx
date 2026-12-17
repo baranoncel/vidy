@@ -58,7 +58,7 @@ export function UpgradeCard({ plan, fromPrice, fromRegular, discount }: UpgradeC
       <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full bg-signal/30 blur-2xl" />
       <div className="relative flex items-center justify-between gap-2">
         <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/80">Free plan</span>
-        <span className="tabular text-[11.5px] text-white/60">{balance === null ? "" : `${balance.toLocaleString("en-US")} credits`}</span>
+        <span className="tabular text-[11.5px] text-white/60">{balance === null ? "" : `${balance.toLocaleString("en-US")} computational credits`}</span>
       </div>
       <p className="relative grid leading-none">
         <span className="text-[34px] font-black uppercase tracking-[-0.04em] text-signal">{discount}% off</span>

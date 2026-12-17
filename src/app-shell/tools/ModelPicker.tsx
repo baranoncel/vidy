@@ -70,7 +70,7 @@ export function ModelPicker({ models, prices, value, onChange, disabled }: Model
               >
                 <input
                   type="radio"
-                  name="model"
+                  name={listId}
                   value={m.slug}
                   checked={checked}
                   onChange={() => {

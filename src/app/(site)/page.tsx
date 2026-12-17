@@ -226,7 +226,7 @@ function ToolIndex() {
 
 /** Who each plan is for, without credit amounts (those live on the pricing page). */
 const PLAN_FIT: Record<(typeof PLAN_ORDER)[number], string> = {
-  free: "Starter credits to try every tool",
+  free: "Starter computational credits to try every tool",
   starter: "For trying ideas every month",
   creator: "For regular video and image work",
   studio: "For heavy video generation",

@@ -78,7 +78,7 @@ export function PlanSection({ onClose }: { onClose: () => void }) {
                 </Button>
               ) : null}
               <Button type="button" size="sm" variant={subscribed ? "outline" : "signal"} onClick={topUp}>
-                {subscribed ? "Buy more credits" : "See plans"}
+                {subscribed ? "Buy more computational credits" : "See plans"}
               </Button>
               <Button asChild size="sm" variant="ghost">
                 <Link href="/app/billing" onClick={onClose}>

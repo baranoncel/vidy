@@ -24,7 +24,12 @@ async function structured<T>(name: string, schema: Record<string, unknown>, pars
 
 /* Storyboard ----------------------------------------------------------------- */
 
-const ShotSchema = z.object({ action: z.string().min(1).max(400), camera: z.string().max(120) });
+const ShotSchema = z.object({
+  action: z.string().min(1).max(400),
+  camera: z.string().max(120),
+  /** What moves when the frame is animated. Older saved plans have none. */
+  motion: z.string().max(400).optional(),
+});
 const StoryboardPlanSchema = z.object({
   title: z.string().min(1).max(80),
   cast: z.string().max(900),
@@ -46,10 +51,15 @@ const STORYBOARD_JSON = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["action", "camera"],
+        required: ["action", "camera", "motion"],
         properties: {
           action: { type: "string", description: "What is visible in this one frame, in one or two concrete sentences. Name the characters as in the cast." },
           camera: { type: "string", description: "Framing and angle only, e.g. 'wide shot, eye level' or 'close-up, low angle'. Never the panel shape or aspect ratio." },
+          motion: {
+            type: "string",
+            description:
+              "For animating this frame into a 5-second clip: what moves from the very first second (people, hands, objects, light, weather) and one camera move, in one or two sentences. Motion only, no description of how things look.",
+          },
         },
       },
     },
@@ -61,6 +71,7 @@ Rules:
 - Every shot is one still frame a camera could take. Describe only what is visible: people, action, setting, light. No sounds, no dialogue, no text on screen.
 - Vary the framing across the nine shots (wide, medium, close-up, over the shoulder, insert detail) so the sheet reads like a real storyboard.
 - Keep the same characters, outfits and places throughout and describe them once in the cast paragraph.
+- For each shot also write its motion: the action that plays out over five seconds from that frame, starting at once, plus one camera move (push in, pan, handheld drift, orbit). Clear, continuous movement, never a held pose.
 - Use plain, concrete words. Never name real celebrities, brands you were not given, or copyrighted characters.
 - Write in English even if the idea is in another language.`;
 
@@ -84,6 +95,8 @@ const ItemSchema = z.object({
   from: z.string().max(24),
   /** The creative model id (see ./models) that makes this item. Older saved plans have none. */
   model: z.string().max(40).optional(),
+  /** Model and settings the user set on the card; the browser only, never written by the planner. */
+  override: z.object({ model: z.string(), values: z.record(z.string(), z.unknown()) }).optional(),
 });
 const CreativePlanSchema = z.object({
   reply: z.string().min(1).max(700),

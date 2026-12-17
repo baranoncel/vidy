@@ -103,7 +103,7 @@ export function PlanPicker({ plans, selected, onSelect, onBuy, busy, shortBy }: 
 
 function CompareTable({ plans }: { plans: PlanOffer[] }) {
   const rows = [
-    { label: "Credits a month", cell: (p: PlanOffer) => `${Math.floor(p.monthlyCoins / 1000)}k credits a month` },
+    { label: "Computational credits a month", cell: (p: PlanOffer) => `${Math.floor(p.monthlyCoins / 1000)}k computational credits` },
     ...plans[0].perks.map((_, i) => ({ label: "", cell: (p: PlanOffer) => p.perks[i] })),
   ];
   return (

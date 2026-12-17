@@ -58,6 +58,7 @@ export function CreativeStudio({ prices, planCoins }: CreativeStudioProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [items, setItems] = useState<CreativeItem[]>([]);
   const [results, setResults] = useState<Record<string, ItemResult>>({});
+  const [openSettings, setOpenSettings] = useState<ReadonlySet<string>>(new Set());
   const [draft, setDraft] = useState("");
   const [refs, setRefs] = useState<MediaItem[]>([]);
   const [startToken, setStartToken] = useState(0);
@@ -111,7 +112,11 @@ export function CreativeStudio({ prices, planCoins }: CreativeStudioProps) {
       return;
     }
     setMessages([...history, { role: "user", text: brief }, { role: "agent", text: plan.reply }]);
-    setItems(plan.items);
+    // Keep the user's settings on items the agent left as they were.
+    setItems((prev) => plan.items.map((next) => {
+      const before = prev.find((x) => x.id === next.id);
+      return before?.override && before.kind === next.kind && before.model === next.model ? { ...next, override: before.override } : next;
+    }));
   };
 
   const makeAll = async () => {
@@ -242,12 +247,15 @@ export function CreativeStudio({ prices, planCoins }: CreativeStudioProps) {
                     done={resultOf(item)}
                     startToken={startToken}
                     onDone={(url) => onDone(sig, url)}
-                    onModel={(model) => setItems((all) => all.map((x) => (x.id === item.id ? { ...x, model } : x)))}
+                    prices={prices}
+                    settingsOpen={openSettings.has(item.id)}
+                    onToggleSettings={() => setOpenSettings((open) => (open.has(item.id) ? new Set([...open].filter((id) => id !== item.id)) : new Set([...open, item.id])))}
+                    onOverride={(override) => setItems((all) => all.map((x) => (x.id === item.id ? { ...x, override } : x)))}
                   />
                 );
               })}
             </ul>
-            <p className="text-[13px] text-ink-3">The agent picks the model for each item from your brief. Change it on any card. Each price is shown before it runs; failed runs are refunded.</p>
+            <p className="text-[13px] text-ink-3">The agent picks the model for each item from your brief. Open Model and settings on any card to change the model, quality, length or sound; the price follows. Each price is shown before it runs; failed runs are refunded.</p>
           </>
         )}
       </section>

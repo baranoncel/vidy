@@ -16,7 +16,7 @@ export type SettingsTab = "profile" | "security" | "plan" | "appearance" | "acco
 const TABS: { id: SettingsTab; label: string; icon: LucideIcon }[] = [
   { id: "profile", label: "Profile", icon: User },
   { id: "security", label: "Sign-in and security", icon: ShieldCheck },
-  { id: "plan", label: "Plan and credits", icon: CreditCard },
+  { id: "plan", label: "Plan and computational credits", icon: CreditCard },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "account", label: "Account", icon: TriangleAlert },
 ];

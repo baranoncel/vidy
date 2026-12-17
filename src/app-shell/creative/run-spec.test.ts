@@ -92,4 +92,19 @@ describe("creative run specs", () => {
   it("the signature changes with the model", () => {
     expect(itemSignature({ ...image, model: "flux" }, [])).not.toBe(itemSignature({ ...image, model: "krea" }, []));
   });
+
+  it("uses the model and settings set on the card, and they change the price", () => {
+    const override = { model: "fal-ai/veo3.1/fast/image-to-video", values: { duration: "4s", audio: false } };
+    const spec = runSpecFor({ ...video, override }, [], OUT);
+    expect(spec).toMatchObject({ model: "fal-ai/veo3.1/fast/image-to-video", values: { duration: "4s", audio: false, image: OUT, prompt: video.prompt } });
+    expect(validates(spec).errors).toEqual({});
+    const prices = { image: [], edit: [], video: [{ slug: "fal-ai/veo3.1/fast/image-to-video", unit: "per_second", unitPriceUsd: 0.1 }] };
+    const short = itemCoins({ ...video, override }, [], prices)!;
+    const long = itemCoins({ ...video, override: { ...override, values: { duration: "8s", audio: false } } }, [], prices)!;
+    expect(long).toBeGreaterThan(short);
+  });
+
+  it("ignores card settings for a model the item's tool does not have", () => {
+    expect(runSpecFor({ ...image, override: { model: "fal-ai/veo3.1/fast/image-to-video", values: {} } }, []).model).toBe("fal-ai/nano-banana-pro");
+  });
 });
