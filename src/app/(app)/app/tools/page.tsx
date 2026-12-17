@@ -2,13 +2,18 @@ import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { appFalTools, TOOL_CATEGORIES } from "@/content/tools";
+import { generatorPath } from "@/lib/tools/generator";
 import { EmptyState } from "@/ui/feedback";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "AI tools", robots: { index: false, follow: false } };
 
 export default function AppToolsPage() {
-  const tools = appFalTools();
+  // The video and image methods all open one generator each, so each generator is listed once.
+  const seen = new Set<string>();
+  const tools = appFalTools()
+    .map((t) => ({ ...t, href: generatorPath(t.runner.toolId) ?? `/app/tools/${t.slug}` }))
+    .filter((t) => !seen.has(t.href) && seen.add(t.href));
   const groups = TOOL_CATEGORIES.map((c) => ({ category: c, tools: tools.filter((t) => t.category === c.id) })).filter((g) => g.tools.length);
 
   return (
@@ -32,7 +37,7 @@ export default function AppToolsPage() {
               {list.map((t) => (
                 <li key={t.slug}>
                   <Link
-                    href={`/app/tools/${t.slug}`}
+                    href={t.href}
                     className="group grid h-full gap-1.5 rounded-panel border border-line bg-surface p-4 transition-[box-shadow,border-color] hover:border-line-strong hover:shadow-2"
                   >
                     <span className="flex items-center justify-between gap-2 font-medium">

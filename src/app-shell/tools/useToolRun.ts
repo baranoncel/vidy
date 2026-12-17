@@ -68,13 +68,14 @@ export function useToolRun(toolId: string, onSettled?: () => void) {
   );
 
   const run = useCallback(
-    async (model: string, values: Values) => {
+    /** toolOverride sends the run to another tool, for the generator that picks its endpoint per run. */
+    async (model: string, values: Values, toolOverride?: string) => {
       setError(null);
       if (!(await requireAuth(SIGN_IN_REASON))) return;
       setSubmitting(true);
       try {
         const send = () =>
-          fetch(`/api/tools/${toolId}/run`, {
+          fetch(`/api/tools/${toolOverride ?? toolId}/run`, {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ model, values }),

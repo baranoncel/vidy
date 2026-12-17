@@ -36,7 +36,7 @@ describe("showcase", () => {
   it("reruns with the same model and prompt", () => {
     const href = showcaseHref(SHOWCASE[0]);
     const q = new URLSearchParams(href.split("?")[1]);
-    expect(href.startsWith(`/app/tools/${SHOWCASE[0].toolSlug}?`)).toBe(true);
+    expect(href.startsWith("/app/video?")).toBe(true);
     expect(q.get("model")).toBe(SHOWCASE[0].model);
     expect(q.get("prompt")).toBe(SHOWCASE[0].prompt);
   });

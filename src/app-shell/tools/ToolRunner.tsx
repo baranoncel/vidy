@@ -32,7 +32,7 @@ interface ToolRunnerProps {
   examples?: RunnerExample[];
 }
 
-function ScalarField({ field, value, onChange, error, disabled }: { field: Exclude<ToolField, { kind: "media" }>; value: Values[string]; onChange: (v: Values[string]) => void; error?: string; disabled: boolean }) {
+export function ScalarField({ field, value, onChange, error, disabled }: { field: Exclude<ToolField, { kind: "media" }>; value: Values[string]; onChange: (v: Values[string]) => void; error?: string; disabled: boolean }) {
   const id = `f-${field.name}`;
   switch (field.kind) {
     case "prompt": {

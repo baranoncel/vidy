@@ -1,6 +1,8 @@
 import { FAL_TOOLS, getToolModel, type Values } from "@/lib/tools/fal-tools";
+import { generatorPath } from "@/lib/tools/generator";
 import { ALL_MEDIA, showcaseHref, showcaseItem, showcaseMedia, type ShowcaseItem } from "./showcase";
 import { CATALOG_TEMPLATES } from "./template-catalog";
+import { TEMPLATE_RUN_PROMPTS } from "./template-catalog/run-prompts";
 import type { TemplateCategoryId } from "./template-categories";
 
 /**
@@ -305,8 +307,13 @@ export function spreadAcrossCategories(list: Template[], n: number): Template[] 
   return out;
 }
 
+/** "Use template": the generator, set up with the template's pictures, for generator runs; the tool itself for the rest. */
 export function templateHref(t: Template): string {
-  return showcaseHref(templatePreview(t));
+  const item = templatePreview(t);
+  const path = generatorPath(item.toolId);
+  if (path) return `${path}?template=${encodeURIComponent(t.slug)}`;
+  const runPrompt = TEMPLATE_RUN_PROMPTS[t.slug];
+  return showcaseHref(runPrompt ? { ...item, prompt: runPrompt } : item);
 }
 
 /** Templates whose preview exists, in catalog order; used to keep the catalog honest in tests. */

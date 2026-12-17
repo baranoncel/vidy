@@ -5,18 +5,12 @@ import type { QueryParams } from "@/lib/tools/prefill";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "AI image generator", robots: { index: false, follow: false } };
 
-const METHODS = [
-  { toolId: "ai-image-generator", label: "Create", hint: "A new image from a prompt" },
-  { toolId: "ai-image-editor", label: "Edit", hint: "Change an image with words" },
-];
-
 export default async function ImageStudio({ searchParams }: { searchParams: Promise<QueryParams> }) {
   return (
     <GeneratorStudio
-      path="/app/image"
+      kind="image"
       title="AI image generator"
-      lead="Create a new image or change one you have, with the newest image models. The price is shown before you generate."
-      methods={METHODS}
+      lead="Write a prompt for a new image, or add your photos, characters and products to change them or put them in a new scene. The price shows before you generate."
       searchParams={await searchParams}
     />
   );

@@ -1,5 +1,6 @@
 import { FAL_TOOLS, getToolModel } from "@/lib/tools/fal-tools";
 import type { ToolRunner } from "./tools/types";
+import { generatorPath } from "@/lib/tools/generator";
 import { prefillQuery } from "@/lib/tools/prefill";
 import { TEMPLATE_MEDIA } from "./template-media";
 import { CATALOG_MEDIA } from "./template-catalog";
@@ -362,5 +363,5 @@ export function showcaseModelLabel(item: ShowcaseItem): string {
 
 /** Opens the same tool with the same model, prompt and settings. */
 export function showcaseHref(item: ShowcaseItem): string {
-  return `/app/tools/${item.toolSlug}?${prefillQuery(item.model, item.prompt ? { ...item.settings, prompt: item.prompt } : item.settings)}`;
+  return `${generatorPath(item.toolId) ?? `/app/tools/${item.toolSlug}`}?${prefillQuery(item.model, item.prompt ? { ...item.settings, prompt: item.prompt } : item.settings)}`;
 }

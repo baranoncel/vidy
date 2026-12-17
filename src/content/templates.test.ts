@@ -39,14 +39,10 @@ describe("templates", () => {
     }
   });
 
-  it("opens the tool with the preview's model and prompt", () => {
-    const t = TEMPLATES[0];
-    const preview = templatePreview(t);
-    const href = templateHref(t);
-    const q = new URLSearchParams(href.split("?")[1]);
-    expect(href.startsWith(`/app/tools/${preview.toolSlug}?`)).toBe(true);
-    expect(q.get("model")).toBe(preview.model);
-    expect(q.get("prompt")).toBe(preview.prompt);
+  it("opens generator templates in the generator, others in their tool", () => {
+    expect(templateHref(TEMPLATES[0])).toBe(`/app/video?template=${TEMPLATES[0].slug}`);
+    const swap = TEMPLATES.find((t) => templatePreview(t).toolId === "face-swap-video")!;
+    expect(templateHref(swap).startsWith(`/app/tools/${templatePreview(swap).toolSlug}?`)).toBe(true);
   });
 
   it("groups by tool and finds by slug", () => {

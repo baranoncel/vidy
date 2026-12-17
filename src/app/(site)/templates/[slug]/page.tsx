@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TEMPLATE_BRINGS, type TemplateBrings } from "@/content/template-catalog/brings";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -52,8 +53,23 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 const inSentence = (name: string) => (/^[A-Z]{2}/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1));
 
 /** The visible how-to steps, also published as HowTo JSON-LD. */
-function steps(t: Template, toolName: string, inputs: ShowcaseItem[]) {
-  const upload = inputs.length
+/** "your product and your creator" */
+function slotList(brings: TemplateBrings): string {
+  return brings.slots.map((s) => s.label.replace(/^Your\b/, "your")).join(" and ");
+}
+
+function steps(t: Template, toolName: string, inputs: ShowcaseItem[], brings: TemplateBrings | undefined) {
+  const upload = brings
+    ? [
+        {
+          name: `Add ${slotList(brings)}`,
+          text:
+            brings.as === "start"
+              ? "Upload your photo and the video starts from it. Leave it empty to run the template as shown."
+              : "Upload a picture for each slot or pick a ready-made character or product. Leave a slot empty and the template uses its own words for it.",
+        },
+      ]
+    : inputs.length
     ? [
         {
           name: inputs.length > 1 ? "Upload your images" : "Upload your image",
@@ -67,7 +83,9 @@ function steps(t: Template, toolName: string, inputs: ShowcaseItem[]) {
   return [
     {
       name: "Open the template",
-      text: `Use this template opens the ${inSentence(toolName)} tool with this model, prompt and settings already filled in.`,
+      text: brings
+        ? `Use this template opens the ${inSentence(toolName)} tool with this model, prompt and settings filled in, plus a slot for ${slotList(brings)}.`
+        : `Use this template opens the ${inSentence(toolName)} tool with this model, prompt and settings already filled in.`,
     },
     ...upload,
     {
@@ -139,7 +157,8 @@ export default async function TemplatePage({ params }: Params) {
   const categoryPath = `/templates/category/${category.id}`;
   const settings = templateSettings(t);
   const coins = await exampleCoins(item.toolId, item.model, templateRunValues(t));
-  const how = steps(t, tool.name, inputs);
+  const brings = TEMPLATE_BRINGS[t.slug];
+  const how = steps(t, tool.name, inputs, brings);
   const related = relatedTemplates(t, 8);
   const path = `/templates/${t.slug}`;
 
@@ -203,7 +222,11 @@ export default async function TemplatePage({ params }: Params) {
                 ) : (
                   "Price shown before you generate"
                 )}
-                {inputs.length ? <span className="block text-white/45">You upload your own {uploadNoun(inputs)} next</span> : null}
+                {brings ? (
+                  <span className="block text-white/45">Add {slotList(brings)} next, or run it as shown</span>
+                ) : inputs.length ? (
+                  <span className="block text-white/45">You upload your own {uploadNoun(inputs)} next</span>
+                ) : null}
               </p>
             </div>
           </div>

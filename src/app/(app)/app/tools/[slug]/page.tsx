@@ -1,12 +1,13 @@
 import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ToolRunner } from "@/app-shell/tools/ToolRunner";
 import { runnerExamples } from "@/content/runner-examples";
 import { appFalTools } from "@/content/tools";
 import { falToolRawPrices } from "@/lib/tool-prices";
 import { getFalTool } from "@/lib/tools/fal-tools";
+import { generatorPath } from "@/lib/tools/generator";
 import { prefillFromQuery, type QueryParams } from "@/lib/tools/prefill";
 import { Notice } from "@/ui/feedback";
 
@@ -24,8 +25,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function AppToolPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<QueryParams> }) {
   const tool = findTool((await params).slug);
   if (!tool) notFound();
+  const query = await searchParams;
+  // Prompt-to-video, image-to-video and the image tools all live in one generator now.
+  const merged = generatorPath(tool.runner.toolId);
+  if (merged) {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) if (typeof v === "string") params.set(k, v);
+    redirect(params.size ? `${merged}?${params}` : merged);
+  }
   const prices = await falToolRawPrices(tool.runner.toolId);
-  const initial = prefillFromQuery(getFalTool(tool.runner.toolId)!, await searchParams);
+  const initial = prefillFromQuery(getFalTool(tool.runner.toolId)!, query);
 
   return (
     <div className="grid gap-8">

@@ -23,7 +23,8 @@ export interface RunnerExample {
 
 const EXAMPLE_LIMIT = 6;
 
-function toExample(item: ShowcaseItem): RunnerExample {
+/** A showcase run as plain example data. */
+export function toExample(item: ShowcaseItem): RunnerExample {
   const media = showcaseMedia(item);
   const slug = item.id.startsWith("t-") ? item.id.slice(2) : null;
   return {

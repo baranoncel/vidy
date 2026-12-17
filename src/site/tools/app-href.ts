@@ -1,8 +1,12 @@
 import type { ToolPage } from "@/content/tools";
+import { generatorPath } from "@/lib/tools/generator";
 
 /** Where a tool page's main button takes the user inside the app. */
 export function appHrefFor(tool: ToolPage): string {
-  if (tool.methods?.length && tool.runner.kind === "fal") return "/app/video";
+  if (tool.runner.kind === "fal") {
+    const merged = generatorPath(tool.runner.toolId);
+    if (merged) return merged;
+  }
   switch (tool.runner.kind) {
     case "fal":
       return `/app/tools/${tool.slug}`;

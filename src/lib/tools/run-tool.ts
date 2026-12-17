@@ -2,6 +2,7 @@ import "server-only";
 import { submitPreparedJob, type SubmitJobResult } from "../jobs";
 import { probeImage } from "../image-probe";
 import { probeMedia } from "../media-probe";
+import { isLibraryUrl } from "@/content/elements";
 import { getFalTool, getToolModel, mediaFields, validateValues, type MediaFrame, type MediaKind, type Measured } from "./fal-tools";
 
 /** Longest input any AI tool accepts, so one upload can't run up a huge bill. */
@@ -76,7 +77,7 @@ export async function submitToolJob(opts: {
   for (const f of mediaFields(model)) {
     const v = values[f.name];
     const urls = Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
-    if (urls.some((u) => !isOwnedMediaUrl(u, opts.userId))) {
+    if (urls.some((u) => !isOwnedMediaUrl(u, opts.userId) && !(f.accept.includes("image") && isLibraryUrl(u)))) {
       throw new ToolInputError({ [f.name]: "Upload the file again." });
     }
     const results = await Promise.all(urls.map((u) => measure(u, f.accept, f.name)));
