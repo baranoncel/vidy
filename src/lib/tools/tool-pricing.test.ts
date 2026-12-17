@@ -25,35 +25,38 @@ describe("topazImageTiles: $0.08 per started 24 MP of output", () => {
   });
 });
 
-describe("topazVideoRate: multiplier on $0.12/s (1080p, 30 fps)", () => {
+describe("topazVideoRate: multiplier on $0.02/s (1080p output, 30 fps)", () => {
+  it("is half for output up to 720p", () => {
+    expect(topazVideoRate(frame(640, 360, 30))).toBe(0.5);
+  });
   it("is 1 for output up to 1080p at 30 fps", () => {
     expect(topazVideoRate(frame(960, 540, 30))).toBe(1);
   });
   it("uses the 4K rate when output passes 1080p", () => {
-    expect(topazVideoRate(frame(1280, 720, 30))).toBeCloseTo(2.6 / 1.2);
+    expect(topazVideoRate(frame(1280, 720, 30))).toBeCloseTo(2.5);
   });
   it("uses the short side, so vertical video is tiered like landscape", () => {
     expect(topazVideoRate(frame(540, 960, 30))).toBe(1);
   });
   it("doubles above 30 fps", () => {
-    expect(topazVideoRate(frame(1920, 1080, 60))).toBeCloseTo((2.6 / 1.2) * 2);
+    expect(topazVideoRate(frame(1920, 1080, 60))).toBeCloseTo(5);
   });
   it("prices 24, 25 and 29.97 fps as 30", () => {
     for (const fps of [24, 25, 29.97]) expect(topazVideoRate(frame(960, 540, fps))).toBe(1);
   });
   it("bills unknown size or rate at the top tier", () => {
-    expect(topazVideoRate(undefined)).toBeCloseTo((2.6 / 1.2) * 2);
+    expect(topazVideoRate(undefined)).toBeCloseTo(5);
     expect(topazVideoRate(frame(960, 540, null))).toBe(2);
   });
-  it("matches fal's example: 10 s of 1080p at 30 fps costs $1.20", () => {
+  it("matches fal's price: 10 s to 1080p at 30 fps costs $0.20", () => {
     const model = getToolModel(FAL_TOOLS["video-upscaler"]);
     const params = model.estimate({}, measured("video", "video", frame(960, 540, 30), 10));
-    expect(estimateFalUsd("per_second", 0.12, params)).toBeCloseTo(1.2);
+    expect(estimateFalUsd("per_second", 0.02, params)).toBeCloseTo(0.2);
   });
-  it("matches fal's example: 10 s of 4K at 60 fps costs $5.20", () => {
+  it("matches fal's price: 10 s to 4K at 60 fps costs $1.00", () => {
     const model = getToolModel(FAL_TOOLS["video-upscaler"]);
     const params = model.estimate({}, measured("video", "video", frame(1920, 1080, 60), 10));
-    expect(estimateFalUsd("per_second", 0.12, params)).toBeCloseTo(5.2);
+    expect(estimateFalUsd("per_second", 0.02, params)).toBeCloseTo(1.0);
   });
 });
 

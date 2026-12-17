@@ -123,16 +123,18 @@ export async function submitPreparedJob(payload: PreparedJob): Promise<SubmitJob
 export async function completeJobFromFal(jobId: string, payload: unknown) {
   const job = await prisma.job.findUnique({ where: { id: jobId } });
   if (!job) throw new Error(`Job ${jobId} not found`);
-  if (job.status === "completed") return job;
+  // A failed job was already refunded: a late fal result must not refund it again.
+  if (job.status === "completed" || job.status === "failed") return job;
 
   if (jobOutputsJson(job.feature)) return completeJsonJob(job, payload);
 
   const sourceUrl = extractOutputUrl(payload, toolMediaOutput(job.feature));
   if (!sourceUrl) {
-    await prisma.job.update({
-      where: { id: jobId },
+    const flipped = await prisma.job.updateMany({
+      where: { id: jobId, status: { in: ["queued", "running"] } },
       data: { status: "failed", errorMessage: "fal returned no output url", completedAt: new Date(), outputJson: payload as object },
     });
+    if (flipped.count !== 1) return null;
     await refundCoins(job.userId, job.estCoins, { jobId, modelSlug: job.modelSlug, notes: "no output url" });
     return null;
   }
@@ -196,10 +198,11 @@ function jobOutputsJson(feature: string): boolean {
 async function completeJsonJob(job: { id: string; userId: string; estCoins: number; modelSlug: string; estFalUsd: number | null }, payload: unknown) {
   const p = payload as { text?: unknown; words?: unknown } | null;
   if (!p || typeof p.text !== "string" || !Array.isArray(p.words)) {
-    await prisma.job.update({
-      where: { id: job.id },
+    const flipped = await prisma.job.updateMany({
+      where: { id: job.id, status: { in: ["queued", "running"] } },
       data: { status: "failed", errorMessage: "fal returned no transcript", completedAt: new Date(), outputJson: (payload ?? {}) as object },
     });
+    if (flipped.count !== 1) return null;
     await refundCoins(job.userId, job.estCoins, { jobId: job.id, modelSlug: job.modelSlug, notes: "no transcript" });
     return null;
   }
@@ -214,11 +217,13 @@ async function completeJsonJob(job: { id: string; userId: string; estCoins: numb
 export async function failJob(jobId: string, message: string) {
   const job = await prisma.job.findUnique({ where: { id: jobId } });
   if (!job) return;
-  if (job.status === "completed" || job.status === "failed") return;
-  await prisma.job.update({
-    where: { id: jobId },
+  // Conditional update: the webhook, the stream poll and GET can all fail the
+  // same job at once. Only the caller that flips it from open to failed refunds.
+  const flipped = await prisma.job.updateMany({
+    where: { id: jobId, status: { in: ["queued", "running"] } },
     data: { status: "failed", errorMessage: message.slice(0, 1000), completedAt: new Date() },
   });
+  if (flipped.count !== 1) return;
   await refundCoins(job.userId, job.estCoins, { jobId, modelSlug: job.modelSlug, notes: message.slice(0, 200) });
 }
 

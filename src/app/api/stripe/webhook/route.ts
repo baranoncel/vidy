@@ -60,24 +60,21 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session, eventId
   const existing = await prisma.paymentEvent.findUnique({ where: { stripeEventId: eventId } });
   if (existing) return;
 
-  await prisma.paymentEvent.create({
-    data: { userId, stripeEventId: eventId, kind: "checkout_completed", data: session as unknown as object },
-  });
-
   // For one-shot bundles, grant coins now. For subscriptions, wait for invoice.payment_succeeded.
-  if (session.mode === "payment") {
-    const bundle = await prisma.bundle.findUnique({ where: { sku } });
+  const bundle = session.mode === "payment" ? await prisma.bundle.findUnique({ where: { sku } }) : null;
+  // The event row and the grant commit together: if the grant failed after the
+  // row was written, Stripe's retry would see the row and the credits would be lost.
+  await prisma.$transaction(async (tx) => {
+    await tx.paymentEvent.create({
+      data: { userId, stripeEventId: eventId, kind: "checkout_completed", data: session as unknown as object },
+    });
     if (bundle) {
-      await postLedger({
-        userId,
-        delta: bundle.coinAmount,
-        reason: "purchase",
-        stripeEventId: eventId,
-        notes: `Bundle ${bundle.sku}`,
+      await tx.coinLedger.create({
+        data: { userId, delta: bundle.coinAmount, reason: "purchase", stripeEventId: eventId, notes: `Bundle ${bundle.sku}` },
       });
-      log.info("coins granted via bundle", { userId, sku, coins: bundle.coinAmount });
     }
-  }
+  });
+  if (bundle) log.info("coins granted via bundle", { userId, sku, coins: bundle.coinAmount });
 }
 
 async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice, eventId: string) {
@@ -88,10 +85,6 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice, eventId: s
   // Idempotency
   const existing = await prisma.paymentEvent.findUnique({ where: { stripeEventId: eventId } });
   if (existing) return;
-
-  await prisma.paymentEvent.create({
-    data: { userId: user.id, stripeEventId: eventId, kind: "invoice_payment_succeeded", data: invoice as unknown as object },
-  });
 
   // Subscription invoice → grant tier's monthly coin allowance + set plan to the sub sku.
   // Stripe API v2025+ moved subscription off the top-level Invoice; fall back across versions.
@@ -116,13 +109,21 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice, eventId: s
     return;
   }
 
-  await prisma.user.update({ where: { id: user.id }, data: { plan: bundle.sku } });
-  await postLedger({
-    userId: user.id,
-    delta: bundle.coinAmount,
-    reason: "purchase",
-    stripeEventId: eventId,
-    notes: `Subscription cycle ${bundle.sku} → ${bundle.coinAmount} coins`,
+  // Event row, plan and grant commit together (see handleCheckoutCompleted).
+  await prisma.$transaction(async (tx) => {
+    await tx.paymentEvent.create({
+      data: { userId: user.id, stripeEventId: eventId, kind: "invoice_payment_succeeded", data: invoice as unknown as object },
+    });
+    await tx.user.update({ where: { id: user.id }, data: { plan: bundle.sku } });
+    await tx.coinLedger.create({
+      data: {
+        userId: user.id,
+        delta: bundle.coinAmount,
+        reason: "purchase",
+        stripeEventId: eventId,
+        notes: `Subscription cycle ${bundle.sku} → ${bundle.coinAmount} coins`,
+      },
+    });
   });
   log.info("subscription coins granted", { userId: user.id, sku: bundle.sku, coins: bundle.coinAmount });
 }

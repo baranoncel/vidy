@@ -139,5 +139,5 @@ export const DOCUMENTED_PRICES: Record<string, { unit: FalUnit; unitPriceUsd: nu
   "fal-ai/stable-audio-3/medium/text-to-audio": usd("$0.0376 per track"),
   "fal-ai/flux-2-lora-gallery/multiple-angles": usd("$0.021 per processed megapixel (input resized to 1 MP, plus output)"),
   "topaz/upscale/image/precision": { unit: "per_image", unitPriceUsd: 0.08, rule: "$0.08 per started 24 MP of output" },
-  "topaz/upscale/video/precision": { unit: "per_second", unitPriceUsd: 0.12, rule: "$1.20 per 10 s at 1080p/30 fps; 4K and 60 fps cost more" },
+  "topaz/upscale/video/precision": { unit: "per_second", unitPriceUsd: 0.02, rule: "$0.20 per 10 s at 1080p/30 fps output; $0.10 at 720p, $0.50 at 4K, 60 fps doubles" },
 };

@@ -31,7 +31,7 @@ const PRICES: Record<string, [string, number]> = {
   "elevenlabs/sound-effects/v3": ["per_second", 0.002],
   "fal-ai/sync-lipsync/v2": ["per_minute", 3],
   "fal-ai/kling-video/ai-avatar/v2/standard": ["per_second", 0.0562],
-  "topaz/upscale/video/precision": ["per_second", 0.12],
+  "topaz/upscale/video/precision": ["per_second", 0.02],
   "topaz/upscale/image/precision": ["per_image", 0.08],
   "fal-ai/bria/background/remove": ["per_generation", 0.018],
   "fal-ai/elevenlabs/audio-isolation": ["per_minute", 0.1],
@@ -86,7 +86,7 @@ describe("tool page prices", () => {
     expect(await priceOf("talking-avatar", "fal-ai/kling-video/ai-avatar/v2/standard")).toMatchObject({ coins: c(60 * 0.0562) });
   });
   it("quotes the video upscaler at the 1080p, 30 fps rate", async () => {
-    expect(await priceOf("video-upscaler", "topaz/upscale/video/precision")).toMatchObject({ coins: c(60 * 0.12) });
+    expect(await priceOf("video-upscaler", "topaz/upscale/video/precision")).toMatchObject({ coins: c(60 * 0.02) });
   });
   it("quotes relight and camera angle per photo, at one billed megapixel", async () => {
     expect(await priceOf("relight-photo", "bria/fibo-edit/relight")).toMatchObject({ coins: c(0.04), basis: "per photo" });

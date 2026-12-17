@@ -87,8 +87,13 @@ export interface FalTool {
 /** Image: $0.08 per started 24 megapixels of output. Stored as per_image at 0.08; this is the image count. */
 const TOPAZ_IMAGE_TILE_PX = 24_000_000;
 const TOPAZ_IMAGE_MAX_OUTPUT_PX = 3 * TOPAZ_IMAGE_TILE_PX;
-/** Video: $1.20 per 10 s up to 1080p and $2.60 at 4K, at 30 fps; 60 fps doubles. Stored as per_second at 0.12. */
-const TOPAZ_VIDEO_4K_FACTOR = 2.6 / 1.2;
+/**
+ * Video, by output size: $0.10 per 10 s at 720p, $0.20 at 1080p, $0.50 at 4K,
+ * at 30 fps; 60 fps doubles (fal page, checked 2026-12-17). Stored as
+ * per_second at 0.02, the 1080p rate; the tiers below are relative to it.
+ */
+const TOPAZ_VIDEO_720P_FACTOR = 0.1 / 0.2;
+const TOPAZ_VIDEO_4K_FACTOR = 0.5 / 0.2;
 const TOPAZ_VIDEO_MAX_INPUT_SIDE = 1080;
 const TOPAZ_VIDEO_MAX_FPS = 60;
 const FPS_TOLERANCE = 0.5;
@@ -102,7 +107,7 @@ export function topazImageTiles(frame: MediaFrame | undefined, factor: number): 
 /** Multiplier on the 1080p, 30 fps per-second rate. Unknown size or rate is billed at the top tier. */
 export function topazVideoRate(frame: MediaFrame | undefined): number {
   const outShortSide = frame ? Math.min(frame.width, frame.height) * 2 : Infinity;
-  const tier = outShortSide <= 1080 ? 1 : TOPAZ_VIDEO_4K_FACTOR;
+  const tier = outShortSide <= 720 ? TOPAZ_VIDEO_720P_FACTOR : outShortSide <= 1080 ? 1 : TOPAZ_VIDEO_4K_FACTOR;
   const fps = frame?.fps ?? Infinity;
   return tier * (fps <= 30 + FPS_TOLERANCE ? 1 : 2);
 }

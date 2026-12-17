@@ -53,6 +53,9 @@ export async function debitCoinsOrThrow(
 ): Promise<void> {
   if (amount <= 0) return;
   await prisma.$transaction(async (tx) => {
+    // Serialize debits per user: without this, parallel runs all read the same
+    // balance before any of them writes, and together overspend it.
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))::text`;
     const result = await tx.coinLedger.aggregate({
       where: { userId },
       _sum: { delta: true },
