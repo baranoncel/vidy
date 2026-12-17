@@ -6,6 +6,7 @@ import "server-only";
  * placeholder and places it on the timeline right away. The editor in the
  * browser polls the job and swaps in the finished file.
  */
+import { importStockVideo, searchStockVideos, stockConfigured, type StockClip } from "@/lib/stock/pexels";
 import { CAPTION_PRESETS, CommandError, addAsset, addItem, addTrack, newMediaItem, type Project } from "@/editor/model";
 import { InsufficientCoinsError } from "@/lib/coins";
 import { ToolInputError, submitToolJob } from "@/lib/tools/run-tool";
@@ -31,6 +32,8 @@ export interface GenerateContext {
   userId: string;
   /** Generations started so far in this turn. */
   started: number;
+  /** Stock clips already placed this turn, so the same shot is not used twice. */
+  stockUsed?: Set<number>;
 }
 
 export interface GenerateResult {
@@ -97,7 +100,9 @@ async function start(ctx: GenerateContext, kind: keyof typeof GENERATION_MODELS,
 
 /** The track visuals go on: over the main video when there is one, as the main video otherwise. */
 function visualTrack(project: Project): { project: Project; trackId: string } {
-  const hasMain = project.tracks.some((t) => t.kind === "video" && t.items.length > 0);
+  // Visuals cover the user's own footage from an overlay; a video built from stock and AI clips stays on one track.
+  const isOwnFootage = (assetId: string) => !assetId.startsWith("stock-") && !assetId.startsWith("gen-");
+  const hasMain = project.tracks.some((t) => t.kind === "video" && t.items.some((i) => "assetId" in i && isOwnFootage(i.assetId)));
   const kind = hasMain ? "overlay" : "video";
   const existing = project.tracks.findLast((t) => t.kind === kind && !t.locked);
   if (existing) return { project, trackId: existing.id };
@@ -143,7 +148,54 @@ function placeVisual(project: Project, input: { jobId: string; kind: "video" | "
 
 const firstWords = (s: string, n = 6) => s.split(/\s+/).slice(0, n).join(" ");
 
+/** Most stock clips one turn may add. */
+const MAX_STOCK_PER_TURN = 12;
+
+/** Places a finished stock clip: over the main video as B-roll, or as the picture when there is none. */
+function placeStock(project: Project, clip: StockClip, input: { name: string; startMs: number; durationMs: number }): Project {
+  const assetId = `stock-${clip.id}`;
+  let next = project.assets[assetId]
+    ? project
+    : addAsset(project, { asset: { id: assetId, kind: "video", name: input.name.slice(0, 300), src: clip.src, width: clip.width, height: clip.height, durationMs: clip.durationMs, hasAudio: false } });
+  const track = visualTrack(next);
+  next = track.project;
+  return addItem(next, { item: newMediaItem({ assetId, duration: Math.min(input.durationMs, clip.durationMs), start: input.startMs, fit: "cover", muted: true }), trackId: track.trackId, placement: "new-track" });
+}
+
 export const GENERATE_TOOLS: GenerateTool[] = [
+  {
+    name: "add_stock_video",
+    description:
+      "Find a real stock video clip (Pexels, free, no computational credits) for a short search phrase and place it on the timeline: as B-roll over talking footage, or as the picture of a video made from scratch. Prefer this over generate_broll_video for ordinary real-world shots (city, nature, office, people working, food, travel); use AI clips only for things stock cannot show. One call per shot.",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        query: { type: "string", description: "2 to 5 plain English words describing the shot, e.g. 'sunrise over mountains', 'barista pouring latte'." },
+        start_seconds: { type: "number", description: "Timeline time where the clip starts." },
+        seconds: { type: "number", description: "How long it shows, 1 to 20." },
+      },
+      required: ["query", "start_seconds", "seconds"],
+    },
+    run: async (project, args, ctx) => {
+      if (!stockConfigured()) throw new CommandError("NOT_FOUND", "Stock footage is not available right now. Use generate_image or generate_broll_video instead.");
+      const used = (ctx.stockUsed ??= new Set());
+      if (used.size >= MAX_STOCK_PER_TURN) throw new CommandError("OUT_OF_RANGE", `This turn already added ${MAX_STOCK_PER_TURN} stock clips.`);
+      const query = text(args.query, "query", 80);
+      const seconds = number(args.seconds, "seconds", 1, 20);
+      const orientation = project.height > project.width * 1.1 ? "portrait" : project.width > project.height * 1.1 ? "landscape" : "square";
+      const found = await searchStockVideos(query, orientation, seconds, used);
+      if (!found.length) throw new CommandError("NOT_FOUND", `No stock clip found for "${query}". Try a simpler phrase.`);
+      const clip = await importStockVideo(found[0]);
+      used.add(clip.id);
+      const shown = Math.min(ms(seconds), clip.durationMs);
+      return {
+        project: placeStock(project, clip, { name: `Stock: ${query} (${clip.creator} on Pexels)`, startMs: ms(number(args.start_seconds, "start_seconds", 0, 3600)), durationMs: shown }),
+        summary: `Added a stock clip of ${query} (${(shown / 1000).toFixed(1)} s, ${clip.creator} on Pexels)`,
+        coins: 0,
+      };
+    },
+  },
   {
     name: "generate_voiceover",
     description:

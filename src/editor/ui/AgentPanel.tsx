@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Check, CircleAlert, Undo2 } from "lucide-react";
+import { ArrowUp, AudioLines, Captions, Check, CircleAlert, Clapperboard, Film, Mic, Music, Scissors, Smartphone, Undo2, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useSWRConfig } from "swr";
 import { parseProject } from "@/editor/model";
@@ -8,6 +8,7 @@ import { getEditorStyle } from "@/editor/styles";
 import { useAuthGate } from "@/auth/AuthGate";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/ui/feedback";
+import { LogoMark } from "@/ui/logo";
 import { useEditor } from "./store";
 import { useApplyStyle } from "./StylesPanel";
 
@@ -19,9 +20,24 @@ export const QUICK_PROMPTS = [
   { label: "Make it a Reel", prompt: "Turn this into a vertical 9:16 Reel: fill the frame, add bold captions in the middle, a short hook at the top for the first 3 seconds, and a few punch-in zooms on the key moments.", needsSpeech: true },
   { label: "Tighten to the best part", prompt: "Make it shorter: remove filler words and pauses, then cut any repeated or weak sentences. Keep the message intact.", needsSpeech: true },
   { label: "Add music", prompt: "Add fitting background music under the whole video, quiet enough for the voice.", needsSpeech: false },
-  { label: "Add B-roll", prompt: "Add three short AI B-roll cutaways over the key moments that illustrate what is said.", needsSpeech: true },
+  { label: "Add B-roll", prompt: "Add stock B-roll cutaways over the key moments that illustrate what is said.", needsSpeech: true },
+  { label: "Sound effects", prompt: "Add a few subtle sound effects on the key moments: a whoosh on cuts and a pop on the hook.", needsSpeech: false },
   { label: "Cinematic look", prompt: "Give it a cinematic color look and fade in and out.", needsSpeech: false },
 ];
+
+/** What the AI editor can do, shown before the first request. Each tile sends its request. */
+const CAPABILITIES: { icon: LucideIcon; title: string; text: string; prompt: string; needsSpeech: boolean }[] = [
+  { icon: Scissors, title: "Cut by what is said", text: "Ums, pauses, retakes, the best part", prompt: "Remove the ums, uhs and long pauses so it feels tight.", needsSpeech: true },
+  { icon: Captions, title: "Captions", text: "Word-timed, bold, karaoke or boxed", prompt: "Add bold, easy-to-read captions that highlight each word as it is spoken.", needsSpeech: true },
+  { icon: Smartphone, title: "Reels and Shorts", text: "9:16 with a hook and zooms", prompt: "Turn this into a vertical 9:16 Reel: fill the frame, add bold captions in the middle, a short hook at the top for the first 3 seconds, and a few punch-in zooms on the key moments.", needsSpeech: true },
+  { icon: Film, title: "Stock footage", text: "Real clips from Pexels, free", prompt: "Add stock B-roll cutaways over the key moments that illustrate what is said.", needsSpeech: true },
+  { icon: Music, title: "Music", text: "Original tracks under the voice", prompt: "Add fitting background music under the whole video, quiet enough for the voice.", needsSpeech: false },
+  { icon: AudioLines, title: "Sound effects", text: "Whooshes, pops, ambience", prompt: "Add a few subtle sound effects on the key moments: a whoosh on cuts and a pop on the hook.", needsSpeech: false },
+  { icon: Mic, title: "Voiceover", text: "A script read by an AI voice", prompt: "Write and add a short voiceover that explains what happens in this video, with captions.", needsSpeech: false },
+  { icon: Clapperboard, title: "Video from a script", text: "Voice, visuals and music", prompt: "Make a 30 second vertical video about ", needsSpeech: false },
+];
+
+const clockTime = (at?: number) => (at ? new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : null);
 
 /** When a chat message is written (only ever called from event handlers). */
 const stamp = () => Date.now();
@@ -138,65 +154,127 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
   };
 
   const lastAiIndex = history.past.length ? history.past[history.past.length - 1].label.startsWith("AI:") : false;
+  const hasMedia = Object.keys(history.present.assets).length > 0;
+  const status = busy ? "Working" : waiting ? "Preparing your file" : ready ? "Transcript ready" : hasMedia ? "Ready" : "Ready for a request";
+
+  /** A tile with an unfinished request ("a video about ...") goes into the box to finish; the rest are sent. */
+  const pick = (prompt: string) => {
+    if (prompt.endsWith(" ")) {
+      setText(prompt);
+      requestAnimationFrame(() => document.getElementById("agent-input")?.focus());
+    } else void send(prompt);
+  };
 
   return (
-    <section aria-label="AI editor" className="flex min-h-0 flex-col">
-      <header className="grid gap-0.5 border-b border-line px-4 py-3">
-        <h2 className="text-sm font-semibold">AI editor</h2>
-        <p className="text-[12px] text-ink-3">Edit, caption, add voiceover, music and AI clips. Every turn can be undone.</p>
+    <section aria-label="AI editor" className="flex min-h-0 flex-col bg-surface">
+      <header className="flex items-center gap-3 border-b border-line bg-surface-2/70 px-4 py-2.5">
+        <span className="grid size-8 place-items-center rounded-[10px] bg-paper ring-1 ring-line-strong">
+          <LogoMark className="size-5" />
+        </span>
+        <div className="grid min-w-0 flex-1">
+          <h2 className="text-[13.5px] font-semibold leading-tight">AI editor</h2>
+          <p className="truncate text-[11.5px] text-ink-3">Every turn can be undone</p>
+        </div>
+        <span className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1", busy || waiting ? "bg-warning-soft/40 text-warning ring-warning/30" : "bg-paper text-ink-2 ring-line")}>
+          <span className={cn("size-1.5 rounded-full", busy || waiting ? "animate-pulse bg-warning" : "bg-success")} aria-hidden="true" />
+          {status}
+        </span>
       </header>
 
-      <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
+      <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-3.5 py-4" aria-live="polite">
         {messages.length === 0 ? (
           <div className="grid gap-4">
-            <p className="text-sm text-ink-2">
+            <p className="px-0.5 text-[13px] leading-relaxed text-ink-2">
               {ready
-                ? "Your video is transcribed. Ask for an edit in your own words, or start with one of these:"
+                ? "Your video is transcribed. Say the edit in your own words, or start here:"
                 : waiting
-                  ? "Your file is being prepared. You can type your request now; speech edits start once the transcript is ready."
-                  : "Ask for a video from a script, or add a video with speech to edit it by what is said."}
+                  ? "Your file is being prepared. Type now; speech edits start once the transcript is ready."
+                  : "Describe a video to make, or add footage and say how to edit it."}
             </p>
-            <QuickPrompts ready={ready} disabled={busy} onPick={(prompt) => void send(prompt)} />
+            <ul className="grid grid-cols-2 gap-2">
+              {CAPABILITIES.map((c) => {
+                const off = busy || (c.needsSpeech && !ready);
+                return (
+                  <li key={c.title}>
+                    <button
+                      type="button"
+                      disabled={off}
+                      onClick={() => pick(c.prompt)}
+                      title={c.needsSpeech && !ready ? "Needs a video with speech" : undefined}
+                      className="group grid h-full w-full content-start gap-2 rounded-[12px] border border-line bg-surface-2 p-3 text-left transition-[border-color,background-color,transform] hover:-translate-y-px hover:border-line-strong hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0"
+                    >
+                      <span className="grid size-7 place-items-center rounded-[8px] bg-paper text-ink-2 ring-1 ring-line transition-colors group-hover:text-signal-text">
+                        <c.icon className="size-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="grid gap-0.5">
+                        <span className="text-[12.5px] font-semibold leading-tight">{c.title}</span>
+                        <span className="text-[11.5px] leading-snug text-ink-3">{c.text}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         ) : (
-          <ol className="grid gap-4">
+          <ol className="grid gap-5">
             {messages.map((m, i) => (
-              <li key={m.id} className={cn("grid gap-2", m.role === "user" && "justify-items-end")}>
+              <li key={m.id} className={cn("grid gap-1.5", m.role === "user" && "justify-items-end")}>
                 {m.role === "user" ? (
-                  <p className="max-w-[90%] rounded-panel rounded-br-[4px] bg-surface-3 px-3.5 py-2.5 text-sm">{m.text}</p>
-                ) : m.text === "" && busy && i === messages.length - 1 ? (
-                  <p className="flex items-center gap-2 text-sm text-ink-3">
-                    <Spinner /> {Object.keys(history.present.assets).length ? "Reading the transcript and editing..." : "Writing the plan and starting the generations..."}
-                  </p>
+                  <>
+                    <p className="max-w-[88%] whitespace-pre-wrap rounded-[16px] rounded-br-[5px] border border-line-strong bg-surface-3 px-3.5 py-2.5 text-[13.5px] leading-relaxed shadow-1">{m.text}</p>
+                    {clockTime(m.at) ? <span className="pr-1 text-[10.5px] text-ink-3">{clockTime(m.at)}</span> : null}
+                  </>
                 ) : (
-                  <div className={cn("grid gap-2 text-sm", m.error && "text-danger")}>
-                    {m.steps?.length ? (
-                      <ul className="grid gap-1 rounded-panel border border-line bg-surface p-2.5">
-                        {m.steps.map((s, k) => (
-                          <li key={k} className="flex items-start gap-2 text-[13px]">
-                            {s.ok ? <Check className="mt-0.5 size-3.5 shrink-0 text-signal-text" aria-hidden="true" /> : <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />}
-                            <span className={s.ok ? "text-ink-2" : "text-ink-3"}>{s.summary}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                    <p className="leading-relaxed">
-                      {m.text}
-                      {m.error && m.text.includes("computational credits") ? (
-                        <>
-                          {" "}
-                          <button type="button" disabled={busy} onClick={() => void topUpAndRetry(m.id)} className="font-medium text-ink underline underline-offset-4">
-                            Top up and continue
-                          </button>
-                        </>
-                      ) : null}
-                    </p>
-                    {m.charged !== undefined ? (
-                      <p className="tabular text-[11.5px] text-ink-3">
-                        {m.charged.toLocaleString("en-US")} computational credits for the edit
-                        {m.generationCoins ? `, ${m.generationCoins.toLocaleString("en-US")} held for generations (unused credits come back)` : ""}
+                  <div className={cn("grid gap-2.5 rounded-[16px] rounded-tl-[5px] border bg-surface-2 p-3.5 shadow-1", m.error ? "border-danger/40" : "border-line")}>
+                    <div className="flex items-center gap-2">
+                      <span className="grid size-5 place-items-center rounded-[6px] bg-paper ring-1 ring-line">
+                        <LogoMark className="size-3.5" />
+                      </span>
+                      <span className="text-[12px] font-semibold">Vidy AI</span>
+                      {clockTime(m.at) ? <span className="ml-auto text-[10.5px] text-ink-3">{clockTime(m.at)}</span> : null}
+                    </div>
+                    {m.text === "" && busy && i === messages.length - 1 ? (
+                      <p className="flex items-center gap-2 text-[13px] text-ink-3">
+                        <Spinner /> {hasMedia ? "Reading the transcript and editing..." : "Writing the plan and starting the generations..."}
                       </p>
-                    ) : null}
+                    ) : (
+                      <>
+                        {m.steps?.length ? (
+                          <ul className="grid gap-px overflow-hidden rounded-[10px] border border-line bg-line">
+                            {m.steps.map((s, k) => (
+                              <li key={k} className="flex items-start gap-2.5 bg-paper/80 px-3 py-2 text-[12.5px]">
+                                {s.ok ? (
+                                  <span className="mt-px grid size-4 shrink-0 place-items-center rounded-full bg-signal/15 text-signal-text">
+                                    <Check className="size-2.5" strokeWidth={3} aria-hidden="true" />
+                                  </span>
+                                ) : (
+                                  <CircleAlert className="mt-px size-4 shrink-0 text-warning" aria-hidden="true" />
+                                )}
+                                <span className={s.ok ? "text-ink-2" : "text-ink-3"}>{s.summary}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        <p className={cn("text-[13.5px] leading-relaxed", m.error && "text-danger")}>
+                          {m.text}
+                          {m.error && m.text.includes("computational credits") ? (
+                            <>
+                              {" "}
+                              <button type="button" disabled={busy} onClick={() => void topUpAndRetry(m.id)} className="font-medium text-ink underline underline-offset-4">
+                                Top up and continue
+                              </button>
+                            </>
+                          ) : null}
+                        </p>
+                        {m.charged !== undefined ? (
+                          <p className="tabular w-fit rounded-full bg-paper px-2.5 py-1 text-[11px] text-ink-3 ring-1 ring-line">
+                            {m.charged.toLocaleString("en-US")} computational credits
+                            {m.generationCoins ? ` + ${m.generationCoins.toLocaleString("en-US")} held for generations` : ""}
+                          </p>
+                        ) : null}
+                      </>
+                    )}
                   </div>
                 )}
               </li>
@@ -205,14 +283,14 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
         )}
       </div>
 
-      <form onSubmit={onSubmit} className="grid gap-2 border-t border-line p-3">
-        {messages.length ? <QuickPrompts compact ready={ready} disabled={busy} onPick={(prompt) => void send(prompt)} /> : null}
+      <form onSubmit={onSubmit} className="grid gap-2.5 border-t border-line bg-surface-2/70 p-3">
+        {messages.length ? <QuickPrompts compact ready={ready} disabled={busy} onPick={pick} /> : null}
         {lastAiIndex ? (
-          <button type="button" onClick={undo} className="flex w-fit items-center gap-1.5 text-[12.5px] text-ink-3 hover:text-ink">
+          <button type="button" onClick={undo} className="flex w-fit items-center gap-1.5 rounded-full px-1 text-[12px] text-ink-3 hover:text-ink">
             <Undo2 className="size-3.5" aria-hidden="true" /> Undo the last AI edit
           </button>
         ) : null}
-        <div style={{ viewTransitionName: PROMPT_TRANSITION }} className="flex items-end gap-2 rounded-panel border border-line-strong bg-surface p-2 transition-[border-color,box-shadow] focus-within:border-signal/70 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--signal)_18%,transparent)]">
+        <div style={{ viewTransitionName: PROMPT_TRANSITION }} className="flex items-end gap-2 rounded-[14px] border border-line-strong bg-paper p-2 shadow-[inset_0_1px_0_oklch(100%_0_0/0.03)] transition-[border-color,box-shadow] focus-within:border-signal/60 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--signal)_16%,transparent)]">
           <label htmlFor="agent-input" className="sr-only">
             Ask the AI editor
           </label>
@@ -225,9 +303,9 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
             onKeyDown={onKey}
             placeholder={ready ? "e.g. Cut the intro, add captions and make it vertical" : "e.g. Make a 30 second Reel about early mornings"}
             disabled={busy}
-            className="min-h-[2.75rem] flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none placeholder:text-ink-3 focus-visible:shadow-none focus-visible:outline-none"
+            className="min-h-[2.75rem] flex-1 resize-none bg-transparent px-1.5 py-1 text-[13.5px] outline-none placeholder:text-ink-3 focus-visible:shadow-none focus-visible:outline-none"
           />
-          <button type="submit" disabled={!text.trim() || busy} aria-label="Send" className="grid size-9 shrink-0 place-items-center rounded-control bg-signal text-signal-ink transition-opacity disabled:opacity-40">
+          <button type="submit" disabled={!text.trim() || busy} aria-label="Send" className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-signal text-signal-ink transition-[opacity,transform] active:scale-95 disabled:bg-surface-3 disabled:text-ink-3">
             {busy ? <Spinner /> : <ArrowUp className="size-4" />}
           </button>
         </div>
@@ -247,7 +325,7 @@ function QuickPrompts({ compact = false, ready, disabled, onPick }: { compact?: 
           title={q.needsSpeech && !ready ? "Needs a video with speech" : undefined}
           onClick={() => onPick(q.prompt)}
           className={cn(
-            "shrink-0 rounded-full border border-line-strong bg-surface font-medium text-ink-2 transition-colors hover:border-signal hover:text-ink disabled:cursor-not-allowed disabled:opacity-45",
+            "shrink-0 rounded-full border border-line bg-surface-3 font-medium text-ink-2 transition-colors hover:border-line-strong hover:bg-surface-3 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40",
             compact ? "px-2.5 py-1 text-[12px]" : "px-3 py-1.5 text-[13px]",
           )}
         >

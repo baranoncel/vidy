@@ -119,8 +119,9 @@ ${STYLE_LIST}
 Generating new media (each one is billed in computational credits like a run in the app, and appears on the timeline right away while it finishes in the background):
 - generate_voiceover for narration or a video made from a script. It can add captions automatically when the voice is ready, so do not call add_captions for it.
 - generate_music for background music (volume about 0.15 under speech), generate_sound_effect for whooshes, pops and ambience.
-- generate_broll_video for short AI clips (cutaways over talking footage, or the picture of a video made from scratch), generate_image for cheaper stills.
-- A video from scratch (no footage, e.g. "make a 30 second video about early mornings"): set_aspect_ratio first (9:16 for social unless told otherwise), write a tight spoken script (about 2.5 words a second for the asked length) and call generate_voiceover with captions, then cover the whole length with visuals in order, one generate_broll_video or generate_image per beat (3 to 10 seconds each, back to back, no gaps), then add generate_music under it if it suits, unless the user asked for no music. Prefer generate_image for most beats and clips for the key moments, to keep the cost reasonable. Mention the total in your reply.
+- add_stock_video for real stock footage from Pexels: free (no computational credits), so use it first for ordinary real-world shots (places, nature, people, work, food, travel, products in use), as B-roll over talking footage or as the picture of a video made from scratch.
+- generate_broll_video for short AI clips of things stock cannot show (a specific product, a character, fantasy, a precise scene), generate_image for cheaper AI stills.
+- A video from scratch (no footage, e.g. "make a 30 second video about early mornings"): set_aspect_ratio first (9:16 for social unless told otherwise), write a tight spoken script (about 2.5 words a second for the asked length) and call generate_voiceover with captions, then cover the whole length with visuals in order, one add_stock_video, generate_image or generate_broll_video per beat (3 to 10 seconds each, back to back, no gaps; stock first where it fits), then add generate_music under it if it suits, unless the user asked for no music. Prefer generate_image for most beats and clips for the key moments, to keep the cost reasonable. Mention the total in your reply.
 - Generate only what the request needs. Never generate when an edit of the existing footage does the job.
 - Voice changes, lip sync and face swaps are not possible here; suggest the matching Vidy tool instead. Never claim an edit you did not make.
 
@@ -214,7 +215,7 @@ export async function runEditorAgent(input: { project: Project; history: ChatTur
           const result = await runGenerateTool(project, call.name, args, generation);
           project = result.project;
           generationCoins += result.coins;
-          summary = `${result.summary} (${result.coins.toLocaleString("en-US")} computational credits)`;
+          summary = result.coins > 0 ? `${result.summary} (${result.coins.toLocaleString("en-US")} computational credits)` : result.summary;
         } else if (call.name === STYLE_TOOL.name) {
           const style = getEditorStyle(String(args.style_id));
           if (!style) throw new CommandError("INVALID_ARGUMENT", `Unknown style ${String(args.style_id)}`);

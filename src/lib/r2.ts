@@ -1,5 +1,5 @@
 import "server-only";
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const accountId = process.env.R2_ACCOUNT_ID;
@@ -59,6 +59,22 @@ export async function presignGet(key: string, expiresIn = 3600): Promise<string>
   assertConfigured();
   const command = new GetObjectCommand({ Bucket: bucket!, Key: key });
   return getSignedUrl(client!, command, { expiresIn });
+}
+
+/**
+ * Whether an object is already stored. Asks the bucket, never the public CDN URL:
+ * a CDN miss is cached as a 404 and would hide the object once it is uploaded.
+ */
+export async function existsInR2(key: string): Promise<boolean> {
+  assertConfigured();
+  try {
+    await client!.send(new HeadObjectCommand({ Bucket: bucket!, Key: key }));
+    return true;
+  } catch (err: unknown) {
+    const status = (err as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode;
+    if (status === 404) return false;
+    throw err;
+  }
 }
 
 export function publicUrlFor(key: string): string {

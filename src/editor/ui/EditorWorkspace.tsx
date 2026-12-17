@@ -312,6 +312,15 @@ export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad
                     </li>
                   ))}
                 </ul>
+                {Object.keys(project.assets).some((id) => id.startsWith("stock-")) ? (
+                  <p className="px-1 text-[12px] text-ink-3">
+                    Stock footage from{" "}
+                    <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer" className="text-ink-2 underline underline-offset-4 hover:text-ink">
+                      Pexels
+                    </a>
+                    , free to use. Each clip names its creator.
+                  </p>
+                ) : null}
               </div>
             )}
           </div>
