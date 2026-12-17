@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SoundButton } from "@/site/media/SoundButton";
 import { ExpandButton } from "@/ui/lightbox";
 import { showcaseLightbox } from "@/ui/lightbox-attrs";
 import Link from "next/link";
@@ -105,11 +106,15 @@ function PreviewMedia({ item, inputs, name }: { item: ShowcaseItem; inputs: Show
   const media = showcaseMedia(item);
   return (
     <figure className="grid gap-4">
-      <div className={`group relative overflow-hidden rounded-media shadow-3 ring-1 ring-white/10 ${item.height > item.width ? "mx-auto w-full max-w-[24rem]" : ""}`}>
+      <div data-media className={`group relative overflow-hidden rounded-media shadow-3 ring-1 ring-white/10 ${item.height > item.width ? "mx-auto w-full max-w-[24rem]" : ""}`}>
         <ExpandButton media={showcaseLightbox(item, `${name} template`)} className="absolute right-3 top-3 z-10 opacity-100" />
         {media.video ? (
-          <LoopVideo src={media.video} poster={media.poster!} width={item.width} height={item.height} label={`${name} template preview`} eager />
-        ) : (
+          <LoopVideo src={media.video} poster={media.poster!} width={item.width} height={item.height} label={`${name} template preview`} eager soundSrc={item.sound ? media.video : undefined} />
+        ) : null}
+        {media.video && item.sound ? (
+          <SoundButton label={`${name} template preview`} className="absolute bottom-3 right-3" />
+        ) : null}
+        {media.video ? null : (
           // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
           <img
             src={media.image}

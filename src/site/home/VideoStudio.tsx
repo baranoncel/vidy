@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SoundButton } from "@/site/media/SoundButton";
 import { ExpandButton } from "@/ui/lightbox";
 import { showcaseLightbox } from "@/ui/lightbox-attrs";
 import { ArrowUpRight } from "lucide-react";
@@ -47,9 +48,9 @@ function Inset({ item }: { item: ShowcaseItem }) {
 function Tile({ entry, wide }: { entry: Resolved; wide: boolean }) {
   const media = showcaseMedia(entry.result);
   return (
-    <li className={`group relative ${wide ? "sm:col-span-2 sm:row-span-2" : ""}`}>
+    <li data-media className={`group relative ${wide ? "sm:col-span-2 sm:row-span-2" : ""}`}>
       <Link href={`/tools/${entry.tool}`} className="relative block h-full overflow-hidden rounded-[22px] bg-[#151517] ring-1 ring-white/10 transition-transform duration-500 hover:-translate-y-1">
-        <LoopVideo src={media.preview!} poster={media.poster!} width={entry.result.width} height={entry.result.height} label={entry.result.title} className="aspect-[9/16] h-full w-full object-cover" />
+        <LoopVideo src={media.preview!} poster={media.poster!} width={entry.result.width} height={entry.result.height} label={entry.result.title} className="aspect-[9/16] h-full w-full object-cover" soundSrc={entry.result.sound ? media.video : undefined} />
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
         {entry.inputs.length ? (
           <span className={`absolute left-3 top-3 grid gap-1.5 ${wide ? "w-[22%]" : "w-[30%]"}`}>
@@ -70,6 +71,7 @@ function Tile({ entry, wide }: { entry: Resolved; wide: boolean }) {
         </span>
       </Link>
       <ExpandButton media={showcaseLightbox(entry.result, entry.name)} className="absolute right-3 top-3" />
+      {entry.result.sound ? <SoundButton label={entry.name} className="absolute right-13 top-3" /> : null}
     </li>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SoundButton } from "@/site/media/SoundButton";
 import { showcaseMedia, showcaseModelLabel } from "@/content/showcase";
 import { templatePreview, type Template } from "@/content/templates";
 import { getFalTool } from "@/lib/tools/fal-tools";
@@ -31,12 +32,12 @@ export function TemplateCard({ template, tone = "light", fit = "natural", href }
   const media = showcaseMedia(item);
   const kind = TOOL_NAMES[item.toolId] ?? getFalTool(item.toolId)?.noun ?? "";
   return (
-    <div className="group relative">
+    <div data-media className="group relative">
     <Link href={href ?? `/templates/${template.slug}`} className="grid content-start gap-3 rounded-media outline-offset-4">
       <div className="relative overflow-hidden rounded-media bg-[#111] shadow-1 transition-shadow group-hover:shadow-3">
         <div className={`transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-[1.03] ${cover ? "aspect-[4/5] [&>*]:size-full! [&>*]:object-cover!" : ""}`}>
           {media.video ? (
-            <LoopVideo src={media.preview} poster={media.poster!} width={item.width} height={item.height} label={template.name} />
+            <LoopVideo src={media.preview} poster={media.poster!} width={item.width} height={item.height} label={template.name} soundSrc={item.sound ? media.video : undefined} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
             <img src={media.thumb} width={item.width} height={item.height} alt={template.name} loading="lazy" decoding="async" className="block h-auto w-full" />
@@ -52,6 +53,7 @@ export function TemplateCard({ template, tone = "light", fit = "natural", href }
       </div>
     </Link>
     <ExpandButton media={showcaseLightbox(item, template.name)} className="absolute right-2.5 top-2.5" />
+    {item.sound && media.video ? <SoundButton label={template.name} className="absolute right-12 top-2.5" /> : null}
     </div>
   );
 }

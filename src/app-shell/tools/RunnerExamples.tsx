@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { RunnerExample } from "@/content/runner-examples";
 import { cn } from "@/lib/utils";
 import { LoopVideo } from "@/site/media/LoopVideo";
+import { SoundButton } from "@/site/media/SoundButton";
 
 interface RunnerExamplesProps {
   examples: RunnerExample[];
@@ -32,13 +33,14 @@ export function RunnerExamples({ examples, noun, modelLabels, onUse }: RunnerExa
       </div>
 
       <figure className="grid gap-3">
-        <div className="group relative grid max-h-[30rem] place-items-center overflow-hidden rounded-panel bg-[#0a0a0b]">
+        <div data-media className="group relative grid max-h-[30rem] place-items-center overflow-hidden rounded-panel bg-[#0a0a0b]">
+          {current.sound ? <SoundButton key={`s-${current.id}`} label={current.title} className="absolute bottom-3 right-3" /> : null}
           <ExpandButton
             media={{ kind: current.kind === "video" ? "video" : "image", src: current.src, poster: current.still, title: current.title, caption: current.prompt || undefined }}
             className="absolute right-3 top-3 z-10 opacity-100"
           />
           {current.kind === "video" ? (
-            <LoopVideo key={current.id} src={current.src} poster={current.still} width={current.width} height={current.height} label={current.title} className="max-h-[30rem] w-auto" />
+            <LoopVideo key={current.id} src={current.src} poster={current.still} width={current.width} height={current.height} label={current.title} className="max-h-[30rem] w-auto" soundSrc={current.sound ? current.src : undefined} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
             <img key={current.id} src={current.src} width={current.width} height={current.height} alt={current.title} className="block h-auto max-h-[30rem] w-auto max-w-full" />

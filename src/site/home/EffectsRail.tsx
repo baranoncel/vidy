@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SoundButton } from "@/site/media/SoundButton";
 import { ExpandButton } from "@/ui/lightbox";
 import { showcaseLightbox } from "@/ui/lightbox-attrs";
 import { ArrowRight } from "lucide-react";
@@ -31,10 +32,10 @@ export function EffectsRail({ templates, total }: { templates: Template[]; total
             const media = showcaseMedia(item);
             const input = templateInputs(t)[0];
             return (
-              <li key={t.slug} className="group relative w-[15rem] shrink-0 snap-start sm:w-[17rem]">
+              <li key={t.slug} data-media className="group relative w-[15rem] shrink-0 snap-start sm:w-[17rem]">
                 <Link href={`/templates/${t.slug}`} className="grid gap-3">
                   <div className="relative aspect-[9/16] overflow-hidden rounded-[22px] bg-[#151517] ring-1 ring-white/10 transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-1">
-                    <LoopVideo src={media.preview!} poster={media.poster!} width={item.width} height={item.height} label={t.name} className="size-full" />
+                    <LoopVideo src={media.preview!} poster={media.poster!} width={item.width} height={item.height} label={t.name} className="size-full" soundSrc={item.sound ? media.video : undefined} />
                     {input ? (
                       // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
                       <img
@@ -53,6 +54,7 @@ export function EffectsRail({ templates, total }: { templates: Template[]; total
                   </span>
                 </Link>
                 <ExpandButton media={showcaseLightbox(item, t.name)} className="absolute right-3 top-3" />
+                {item.sound ? <SoundButton label={t.name} className="absolute right-13 top-3" /> : null}
               </li>
             );
           })}

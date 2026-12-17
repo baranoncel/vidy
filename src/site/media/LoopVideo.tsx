@@ -13,13 +13,15 @@ interface LoopVideoProps {
   className?: string;
   /** Start loading immediately (hero) instead of when the clip nears the viewport. */
   eager?: boolean;
+  /** The full file with its soundtrack; a SoundButton in the same [data-media] box switches to it. */
+  soundSrc?: string;
 }
 
 /**
  * A silent, looping clip that only plays while it is on screen. With reduced
  * motion it stays on its poster. Nothing downloads until it is near view.
  */
-export function LoopVideo({ src, poster, width, height, label, className, eager = false }: LoopVideoProps) {
+export function LoopVideo({ src, poster, width, height, label, className, eager = false, soundSrc }: LoopVideoProps) {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -52,6 +54,7 @@ export function LoopVideo({ src, poster, width, height, label, className, eager 
       playsInline
       preload={eager ? "auto" : "none"}
       aria-label={label}
+      data-sound-src={soundSrc}
       className={cn("block h-auto w-full bg-[#111] object-cover", className)}
     />
   );

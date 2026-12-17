@@ -19,6 +19,8 @@ export interface RunnerExample {
   before?: string;
   /** The template that opens this run, when there is one. */
   templateSlug?: string;
+  /** The video has an audible soundtrack. */
+  sound?: boolean;
 }
 
 const EXAMPLE_LIMIT = 6;
@@ -40,6 +42,7 @@ export function toExample(item: ShowcaseItem): RunnerExample {
     height: item.height,
     before: item.from ? showcaseStill(showcaseItem(item.from)) : undefined,
     templateSlug: slug && getTemplate(slug) ? slug : undefined,
+    sound: item.kind === "video" && item.sound === true,
   };
 }
 

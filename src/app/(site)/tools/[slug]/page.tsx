@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SoundButton } from "@/site/media/SoundButton";
 import { ExpandButton } from "@/ui/lightbox";
 import { showcaseLightbox } from "@/ui/lightbox-attrs";
 import Link from "next/link";
@@ -62,10 +63,11 @@ function HeroMedia({ item }: { item: ShowcaseItem }) {
     <figure>
       {/* The "before" inset is pinned to the media, not the figure, so it never covers the caption. */}
       <div className="relative">
-        <div className="group relative overflow-hidden rounded-media shadow-3 ring-1 ring-white/10">
+        <div data-media className="group relative overflow-hidden rounded-media shadow-3 ring-1 ring-white/10">
+          {media.video && item.sound ? <SoundButton label={item.title} className="absolute bottom-3 right-3" /> : null}
           <ExpandButton media={showcaseLightbox(item)} className="absolute right-3 top-3 z-10 opacity-100" />
           {media.video ? (
-            <LoopVideo src={media.video} poster={media.poster!} width={item.width} height={item.height} label={item.title} eager />
+            <LoopVideo src={media.video} poster={media.poster!} width={item.width} height={item.height} label={item.title} eager soundSrc={item.sound ? media.video : undefined} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
             <img src={media.image} width={item.width} height={item.height} alt={item.title} fetchPriority="high" className={item.toolId === "background-remover" ? "checkerboard block h-auto w-full" : "block h-auto w-full"} />
