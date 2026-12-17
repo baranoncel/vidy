@@ -5,7 +5,7 @@ export const AI_AUDIO_TOOLS: ToolPage[] = [
     slug: "text-to-speech",
     name: "Text to speech",
     category: "ai-audio",
-    status: "planned",
+    status: "live",
     runner: { kind: "fal", toolId: "text-to-speech" },
     title: "AI Voice Generator: Text to Speech Online",
     description: "Turn a script into a natural voiceover with ElevenLabs. 20 voices, adjustable speed and scripts up to 5,000 characters, ready for any video.",
@@ -18,7 +18,7 @@ export const AI_AUDIO_TOOLS: ToolPage[] = [
     steps: [
       { name: "Paste the script", text: "Up to 5,000 characters per run. Punctuation controls pauses." },
       { name: "Pick a voice and speed", text: "Preview voices by name and set the pace." },
-      { name: "Generate", text: "Download the MP3 or add it to your video." },
+      { name: "Generate", text: "Listen, then download the MP3 for your video." },
     ],
     highlights: [
       { title: "20 voices", text: "Warm, crisp, deep or bright, for every kind of narration." },
@@ -37,7 +37,7 @@ export const AI_AUDIO_TOOLS: ToolPage[] = [
     slug: "ai-music-generator",
     name: "AI music generator",
     category: "ai-audio",
-    status: "planned",
+    status: "live",
     runner: { kind: "fal", toolId: "ai-music-generator" },
     title: "AI Music Generator for Videos",
     description: "Describe the mood and get an original music track for your video, 10 seconds to 3 minutes long, instrumental or with vocals, made with ElevenLabs Music.",
@@ -68,7 +68,7 @@ export const AI_AUDIO_TOOLS: ToolPage[] = [
     slug: "sound-effects-generator",
     name: "Sound effects generator",
     category: "ai-audio",
-    status: "planned",
+    status: "live",
     runner: { kind: "fal", toolId: "sound-effects-generator" },
     title: "AI Sound Effects Generator from Text",
     description: "Describe a sound and get a realistic sound effect up to 30 seconds long. Footsteps, doors, ambience, whooshes and impacts for any video edit.",
@@ -80,7 +80,7 @@ export const AI_AUDIO_TOOLS: ToolPage[] = [
     steps: [
       { name: "Describe the sound", text: "Be specific: heavy wooden door creaking open in a stone hallway." },
       { name: "Set the length", text: "From 1 to 30 seconds. Turn on looping for ambience that repeats without a seam." },
-      { name: "Generate", text: "Download the MP3 or place it on the timeline." },
+      { name: "Generate", text: "Listen, then download the MP3." },
     ],
     highlights: [
       { title: "Any sound", text: "Foley, ambience, transitions, impacts and UI sounds." },
@@ -98,7 +98,7 @@ export const AI_AUDIO_TOOLS: ToolPage[] = [
     slug: "clean-audio",
     name: "Clean audio",
     category: "ai-audio",
-    status: "planned",
+    status: "live",
     runner: { kind: "fal", toolId: "clean-audio" },
     title: "Remove Background Noise from Audio and Video",
     description: "Remove background noise, wind and room echo and keep a clear voice. Upload audio or video and download a clean voice track made with ElevenLabs.",
@@ -106,7 +106,7 @@ export const AI_AUDIO_TOOLS: ToolPage[] = [
     tagline: "Keep the voice. Lose the traffic, wind, hum and room echo.",
     intro: [
       "Clean audio isolates speech from everything around it using the ElevenLabs Voice Isolator. Upload a recording or a video and get back a clean audio track of the voice.",
-      "For a video, the result is the cleaned audio. Use it in the editor in place of the original sound, or download it.",
+      "For a video, the result is the cleaned audio track. Download it and put it under your video in place of the original sound.",
     ],
     steps: [
       { name: "Upload audio or video", text: "MP3, WAV, M4A, MP4, MOV or WebM, up to 30 minutes." },

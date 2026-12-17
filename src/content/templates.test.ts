@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { acceptedInputKinds } from "./input-kinds";
 import { LIVE_TOOLS } from "./tools";
 import { showcaseModelLabel } from "./showcase";
-import { TEMPLATES, TEMPLATE_USES, getTemplate, previewedTemplates, templateHref, templateInputs, templatePreview, templateTitle, templatesForTool } from "./templates";
+import { TEMPLATE_CATEGORIES, getTemplateCategory } from "./template-categories";
+import { TEMPLATES, TEMPLATE_USES, spreadAcrossCategories, templatesInCategory, getTemplate, previewedTemplates, templateHref, templateInputs, templatePreview, templateTitle, templatesForTool } from "./templates";
 
 describe("templates", () => {
   it("has unique slugs and previews", () => {
@@ -27,12 +29,13 @@ describe("templates", () => {
     expect(LIVE_TOOLS.some((tool) => tool.slug === preview.toolSlug)).toBe(true);
   });
 
-  it("starts image to video and edit templates from real input images", () => {
+  it("starts image to video and edit templates from real inputs the tool accepts", () => {
     for (const t of TEMPLATES) {
       const tool = templatePreview(t).toolId;
       const inputs = templateInputs(t);
       if (tool === "image-to-video" || tool === "ai-image-editor") expect(inputs.length, t.slug).toBeGreaterThan(0);
-      for (const input of inputs) expect(input.kind, t.slug).toBe("image");
+      const accepts = acceptedInputKinds(tool, templatePreview(t).model);
+      for (const input of inputs) expect(accepts.has(input.kind), `${t.slug}: ${input.id}`).toBe(true);
     }
   });
 
@@ -50,5 +53,29 @@ describe("templates", () => {
     expect(templatesForTool("text-to-video").length).toBeGreaterThan(0);
     expect(getTemplate("studio-packshot")?.name).toBe("Studio packshot");
     expect(getTemplate("nope")).toBeNull();
+  });
+});
+
+describe("template categories", () => {
+  it("puts every template in a known category", () => {
+    for (const t of TEMPLATES) expect(getTemplateCategory(t.category), t.slug).not.toBeNull();
+  });
+
+  it.each(TEMPLATE_CATEGORIES.map((c) => [c.id, c] as const))("%s has search-ready copy", (_id, c) => {
+    expect(new Set(TEMPLATE_CATEGORIES.map((x) => x.id)).size).toBe(TEMPLATE_CATEGORIES.length);
+    expect(`${c.title} | Vidy`.length).toBeLessThanOrEqual(65);
+    expect(c.description.length).toBeGreaterThanOrEqual(110);
+    expect(c.description.length).toBeLessThanOrEqual(160);
+    expect(c.intro.length).toBeGreaterThan(20);
+  });
+
+  it("spreads a short row across categories", () => {
+    const row = spreadAcrossCategories(TEMPLATES, 6);
+    expect(row.length).toBe(Math.min(6, TEMPLATES.length));
+    expect(new Set(row.map((t) => t.category)).size).toBe(Math.min(6, new Set(TEMPLATES.map((t) => t.category)).size));
+  });
+
+  it("finds templates by category", () => {
+    expect(templatesInCategory("product-ads").every((t) => t.category === "product-ads")).toBe(true);
   });
 });

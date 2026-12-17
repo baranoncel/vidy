@@ -21,10 +21,11 @@ import {
   Sparkles,
   type LucideIcon,
   UserRoundCheck,
+  UserRoundPen,
   VolumeX,
 } from "lucide-react";
 import Link from "next/link";
-import { showcaseFor, showcaseMedia } from "@/content/showcase";
+import { showcaseMedia, toolExamples } from "@/content/showcase";
 import type { ToolCategoryId, ToolPage } from "@/content/tools";
 
 const CATEGORY_ICON: Record<ToolCategoryId, LucideIcon> = {
@@ -40,6 +41,7 @@ const CATEGORY_ICON: Record<ToolCategoryId, LucideIcon> = {
 
 /** Tools that share a category still get their own mark. */
 const SLUG_ICON: Record<string, LucideIcon> = {
+  "ai-influencer-generator": UserRoundPen,
   "trim-video": Scissors,
   "crop-video": Crop,
   "resize-video": Scaling,
@@ -62,8 +64,7 @@ const SLUG_ICON: Record<string, LucideIcon> = {
 /** A real result to show on the tile: a showcase frame for AI tools, the editor demo for the editor. */
 function coverFor(tool: ToolPage): string | null {
   if (tool.runner.kind === "agent-edit") return "https://cdn.vidy.ai/site/editor-demo/after.jpg";
-  if (tool.runner.kind !== "fal") return null;
-  const item = showcaseFor(tool.runner.toolId)[0];
+  const item = toolExamples(tool.runner, tool.slug)[0];
   if (!item) return null;
   const media = showcaseMedia(item);
   return media.poster ?? media.thumb ?? null;

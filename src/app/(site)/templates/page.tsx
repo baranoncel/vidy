@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { showcaseItem, showcaseMedia } from "@/content/showcase";
-import { TEMPLATES, TEMPLATE_GROUPS, templatesForTool } from "@/content/templates";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { TEMPLATE_CATEGORIES } from "@/content/template-categories";
+import { TEMPLATES, templatesInCategory } from "@/content/templates";
 import { STATIC_PAGES } from "@/lib/public-pages";
 import { pageMetadata, url, type FaqItem } from "@/lib/seo";
 import { Breadcrumbs } from "@/site/Breadcrumbs";
@@ -55,22 +58,23 @@ const FAQ: FaqItem[] = [
   },
 ];
 
+/** Cards per category on this page; the category page shows them all. */
+const PER_CATEGORY = 4;
+
 export default function TemplatesPage() {
-  const groups = TEMPLATE_GROUPS.map((g) => ({
-    ...g,
-    templates: templatesForTool(g.toolId),
-  })).filter((g) => g.templates.length);
+  const groups = TEMPLATE_CATEGORIES.map((c) => ({ ...c, templates: templatesInCategory(c.id) })).filter((g) => g.templates.length);
   const pageLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: PAGE.title,
     url: url(PAGE.path),
     description: PAGE.description,
+    hasPart: groups.map((g) => ({ "@type": "CollectionPage", name: `${g.name} templates`, url: url(`/templates/category/${g.id}`) })),
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: TEMPLATES.length,
       itemListElement: groups
-        .flatMap((g) => g.templates)
+        .flatMap((g) => g.templates.slice(0, PER_CATEGORY))
         .map((t, i) => ({
           "@type": "ListItem",
           position: i + 1,
@@ -103,36 +107,51 @@ export default function TemplatesPage() {
               Each template shows what it made, the exact prompt, the model and the settings. Open one and the tool is filled in; change the subject, upload
               your own photo where it needs one, and generate.
             </p>
-            <nav aria-label="Template types" className="mt-2 flex flex-wrap gap-2">
-              {groups.map((g) => (
-                <a
-                  key={g.toolId}
-                  href={`#${g.toolId}`}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 px-4 text-sm font-medium text-white/85 transition-colors hover:border-white/50 hover:text-white"
-                >
-                  {g.name}
-                  <span className="tabular text-white/45">{g.templates.length}</span>
-                </a>
-              ))}
-            </nav>
+            <p className="text-sm text-white/55">{groups.length} categories, from viral effects and UGC ads to posters and storyboards.</p>
           </div>
           <HeroCollage />
         </div>
       </section>
 
-      <div className="page grid gap-[var(--space-section)] py-[var(--space-section)]">
-        {groups.map((g) => (
-          <section key={g.toolId} id={g.toolId} aria-labelledby={`${g.toolId}-heading`} className="grid scroll-mt-24 gap-8">
-            <div className="grid gap-2 border-t border-ink pt-5 md:grid-cols-[1fr_2fr] md:items-baseline md:gap-10">
-              <h2 id={`${g.toolId}-heading`} className="h2">
+      <nav aria-label="Template categories" className="sticky top-16 z-30 border-b border-line bg-paper/90 backdrop-blur-md">
+        <ul className="page flex gap-2 overflow-x-auto py-3 [scrollbar-width:none]">
+          {groups.map((g) => (
+            <li key={g.id} className="shrink-0">
+              <a
+                href={`#${g.id}`}
+                className="inline-flex h-9 items-center gap-2 rounded-full border border-line px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-ink hover:text-ink"
+              >
                 {g.name}
-              </h2>
-              <p className="max-w-[60ch] text-[17px] leading-relaxed text-ink-2">{g.intro}</p>
+                <span className="tabular text-ink-3">{g.templates.length}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="page grid gap-20 py-[var(--space-section)]">
+        {groups.map((g) => (
+          <section key={g.id} id={g.id} aria-labelledby={`${g.id}-heading`} className="grid scroll-mt-36 gap-7">
+            <div className="grid gap-3 border-t border-ink pt-5 md:grid-cols-[1fr_auto] md:items-end md:gap-10">
+              <div className="grid gap-2">
+                <h2 id={`${g.id}-heading`} className="h2">
+                  <Link href={`/templates/category/${g.id}`} className="hover:underline hover:decoration-2 hover:underline-offset-4">
+                    {g.name}
+                  </Link>
+                </h2>
+                <p className="max-w-[62ch] text-[17px] leading-relaxed text-ink-2">{g.intro}</p>
+              </div>
+              <Link
+                href={`/templates/category/${g.id}`}
+                className="inline-flex h-10 items-center gap-2 self-end rounded-full bg-ink px-4 text-sm font-medium text-surface transition-transform hover:-translate-y-0.5"
+              >
+                All {g.templates.length} {g.name.toLowerCase()} templates <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
             </div>
-            <ul className="columns-1 gap-6 sm:columns-2 lg:columns-3 [&>li]:mb-10 [&>li]:break-inside-avoid">
-              {g.templates.map((t) => (
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
+              {g.templates.slice(0, PER_CATEGORY).map((t) => (
                 <li key={t.slug}>
-                  <TemplateCard template={t} />
+                  <TemplateCard template={t} fit="cover" />
                 </li>
               ))}
             </ul>

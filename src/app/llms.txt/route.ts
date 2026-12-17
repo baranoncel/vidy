@@ -1,6 +1,7 @@
 /** llms.txt: a map of the site for LLMs (https://llmstxt.org/). */
 import { TOOL_CATEGORIES, LIVE_TOOLS } from "@/content/tools";
 import { TEMPLATES } from "@/content/templates";
+import { categoryPages } from "@/lib/public-pages";
 import { STATIC_PAGES } from "@/lib/public-pages";
 import { SITE, url } from "@/lib/seo";
 
@@ -21,6 +22,8 @@ export function GET() {
     lines.push("", `## ${c.name}`, "");
     for (const t of tools) lines.push(`- [${t.h1}](${url(`/tools/${t.slug}`)}): ${t.description}`);
   }
+  lines.push("", "## Template categories", "");
+  for (const c of categoryPages()) lines.push(`- [${c.title}](${url(c.path)}): ${c.description}`);
   lines.push("", "## Templates", "");
   for (const t of TEMPLATES) lines.push(`- [${t.name} template](${url(`/templates/${t.slug}`)}): ${t.description}`);
   lines.push("", "## Optional", "", `- [Full text of every tool page](${url("/llms-full.txt")})`, "");

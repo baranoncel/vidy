@@ -1,4 +1,5 @@
-import { TEMPLATES, templateTitle } from "@/content/templates";
+import { TEMPLATE_CATEGORIES } from "@/content/template-categories";
+import { TEMPLATES, templateTitle, templatesInCategory } from "@/content/templates";
 import { LIVE_TOOLS } from "@/content/tools";
 
 export interface PublicPage {
@@ -67,6 +68,17 @@ export function templatePages(): PublicPage[] {
   }));
 }
 
+/** One page per template category that has templates. */
+export function categoryPages(): PublicPage[] {
+  return TEMPLATE_CATEGORIES.filter((c) => templatesInCategory(c.id).length).map((c) => ({
+    path: `/templates/category/${c.id}`,
+    title: c.title,
+    description: c.description,
+    priority: 0.8,
+    changeFrequency: "weekly",
+  }));
+}
+
 export function allPublicPages(): PublicPage[] {
-  return [...STATIC_PAGES, ...toolPages(), ...templatePages()];
+  return [...STATIC_PAGES, ...toolPages(), ...categoryPages(), ...templatePages()];
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { acceptedInputKinds } from "./input-kinds";
 import { FAL_TOOLS, getToolModel, validateValues } from "@/lib/tools/fal-tools";
 import { LIVE_TOOLS } from "./tools";
 import { ALL_MEDIA as SHOWCASE, showcaseHref } from "./showcase";
@@ -19,12 +20,15 @@ describe("showcase", () => {
     expect(nonMedia).toEqual([]);
   });
 
-  it("links every item to a published tool page and an existing source image", () => {
+  it("links every item to a published tool page and existing inputs the tool accepts", () => {
     const live = new Set(LIVE_TOOLS.map((t) => t.slug));
     for (const item of SHOWCASE) {
       expect(live.has(item.toolSlug), item.id).toBe(true);
-      if (item.from) expect(SHOWCASE.find((s) => s.id === item.from)?.kind, item.id).toBe("image");
-      for (const input of item.inputs ?? []) expect(SHOWCASE.find((s) => s.id === input)?.kind, item.id).toBe("image");
+      const accepts = acceptedInputKinds(item.toolId, item.model);
+      for (const id of [item.from, ...(item.inputs ?? [])].filter(Boolean)) {
+        const kind = SHOWCASE.find((s) => s.id === id)?.kind;
+        expect(kind !== undefined && accepts.has(kind), `${item.id}: ${id}`).toBe(true);
+      }
       if (item.inputs) expect(item.inputs[0], item.id).toBe(item.from);
     }
   });

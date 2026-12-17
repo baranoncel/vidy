@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { auth } from "./auth";
+import { ProviderUnavailableError } from "./fal";
 import { rateLimit, type LimiterKey } from "./rate-limit";
 
 export type ApiError = { error: string; code?: string; details?: unknown };
@@ -41,6 +42,10 @@ export function withErrors<T extends (...args: never[]) => Promise<NextResponse>
     } catch (err) {
       if (err instanceof NextResponse) return err;
       if (err instanceof Response) return err as NextResponse;
+      if (err instanceof ProviderUnavailableError) {
+        console.error("AI provider unavailable:", err.message);
+        return jsonError(503, "Generation is paused for a few minutes. Your computational credits were not used. Try again soon.", "provider_unavailable");
+      }
       console.error("API handler error:", err);
       // The details stay in the server log; clients get no internal messages.
       return jsonError(500, "Something went wrong. Try again.", "internal_error");

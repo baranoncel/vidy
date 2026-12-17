@@ -7,12 +7,18 @@
  */
 import type { EstimateParams } from "../pricing";
 import { b, media, n, opts, prompt, s, seconds } from "./field-helpers";
+import { EXTEND_VIDEO_MODELS } from "./models/extend-video";
 import { BACKGROUND_REMOVAL_MODELS } from "./models/image";
 import { IMAGE_EDIT_MODELS } from "./models/image-edit";
 import { IMAGE_GENERATION_MODELS } from "./models/image-generation";
 import { FRAMES_TO_VIDEO_MODELS, IMAGE_TO_VIDEO_MODELS } from "./models/image-to-video";
+import { MOTION_TRANSFER_MODELS } from "./models/motion-transfer";
 import { REFERENCE_TO_VIDEO_MODELS } from "./models/reference-to-video";
 import { TEXT_TO_VIDEO_MODELS } from "./models/text-to-video";
+import { VIDEO_DUBBING_MODELS } from "./models/video-dubbing";
+import { VIDEO_EDIT_MODELS } from "./models/video-edit";
+import { VIDEO_SOUND_MODELS } from "./models/video-sound";
+import { VIDEO_SWAP_MODELS } from "./models/video-swap";
 
 export type MediaKind = "image" | "video" | "audio";
 export type ToolOutput = "video" | "image" | "audio" | "transcript";
@@ -140,6 +146,54 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     noun: "video",
     action: "Generate video",
     models: REFERENCE_TO_VIDEO_MODELS,
+  },
+
+  "ai-video-edit": {
+    id: "ai-video-edit",
+    output: "video",
+    noun: "video",
+    action: "Edit video",
+    models: VIDEO_EDIT_MODELS,
+  },
+
+  "extend-video": {
+    id: "extend-video",
+    output: "video",
+    noun: "video",
+    action: "Extend video",
+    models: EXTEND_VIDEO_MODELS,
+  },
+
+  "motion-transfer": {
+    id: "motion-transfer",
+    output: "video",
+    noun: "video",
+    action: "Transfer motion",
+    models: MOTION_TRANSFER_MODELS,
+  },
+
+  "face-swap-video": {
+    id: "face-swap-video",
+    output: "video",
+    noun: "video",
+    action: "Swap",
+    models: VIDEO_SWAP_MODELS,
+  },
+
+  "video-to-sound-effects": {
+    id: "video-to-sound-effects",
+    output: "audio",
+    noun: "sound track",
+    action: "Generate sound",
+    models: VIDEO_SOUND_MODELS,
+  },
+
+  "video-dubbing": {
+    id: "video-dubbing",
+    output: "video",
+    noun: "video",
+    action: "Translate video",
+    models: VIDEO_DUBBING_MODELS,
   },
 
   "ai-image-generator": {

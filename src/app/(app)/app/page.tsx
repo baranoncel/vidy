@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** The editor's project list lands here later; until then the app opens on the AI tools. */
+/** The app opens on templates: the fastest way to a first result. */
 export default function AppHome() {
-  redirect("/app/tools");
+  redirect("/app/templates");
 }

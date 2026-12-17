@@ -1,6 +1,8 @@
 import { FAL_TOOLS, getToolModel } from "@/lib/tools/fal-tools";
+import type { ToolRunner } from "./tools/types";
 import { prefillQuery } from "@/lib/tools/prefill";
 import { TEMPLATE_MEDIA } from "./template-media";
+import { CATALOG_MEDIA } from "./template-catalog";
 
 /**
  * Real generations made with vidy's own tools (2026-12-16), published to the
@@ -255,13 +257,71 @@ export const SHOWCASE: ShowcaseItem[] = [
     width: 1360,
     height: 768,
   },
+  {
+    id: "src-maya-portrait",
+    kind: "image",
+    title: "Woman in a cream sweater facing the camera",
+    toolId: "ai-image-generator",
+    toolSlug: "ai-image-generator",
+    model: "blackforestlabs/flux-3.1/fast/text-to-image",
+    prompt: "Natural photo of a smiling woman in her early 30s with shoulder-length dark hair and a cream sweater, facing the camera, head and shoulders, soft window light, plain warm gray wall behind her, sharp focus",
+    settings: { aspect: "9:16", resolution: "1k" },
+    width: 768,
+    height: 1360,
+  },
+  {
+    id: "maya-talking-clip",
+    kind: "video",
+    title: "The portrait moves and talks to the camera",
+    toolId: "image-to-video",
+    toolSlug: "image-to-video",
+    model: "kling/v4/flash/image-to-video",
+    prompt: "She talks to the camera in a relaxed way with small natural head movements and blinks, the camera stays still",
+    settings: { duration: "5" },
+    from: "src-maya-portrait",
+    width: 720,
+    height: 1276,
+    seconds: 5,
+    sound: true,
+  },
+  {
+    id: "kling-avatar-maya",
+    kind: "video",
+    title: "The portrait speaks a voiceover made with text to speech",
+    toolId: "talking-avatar",
+    toolSlug: "talking-avatar",
+    model: "fal-ai/kling-video/ai-avatar/v2/standard",
+    prompt: "Friendly and natural, looks at the camera",
+    settings: {},
+    from: "src-maya-portrait",
+    width: 720,
+    height: 1264,
+    seconds: 7,
+    sound: true,
+  },
+  {
+    id: "sync-lipsync-maya",
+    kind: "video",
+    title: "The talking clip re-synced to a new voiceover",
+    toolId: "lip-sync",
+    toolSlug: "lip-sync",
+    model: "fal-ai/sync-lipsync/v2",
+    prompt: "",
+    settings: { mode: "loop" },
+    width: 720,
+    height: 1276,
+    seconds: 7,
+    sound: true,
+  },
 ];
 
 /** Every published item: the curated showcase plus template previews and their inputs. */
-export const ALL_MEDIA: ShowcaseItem[] = [...SHOWCASE, ...TEMPLATE_MEDIA];
+export const ALL_MEDIA: ShowcaseItem[] = [...SHOWCASE, ...TEMPLATE_MEDIA, ...CATALOG_MEDIA];
+
+const BY_ID = new Map(ALL_MEDIA.map((s) => [s.id, s]));
 
 export function showcaseItem(id: string): ShowcaseItem {
-  const item = ALL_MEDIA.find((s) => s.id === id);
+  const item = BY_ID.get(id);
   if (!item) throw new Error(`unknown showcase item ${id}`);
   return item;
 }
@@ -270,11 +330,30 @@ export function showcaseFor(toolId: string): ShowcaseItem[] {
   return SHOWCASE.filter((s) => s.toolId === toolId);
 }
 
+/**
+ * Results to show for a tool page: its hand-picked examples, else up to
+ * `limit` template previews made with it. A builder shows the templates made
+ * from its own prompts.
+ */
+export function toolExamples(runner: ToolRunner, pageSlug: string, limit = 6): ShowcaseItem[] {
+  if (runner.kind === "builder") return ALL_MEDIA.filter((x) => x.id.startsWith(`t-${runner.preset}-`)).slice(0, limit + 1);
+  if (runner.kind !== "fal") return [];
+  const own = showcaseFor(runner.toolId);
+  if (own.length) return own;
+  return ALL_MEDIA.filter((x) => x.id.startsWith("t-") && x.toolSlug === pageSlug).slice(0, limit);
+}
+
 export function showcaseMedia(item: ShowcaseItem) {
   const base = `${SHOWCASE_CDN}/${item.id}`;
   return item.kind === "video"
     ? { video: `${base}/video.mp4`, preview: `${base}/preview.mp4`, poster: `${base}/poster.jpg` }
     : { image: `${base}/image.webp`, thumb: `${base}/thumb.webp` };
+}
+
+/** A still picture of any item: the poster of a video, the thumbnail of an image. */
+export function showcaseStill(item: ShowcaseItem): string {
+  const media = showcaseMedia(item);
+  return media.poster ?? media.thumb!;
 }
 
 export function showcaseModelLabel(item: ShowcaseItem): string {

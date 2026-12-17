@@ -101,7 +101,7 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
                 onClick={() => switchMode(i)}
                 className={cn(
                   "rounded-full px-3 py-1 text-[13px] font-medium transition-colors",
-                  i === modeIndex ? (dark ? "bg-white text-ink" : "bg-ink text-ink-inverse") : dark ? "text-white/65 hover:text-white" : "text-ink-3 hover:text-ink",
+                  i === modeIndex ? (dark ? "bg-white text-[#0a0a0b]" : "bg-ink text-ink-inverse") : dark ? "text-white/65 hover:text-white" : "text-ink-3 hover:text-ink",
                 )}
               >
                 {m.label}

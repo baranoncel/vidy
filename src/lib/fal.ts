@@ -30,11 +30,40 @@ export async function submitFalJob(opts: FalSubmitOptions): Promise<FalSubmitRes
   if (!falConfigured()) {
     throw new Error("FAL_KEY not configured");
   }
-  const { request_id } = await fal.queue.submit(opts.modelSlug, {
-    input: opts.input as Record<string, unknown>,
-    webhookUrl: opts.webhookUrl,
-  });
-  return { requestId: request_id };
+  try {
+    const { request_id } = await fal.queue.submit(opts.modelSlug, {
+      input: opts.input as Record<string, unknown>,
+      webhookUrl: opts.webhookUrl,
+    });
+    return { requestId: request_id };
+  } catch (err) {
+    const status = providerRefusal(err);
+    if (status === null) throw err;
+    throw new ProviderUnavailableError(status, `fal refused ${opts.modelSlug} with ${status}: ${JSON.stringify((err as { body?: unknown }).body ?? null)}`);
+  }
+}
+
+/**
+ * fal turned the account itself away (no balance, bad key, concurrency cap),
+ * so nothing about the user's request is wrong and retrying later works.
+ */
+export class ProviderUnavailableError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ProviderUnavailableError";
+  }
+}
+
+const ACCOUNT_REFUSALS = new Set([401, 402, 403, 429]);
+
+/** The HTTP status of a fal error that refuses the account, or null for any other error. */
+export function providerRefusal(err: unknown): number | null {
+  if (!err || typeof err !== "object" || !("status" in err)) return null;
+  const status = Number((err as { status: unknown }).status);
+  return ACCOUNT_REFUSALS.has(status) ? status : null;
 }
 
 export async function getFalStatus(modelSlug: string, requestId: string) {
@@ -84,33 +113,37 @@ export function verifyFalWebhook(rawBody: string, signature: string | null): boo
   }
 }
 
+/** The URL of a fal file object, or of the first file in a list of them. */
+function fileUrl(value: unknown): string | null {
+  const file = Array.isArray(value) ? value[0] : value;
+  if (!file || typeof file !== "object") return null;
+  const url = (file as Record<string, unknown>).url;
+  return typeof url === "string" && url ? url : null;
+}
+
+/** Output keys checked for each kind of media, most specific first. */
+const OUTPUT_KEYS = { video: ["video"], audio: ["audio", "audios"], image: ["image", "images"] } as const;
+type OutputKind = keyof typeof OUTPUT_KEYS;
+
 /**
  * Resolve the most useful URL out of a fal model output payload.
- * Different models use different shapes; we look at the common ones.
+ * Different models use different shapes; we look at the common ones. Some
+ * return both a video and an audio file (Kling video to audio): `prefer`
+ * picks the one the tool shows, and the others are fallbacks.
  */
-export function extractOutputUrl(payload: unknown): string | null {
+export function extractOutputUrl(payload: unknown, prefer?: OutputKind): string | null {
   if (!payload || typeof payload !== "object") return null;
   const p = payload as Record<string, unknown>;
 
-  if (typeof p.video === "object" && p.video && typeof (p.video as Record<string, unknown>).url === "string") {
-    return (p.video as Record<string, string>).url;
-  }
-  if (typeof p.audio === "object" && p.audio && typeof (p.audio as Record<string, unknown>).url === "string") {
-    return (p.audio as Record<string, string>).url;
-  }
-  if (typeof p.image === "object" && p.image && typeof (p.image as Record<string, unknown>).url === "string") {
-    return (p.image as Record<string, string>).url;
-  }
-  if (Array.isArray(p.images) && p.images.length > 0) {
-    const first = p.images[0] as Record<string, unknown>;
-    if (typeof first?.url === "string") return first.url;
+  const order: OutputKind[] = prefer ? [prefer, ...(["video", "audio", "image"] as const).filter((k) => k !== prefer)] : ["video", "audio", "image"];
+  for (const kind of order) {
+    for (const key of OUTPUT_KEYS[kind]) {
+      const url = fileUrl(p[key]);
+      if (url) return url;
+    }
   }
   if (typeof p.url === "string") return p.url;
-  if (Array.isArray(p.frames) && p.frames.length > 0) {
-    const f = p.frames[0] as Record<string, unknown>;
-    if (typeof f?.url === "string") return f.url;
-  }
-  return null;
+  return fileUrl(p.frames);
 }
 
 export function buildWebhookUrl(jobId: string): string {

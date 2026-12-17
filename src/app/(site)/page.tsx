@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { SHOWCASE, showcaseItem, showcaseMedia, showcaseModelLabel } from "@/content/showcase";
+import { showcaseItem, showcaseModelLabel, showcaseStill } from "@/content/showcase";
+import { TEMPLATE_CATEGORIES } from "@/content/template-categories";
+import { TEMPLATES, spreadAcrossCategories, templateInputs, templatePreview, templatesInCategory, type Template } from "@/content/templates";
 import { liveToolsByCategory } from "@/content/tools";
 import { PLAN_ORDER, PLANS, formatPrice } from "@/lib/plans";
 import { STATIC_PAGES } from "@/lib/public-pages";
@@ -11,11 +13,14 @@ import { falToolPrices, falToolRawPrices, type ModelPrice, type RawModelPrice } 
 import { PromptComposer, type ComposerMode } from "@/site/composer/PromptComposer";
 import { EditorShowcase } from "@/site/editor/EditorShowcase";
 import { FaqList } from "@/site/FaqList";
-import { LoopVideo } from "@/site/media/LoopVideo";
+import { VideoStudio } from "@/site/home/VideoStudio";
+import { CategoryBento, type BentoCategory } from "@/site/home/CategoryBento";
+import { CategoryTicker } from "@/site/home/CategoryTicker";
+import { EffectsRail } from "@/site/home/EffectsRail";
+import { HeroWall } from "@/site/home/HeroWall";
 import { ShowcaseCard } from "@/site/showcase/ShowcaseCard";
 import { showcaseLd } from "@/site/showcase/showcase-ld";
 import { ToolTile } from "@/site/tools/ToolTile";
-import { Button } from "@/ui/button";
 
 const PAGE = STATIC_PAGES.find((p) => p.path === "/")!;
 export const metadata: Metadata = pageMetadata(PAGE);
@@ -32,60 +37,56 @@ const SUGGESTIONS = [
   "A fox walking through fresh snow in a silent birch forest at dawn",
 ];
 
-const HERO_CLIP = "kling4-neon-street";
-const MOTION_PAIRS = ["kling4-perfume-push-in", "minimax-bookshop-rain", "grok-astronaut-walk", "seedance-raincoat-smile"];
 const EDIT_PAIRS = ["flux-edit-perfume-marble", "seedream-edit-bookshop-snow", "rmbg3-raincoat-cutout"];
 
-function Hero({ prices }: { prices: RawModelPrice[] }) {
-  const clip = showcaseItem(HERO_CLIP);
-  const media = showcaseMedia(clip);
-  return (
-    <section aria-labelledby="hero-heading" className="stage relative isolate overflow-hidden">
-      <div aria-hidden="true" className="absolute inset-0 -z-10">
-        <LoopVideo src={media.video!} poster={media.poster!} width={clip.width} height={clip.height} label="" eager className="h-full w-full opacity-55" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(10,10,11,0.35)_0%,rgba(10,10,11,0.85)_70%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-[#0a0a0b]" />
-      </div>
-      <div className="page grid justify-items-center gap-8 pb-20 pt-20 text-center md:pb-28 md:pt-28">
-        <p className="eyebrow">Veo 3.1 · Kling 4.5 · Seedance 2.5 · Wan 3.0 · PixVerse V7 · Nano Banana Pro</p>
-        <h1 id="hero-heading" className="h1 max-w-[16ch] text-balance text-white">
-          Make the video you <span className="accent-serif text-[1.08em] text-signal">picture</span>.
-        </h1>
-        <p className="lead max-w-[54ch] text-balance">
-          Type the shot, pick from the newest AI video and image models and get the clip, with sound if you want it. Every price is shown in computational credits before you generate.
-        </p>
-        <PromptComposer modes={MODES} prices={prices} suggestions={SUGGESTIONS} className="w-full max-w-3xl text-left" />
-        <p className="text-[13px] text-white/50">
-          The clip behind this text was made in Vidy with Kling 4.0 from the prompt &ldquo;{clip.prompt.split(",")[0]}&rdquo;.
-        </p>
-      </div>
-    </section>
-  );
+const isVideo = (t: Template) => templatePreview(t).kind === "video";
+
+/** Hero wall: video templates, one category at a time so the wall shows range. */
+function heroTemplates(): Template[] {
+  return spreadAcrossCategories(TEMPLATES.filter(isVideo), 18);
 }
 
-function Gallery() {
-  // Videos only: the source images and edits appear in the before-and-after rows below.
-  const items = SHOWCASE.filter((s) => s.id !== HERO_CLIP && s.kind === "video");
+/** Photo-in effects: viral effects first, then transformations, that start from an image and play as video. */
+function effectTemplates(): Template[] {
+  return [...templatesInCategory("viral-effects"), ...templatesInCategory("transformations")].filter((t) => isVideo(t) && templateInputs(t).length).slice(0, 16);
+}
+
+/** Every category with templates, with a count; the bento takes the biggest, each led by a video if it has one. */
+function categoryStats() {
+  return TEMPLATE_CATEGORIES.map((c) => {
+    const list = templatesInCategory(c.id);
+    return { ...c, count: list.length, cover: list.find(isVideo) ?? list[0] };
+  }).filter((c) => c.count);
+}
+
+function Hero({ prices, wall, videoModels, imageModels }: { prices: RawModelPrice[]; wall: Template[]; videoModels: number; imageModels: number }) {
   return (
-    <section aria-labelledby="gallery-heading" className="stage">
-      <div className="page grid gap-10 pb-[var(--space-section)] pt-6">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <div className="grid gap-3">
-            <h2 id="gallery-heading" className="h2 text-white">
-              Made in Vidy
-            </h2>
-            <p className="lead max-w-[52ch]">Every clip here came out of Vidy&apos;s own tools, sound included. Hover one to read its prompt, then run it yourself.</p>
-          </div>
-          <Button asChild variant="signal" size="lg">
-            <Link href="/tools/text-to-video">
-              Open text to video <ArrowRight />
-            </Link>
-          </Button>
+    <section aria-labelledby="hero-heading" className="stage grain relative isolate overflow-hidden">
+      <div aria-hidden="true" className="absolute -left-56 -top-64 -z-10 size-[44rem] rounded-full bg-signal/20 blur-[140px]" />
+      <div aria-hidden="true" className="absolute -bottom-72 right-0 -z-10 size-[40rem] rounded-full bg-[#6d5dfc]/20 blur-[140px]" />
+      <div className="page grid gap-12 pb-16 pt-14 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10 lg:py-10">
+        <div className="grid content-center gap-8">
+          <p className="eyebrow flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-2 text-white/80">
+              <span className="size-2 animate-pulse rounded-full bg-signal" aria-hidden="true" /> {TEMPLATES.length} templates
+            </span>
+            <span>{videoModels} video models</span>
+            <span>{imageModels} image models</span>
+          </p>
+          <h1 id="hero-heading" className="display text-[clamp(2.4rem,0.4rem+9vw,7rem)] lg:text-[clamp(4rem,5.6vw,6rem)] text-white">
+            Make
+            <br />
+            anything
+            <br />
+            <span className="text-signal">move.</span>
+          </h1>
+          <p className="lead max-w-[48ch]">
+            Type the shot or start from one of {TEMPLATES.length} real results. Veo, Kling, Seedance, Wan, MiniMax and more in one studio, with the price in computational credits shown before you generate.
+          </p>
+          <PromptComposer modes={MODES} prices={prices} suggestions={SUGGESTIONS} className="w-full max-w-2xl text-left" />
         </div>
-        <div className="columns-1 gap-4 sm:columns-2 lg:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
-          {items.map((item) => (
-            <ShowcaseCard key={item.id} item={item} />
-          ))}
+        <div className="h-[30rem] sm:h-[38rem] lg:h-[calc(100svh-8rem)] lg:max-h-[56rem]">
+          <HeroWall templates={wall} columns={3} />
         </div>
       </div>
     </section>
@@ -105,13 +106,12 @@ function PairRow({ ids, heading, text, id }: { ids: string[]; heading: string; t
         {ids.map((resultId) => {
           const result = showcaseItem(resultId);
           const source = showcaseItem(result.from!);
-          const sourceMedia = showcaseMedia(source);
           return (
             <li key={resultId} className="grid content-start gap-3">
               <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3">
                 <figure className="grid gap-1.5">
                   {/* eslint-disable-next-line @next/next/no-img-element -- CDN media with known size */}
-                  <img src={sourceMedia.thumb} width={source.width} height={source.height} alt={`Before: ${source.title}`} loading="lazy" decoding="async" className="h-auto w-full rounded-panel" />
+                  <img src={showcaseStill(source)} width={source.width} height={source.height} alt={`Before: ${source.title}`} loading="lazy" decoding="async" className="h-auto w-full rounded-panel" />
                   <figcaption className="eyebrow">Before</figcaption>
                 </figure>
                 <ShowcaseCard item={result} />
@@ -321,19 +321,21 @@ export default async function HomePage() {
     },
   ].filter((g) => g.models.length);
   const offers = PLAN_ORDER.map((id) => ({ name: PLANS[id].name, priceUsd: PLANS[id].priceUsdCents / 100 }));
+  const wall = heroTemplates();
+  const categories = categoryStats();
+  const bento: BentoCategory[] = [...categories].sort((x, y) => y.count - x.count).slice(0, 10);
+  const effects = effectTemplates();
+  const effectTotal = templatesInCategory("viral-effects").length + templatesInCategory("transformations").length;
   return (
     <>
       <JsonLd id="home-software" data={softwareApplicationLd(offers)} />
-      <JsonLd id="home-gallery" data={showcaseLd(SHOWCASE.filter((s) => s.id === HERO_CLIP || s.kind === "video"), "Made in Vidy", "/")} />
-      <Hero prices={[...composerT2v, ...composerImg]} />
+      <JsonLd id="home-gallery" data={showcaseLd(wall.map(templatePreview), "Made in Vidy", "/")} />
+      <Hero prices={[...composerT2v, ...composerImg]} wall={wall} videoModels={modelGroups[0]?.models.length ?? 0} imageModels={modelGroups[1]?.models.length ?? 0} />
+      <CategoryTicker categories={categories} />
+      <EffectsRail templates={effects} total={effectTotal} />
+      <CategoryBento categories={bento} total={TEMPLATES.length} />
+      <VideoStudio />
       <EditorShowcase />
-      <Gallery />
-      <PairRow
-        id="motion-heading"
-        ids={MOTION_PAIRS}
-        heading="Bring a still image to life"
-        text="Start from your own picture so the product, face or scene stays exactly as it is. Each clip below was animated from the image beside it."
-      />
       <Models groups={modelGroups} />
       <PairRow
         id="edit-heading"

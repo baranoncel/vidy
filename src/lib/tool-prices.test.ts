@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const rows: { slug: string; unit: string; unitPriceUsd: number }[] = [];
 vi.mock("./db", () => ({
-  prisma: { falModel: { findMany: async ({ where }: { where: { slug: { in: string[] } } }) => rows.filter((r) => where.slug.in.includes(r.slug)) } },
+  prisma: { falModel: { findMany: async () => [...rows] } },
 }));
-const { falToolPrices, exampleCoins } = await import("./tool-prices");
+const { falToolPrices, exampleCoins, clearPriceTable } = await import("./tool-prices");
 const { FAL_TOOLS } = await import("./tools/fal-tools");
 const { falUsdToCoins } = await import("./pricing");
 const { DOCUMENTED_PRICES } = await import("../../scripts/lib/documented-prices");
@@ -40,6 +40,7 @@ const PRICES: Record<string, [string, number]> = {
 
 beforeEach(() => {
   rows.length = 0;
+  clearPriceTable();
   for (const [slug, [unit, unitPriceUsd]] of Object.entries(PRICES)) rows.push({ slug, unit, unitPriceUsd });
   // Every other documented row, as the seed script writes it.
   for (const [slug, d] of Object.entries(DOCUMENTED_PRICES)) if (!PRICES[slug]) rows.push({ slug, unit: d.unit, unitPriceUsd: d.unitPriceUsd });
@@ -122,6 +123,7 @@ describe("tool page prices", () => {
   });
   it("leaves out models without a price row", async () => {
     rows.length = 0;
+    clearPriceTable();
     expect(await falToolPrices("text-to-video")).toEqual([]);
   });
 });
@@ -129,5 +131,17 @@ describe("tool page prices", () => {
 describe("pricing page examples", () => {
   it("prices 10 minutes of transcription", async () => {
     expect(await exampleCoins("transcribe", "fal-ai/elevenlabs/speech-to-text", {}, { mediaSeconds: { source: 600 }, mediaKinds: { source: "audio" } })).toBe(c(10 * 0.03));
+  });
+});
+
+describe("video-in tool quotes", () => {
+  it("quotes an edit on a 5 s clip: Kling 4.0 at 1080p bills 10 x $0.141", async () => {
+    expect(await priceOf("ai-video-edit", "kling/v4/video-to-video/edit")).toMatchObject({ coins: c(10 * 0.141), basis: "for a 5 s clip" });
+  });
+  it("quotes an extension by the seconds added: FLUX 3 adds 5 s at 720p for 5 x $0.41", async () => {
+    expect(await priceOf("extend-video", "blackforestlabs/flux-3/extend-video")).toMatchObject({ coins: c(5 * 0.41), basis: "to add 5 s to a 5 s clip" });
+  });
+  it("quotes translation per minute: VEED Dubbing is 60 x $0.11", async () => {
+    expect(await priceOf("video-dubbing", "veed/dubbing")).toMatchObject({ coins: c(60 * 0.11), basis: "per minute of video" });
   });
 });

@@ -10,7 +10,7 @@ export const APP_NAV = [
   { href: "/app/video", label: "AI video generator", icon: Film },
   { href: "/app/image", label: "AI image generator", icon: ImageIcon },
   { href: "/app/tools", label: "AI tools", icon: Wand2 },
-  { href: "/templates", label: "Templates", icon: LayoutTemplate },
+  { href: "/app/templates", label: "Templates", icon: LayoutTemplate },
   { href: "/app/library", label: "Library", icon: Library },
   { href: "/app/billing", label: "Plan and computational credits", icon: CreditCard },
 ] as const;

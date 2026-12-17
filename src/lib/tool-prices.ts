@@ -15,6 +15,8 @@ interface PriceExample {
 }
 
 const minuteOf = (field: string, kind: "audio" | "video"): Partial<Measured> => ({ mediaSeconds: { [field]: 60 }, mediaKinds: { [field]: kind } });
+/** A source video of this length, 720 x 1280 at 30 fps. */
+const clipOf = (s: number): Partial<Measured> => ({ mediaSeconds: { video: s }, mediaKinds: { video: "video" }, mediaFrames: { video: { width: 720, height: 1280, fps: 30 } } });
 const clipSeconds = (model: ToolModel) => Number(String(defaultValues(model).duration ?? "").replace("s", ""));
 
 /** "for a 5 s 1080p clip with sound": the length and quality the quote uses, and sound only where the model makes it. */
@@ -32,6 +34,12 @@ const PRICE_EXAMPLES: Record<string, PriceExample> = {
   "image-to-video": { basis: clipBasis, values: { audio: true } },
   "frames-to-video": { basis: clipBasis, values: { audio: true } },
   "reference-to-video": { basis: clipBasis, values: { audio: true } },
+  "ai-video-edit": { basis: "for a 5 s clip", measured: clipOf(5) },
+  "extend-video": { basis: (model) => `to add ${clipSeconds(model)} s to a 5 s clip`, values: { audio: true }, measured: clipOf(5) },
+  "motion-transfer": { basis: "for a 5 s motion video", measured: clipOf(5) },
+  "face-swap-video": { basis: "for a clip up to 5 s", measured: clipOf(5) },
+  "video-to-sound-effects": { basis: "for a 10 s video", measured: clipOf(10) },
+  "video-dubbing": { basis: "per minute of video", measured: minuteOf("video", "video") },
   "ai-image-generator": { basis: "per image", values: { count: 1 } },
   "ai-image-editor": { basis: "per image" },
   "text-to-speech": { basis: "per 1,000 characters", values: { text: "x".repeat(1000) } },
@@ -96,12 +104,36 @@ export interface RawModelPrice {
   unitPriceUsd: number;
 }
 
+/**
+ * How long one read of the price table is reused. Prerendering hundreds of
+ * pages asks for prices on every page; sharing one read per process keeps that
+ * to a single database connection. Charges read the price fresh in jobs.ts, so
+ * only the shown estimate can lag a price change, by at most this long.
+ */
+const PRICE_TABLE_TTL_MS = 60_000;
+let priceTable: { readAt: number; rows: Promise<RawModelPrice[]> } | null = null;
+
+function enabledPriceTable(): Promise<RawModelPrice[]> {
+  if (priceTable && Date.now() - priceTable.readAt < PRICE_TABLE_TTL_MS) return priceTable.rows;
+  const rows = prisma.falModel.findMany({ where: { enabled: true }, select: { slug: true, unit: true, unitPriceUsd: true } });
+  const entry = { readAt: Date.now(), rows };
+  priceTable = entry;
+  // A failed read is not reused: the next caller tries again.
+  rows.catch(() => {
+    if (priceTable === entry) priceTable = null;
+  });
+  return rows;
+}
+
+/** Forgets the shared price table, for tests that change prices. */
+export function clearPriceTable(): void {
+  priceTable = null;
+}
+
 /** Unit and fal price per model, for the in-app cost estimate. Models without a price row are left out and cannot be run. */
 export async function falToolRawPrices(toolId: string): Promise<RawModelPrice[]> {
   const tool = getFalTool(toolId);
   if (!tool) return [];
-  return prisma.falModel.findMany({
-    where: { slug: { in: tool.models.map((m) => m.slug) }, enabled: true },
-    select: { slug: true, unit: true, unitPriceUsd: true },
-  });
+  const slugs = new Set(tool.models.map((m) => m.slug));
+  return (await enabledPriceTable()).filter((r) => slugs.has(r.slug));
 }

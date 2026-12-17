@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { showcaseMedia, type ShowcaseItem } from "@/content/showcase";
+import { showcaseMedia, type ShowcaseItem, showcaseStill } from "@/content/showcase";
+import { getTemplateCategory } from "@/content/template-categories";
 import {
   TEMPLATES,
-  TEMPLATE_GROUPS,
   TEMPLATE_USES,
   getTemplate,
   relatedTemplates,
@@ -105,7 +105,7 @@ function PreviewMedia({ item, inputs, name }: { item: ShowcaseItem; inputs: Show
           <span key={input.id} className="grid w-24 gap-1.5 sm:w-28">
             {/* eslint-disable-next-line @next/next/no-img-element -- CDN media with known size */}
             <img
-              src={showcaseMedia(input).thumb}
+              src={showcaseStill(input)}
               width={input.width}
               height={input.height}
               alt={`Input: ${input.title}`}
@@ -127,11 +127,12 @@ export default async function TemplatePage({ params }: Params) {
   const item = templatePreview(t);
   const inputs = templateInputs(t);
   const tool = getLiveTool(item.toolSlug)!;
-  const group = TEMPLATE_GROUPS.find((g) => g.toolId === item.toolId);
+  const category = getTemplateCategory(t.category)!;
+  const categoryPath = `/templates/category/${category.id}`;
   const settings = templateSettings(t);
   const coins = await exampleCoins(item.toolId, item.model, templateRunValues(t));
   const how = steps(t, tool.name, inputs);
-  const related = relatedTemplates(t);
+  const related = relatedTemplates(t, 8);
   const path = `/templates/${t.slug}`;
 
   const pageLd = {
@@ -142,10 +143,11 @@ export default async function TemplatePage({ params }: Params) {
     description: t.description,
     text: item.prompt,
     keywords: t.uses.map((u) => TEMPLATE_USES[u]).join(", "),
+    genre: category.name,
     isPartOf: {
       "@type": "CollectionPage",
-      name: "Vidy templates",
-      url: url("/templates"),
+      name: `${category.name} templates`,
+      url: url(categoryPath),
     },
     associatedMedia: mediaObjectLd(item, `${t.name} template preview`),
   };
@@ -164,11 +166,17 @@ export default async function TemplatePage({ params }: Params) {
                 items={[
                   { name: "Home", path: "/" },
                   { name: "Templates", path: "/templates" },
+                  { name: category.name, path: categoryPath },
                   { name: t.name, path },
                 ]}
               />
             </div>
-            <p className="eyebrow">{group ? `${group.name} template` : "Template"}</p>
+            <p className="eyebrow">
+              <Link href={categoryPath} className="hover:text-white">
+                {category.name}
+              </Link>{" "}
+              · {tool.name}
+            </p>
             <h1 id="template-heading" className="h1 max-w-[16ch] text-balance text-white">
               {t.name} template
             </h1>
@@ -262,8 +270,8 @@ export default async function TemplatePage({ params }: Params) {
               <h2 id="related-heading" className="h2">
                 More templates
               </h2>
-              <Link href="/templates" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink">
-                All templates <ArrowRight className="size-4" aria-hidden="true" />
+              <Link href={categoryPath} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink">
+                All {category.name.toLowerCase()} templates <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
             <ul className="columns-1 gap-6 sm:columns-2 lg:columns-4 [&>li]:mb-10 [&>li]:break-inside-avoid">

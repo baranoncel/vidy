@@ -79,6 +79,39 @@ export const DOCUMENTED_PRICES: Record<string, { unit: FalUnit; unitPriceUsd: nu
   "blackforestlabs/flux-3.1/image-to-video": usd("$0.12/s 720p, $0.22/s 1080p, $0.28/s 1440p, $0.41/s 4K (list price)"),
   "blackforestlabs/flux-3.1/reference-to-video": usd("$0.13/s 720p, $0.23/s 1080p, $0.30/s 1440p, $0.44/s 4K (list price)"),
 
+  // Video edit (src/lib/tools/models/video-edit.ts holds the tables; checked 2026-12-17).
+  "kling/v4/video-to-video/edit": usd("$0.094/s 720p, $0.141/s 1080p, $0.329/s 4K per billable second (input + output, min 2x output)"),
+  "fal-ai/kling-video/o3/pro/video-to-video/edit": usd("$0.168 per second generated"),
+  "alibaba/happy-wan/edit-video": usd("$0.05/s 480p, $0.10/s 720p, $0.20/s 1080p on source + edit seconds (list price)"),
+  "luma/agent/ray/v3.2/video-to-video": usd("5 s: $0.72 540p, $1.08 720p, $2.16 1080p; 10 s: $1.44, $2.16, $4.32 (SDR)"),
+  "fal-ai/wan/v2.7/edit-video": usd("$0.10/s 720p, $0.15/s 1080p of output"),
+  "kling/v4/flash/video-to-video": usd("$0.063/s 720p on output + max(input, output)"),
+  "xai/grok-imagine-video/edit-video": usd("$0.05/s 480p, $0.07/s 720p of output, plus $0.01/s of input"),
+  "blackforestlabs/flux-3/edit-video": usd("$0.03/s generated (720p)"),
+
+  // Extend video (src/lib/tools/models/extend-video.ts).
+  "blackforestlabs/flux-3/extend-video": usd("$0.41/s 720p, $0.53/s 1080p generated"),
+  "alibaba/happy-wan/extend-video": usd("$0.05/s 480p, $0.10/s 720p, $0.20/s 1080p on new + source seconds (list price)"),
+  "fal-ai/pixverse/v6/extend": usd("silent/audio per second: 360p $0.025/$0.035, 540p $0.035/$0.045, 720p $0.045/$0.060, 1080p $0.090/$0.115"),
+  "minimax/h3-max-turbo/extend-video": usd("$0.025/s 480p, $0.04/s 768p, $0.08/s 1080p, $0.16/s 2K of requested continuation"),
+  "fal-ai/ltx-2.3-quality/extend-video": usd("$0.0024075 per megapixel (w x h x requested frames, rounded up)"),
+
+  // Motion transfer and swap (src/lib/tools/models/motion-transfer.ts, video-swap.ts).
+  "fal-ai/kling-video/v3/pro/motion-control": usd("$0.168 per second"),
+  "fal-ai/bytedance/dreamactor/v2": usd("$0.05 per second"),
+  "fal-ai/pixverse/swap": usd("per 5 s: $0.15 360p/540p, $0.20 720p; doubled for inputs over 5 s"),
+
+  // Sound effects for a video (src/lib/tools/models/video-sound.ts).
+  "mirelo-ai/sfx2.0/video-to-audio": usd("$0.015 per second of audio per sample (one sample)"),
+  "sonilo/v1.1/video-to-sound-effects": usd("$0.009 per second of output per sample (one sample)"),
+  "fal-ai/kling-video/video-to-audio": usd("$0.035 per video"),
+
+  // Video translation (src/lib/tools/models/video-dubbing.ts).
+  "veed/dubbing/pro": usd("$0.18 per second of input video"),
+  "veed/dubbing": usd("$0.11 per second of input video"),
+  "fal-ai/elevenlabs/dubbing": usd("$0.60 per started minute"),
+  "bytedance/seed-audio-1.5/video-translation": usd("$0.90 per minute (charged per started minute)"),
+
   // Image generation and editing (src/lib/tools/models/image-shared.ts holds the tables).
   "blackforestlabs/flux-3.1/fast/text-to-image": usd("$0.015 1K, $0.04 2K, $0.11 4K per image"),
   "blackforestlabs/flux-3.1/fast/edit-image": usd("$0.015 1K, $0.04 2K, $0.11 4K per image"),

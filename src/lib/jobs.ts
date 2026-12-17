@@ -127,7 +127,7 @@ export async function completeJobFromFal(jobId: string, payload: unknown) {
 
   if (jobOutputsJson(job.feature)) return completeJsonJob(job, payload);
 
-  const sourceUrl = extractOutputUrl(payload);
+  const sourceUrl = extractOutputUrl(payload, toolMediaOutput(job.feature));
   if (!sourceUrl) {
     await prisma.job.update({
       where: { id: jobId },
@@ -178,6 +178,13 @@ export async function completeJobFromFal(jobId: string, payload: unknown) {
   });
   log.info("job completed", { jobId, slug: job.modelSlug, finalCoins });
   return updated;
+}
+
+/** The kind of file a v2 tool shows, so a payload with both a video and an audio file yields the right one. */
+function toolMediaOutput(feature: string): "video" | "audio" | "image" | undefined {
+  if (!feature.startsWith("tool:")) return undefined;
+  const output = getFalTool(feature.slice("tool:".length))?.output;
+  return output === "video" || output === "audio" || output === "image" ? output : undefined;
 }
 
 /** v2 tools whose result is data (a transcript), not a media file. */

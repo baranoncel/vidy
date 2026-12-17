@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { showcaseFor, showcaseItem, showcaseMedia, type ShowcaseItem } from "@/content/showcase";
-import { templatesForTool } from "@/content/templates";
+import { showcaseItem, showcaseMedia, showcaseStill, toolExamples, type ShowcaseItem } from "@/content/showcase";
+import { spreadAcrossCategories, templatesForTool } from "@/content/templates";
 import { LIVE_TOOLS, TOOL_CATEGORIES, getLiveTool, relatedLiveTools, type ToolPage } from "@/content/tools";
 import { howToLd, pageMetadata, url } from "@/lib/seo";
 import { falToolPrices, falToolRawPrices } from "@/lib/tool-prices";
@@ -13,6 +13,8 @@ import { Breadcrumbs } from "@/site/Breadcrumbs";
 import { EditorBeforeAfter } from "@/site/editor/EditorShowcase";
 import { ToolTile } from "@/site/tools/ToolTile";
 import { BrowserTool } from "@/site/browser-tools/BrowserTool";
+import { PromptBuilder } from "@/site/builders/PromptBuilder";
+import { BUILDER_PRESETS } from "@/site/builders/presets";
 import { PromptComposer } from "@/site/composer/PromptComposer";
 import { FaqList } from "@/site/FaqList";
 import { LoopVideo } from "@/site/media/LoopVideo";
@@ -34,7 +36,7 @@ type Params = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const tool = getLiveTool((await params).slug);
   if (!tool) return {};
-  const cover = showcaseFor(tool.runner.kind === "fal" ? tool.runner.toolId : "")[0];
+  const cover = toolExamples(tool.runner, tool.slug)[0];
   const media = cover ? showcaseMedia(cover) : null;
   return pageMetadata({ path: `/tools/${tool.slug}`, title: tool.title, description: tool.description, ogImage: media ? (media.poster ?? media.image) : undefined });
 }
@@ -66,7 +68,7 @@ function HeroMedia({ item }: { item: ShowcaseItem }) {
       </div>
       {source ? (
         // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
-        <img src={showcaseMedia(source).thumb} width={source.width} height={source.height} alt={`Before: ${source.title}`} className="absolute -bottom-5 -left-5 w-1/3 rounded-panel shadow-3 ring-4 ring-[#0a0a0b]" />
+        <img src={showcaseStill(source)} width={source.width} height={source.height} alt={`Before: ${source.title}`} className="absolute -bottom-5 -left-5 w-1/3 rounded-panel shadow-3 ring-4 ring-[#0a0a0b]" />
       ) : null}
       <figcaption className="mt-8 text-[13px] text-white/55">
         Made in Vidy{item.prompt ? <>: &ldquo;{item.prompt}&rdquo;</> : "."}
@@ -81,7 +83,7 @@ export default async function ToolPageView({ params }: Params) {
   const category = TOOL_CATEGORIES.find((c) => c.id === tool.category)!;
   const falId = tool.runner.kind === "fal" ? tool.runner.toolId : null;
   const [prices, rawPrices] = falId ? await Promise.all([falToolPrices(falId), falToolRawPrices(falId)]) : [[], []];
-  const examples = falId ? showcaseFor(falId) : [];
+  const examples = toolExamples(tool.runner, tool.slug);
   const templates = falId ? templatesForTool(falId) : [];
   const composerTool = promptTool(tool);
   const methods = (tool.methods ?? []).map((slug) => getLiveTool(slug)).filter((m): m is ToolPage => Boolean(m));
@@ -89,6 +91,7 @@ export default async function ToolPageView({ params }: Params) {
   const href = appHrefFor(tool);
   const path = `/tools/${tool.slug}`;
   const browserOp = tool.runner.kind === "browser" ? tool.runner.op : null;
+  const builder = tool.runner.kind === "builder" ? tool.runner.preset : null;
 
   const appLd = {
     "@context": "https://schema.org",
@@ -116,7 +119,7 @@ export default async function ToolPageView({ params }: Params) {
 
       <section aria-labelledby="tool-heading" className="stage relative isolate overflow-hidden">
         <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 size-[36rem] rounded-full bg-signal/10 blur-3xl" />
-        <div className="page grid gap-10 pb-20 pt-10 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14">
+        <div className={`page grid gap-10 pb-20 pt-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14 ${builder ? "lg:items-start" : "lg:items-center"}`}>
           <div className="grid content-start gap-6">
             <div className="[&_a:hover]:text-white [&_nav]:text-white/50">
               <Breadcrumbs
@@ -141,6 +144,15 @@ export default async function ToolPageView({ params }: Params) {
                   </li>
                 ))}
               </ul>
+            ) : builder ? (
+              <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/70">
+                {BUILDER_PRESETS[builder].badges.map((label) => (
+                  <li key={label} className="flex items-center gap-2">
+                    <span className="size-1.5 rounded-full bg-signal" aria-hidden="true" />
+                    {label}
+                  </li>
+                ))}
+              </ul>
             ) : composerTool ? (
               <PromptComposer modes={[{ toolId: composerTool, slug: tool.slug, label: tool.name }]} prices={rawPrices} />
             ) : (
@@ -156,7 +168,30 @@ export default async function ToolPageView({ params }: Params) {
           </div>
           {browserOp ? <BrowserTool op={browserOp} /> : null}
           {tool.runner.kind === "agent-edit" ? <EditorBeforeAfter /> : null}
-          {!browserOp && examples[0] ? <HeroMedia item={examples.find((e) => e.kind === "video") ?? examples[examples.length - 1]} /> : null}
+          {builder ? <PromptBuilder preset={builder} /> : null}
+          {builder && examples.length ? (
+            <section aria-label="Characters made with this builder" className="grid gap-3 lg:col-span-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/50">Made with the builder</p>
+              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                {examples.map((e) => (
+                  <li key={e.id}>
+                    <Link href={`/templates/${e.id.replace(/^t-/, "")}`} className="group block overflow-hidden rounded-panel ring-1 ring-white/10">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- CDN media with known size */}
+                      <img
+                        src={showcaseMedia(e).thumb}
+                        width={e.width}
+                        height={e.height}
+                        alt={e.title}
+                        loading="lazy"
+                        className="aspect-[4/5] h-auto w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {!browserOp && !builder && examples[0] ? <HeroMedia item={examples.find((e) => e.kind === "video") ?? examples[examples.length - 1]} /> : null}
         </div>
       </section>
 
@@ -204,12 +239,12 @@ export default async function ToolPageView({ params }: Params) {
                 </h2>
                 <p className="lead">Ready-made prompts and settings with the result they made. Open one and change only what you need.</p>
               </div>
-              <Link href={`/templates#${falId}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-white/70 hover:text-white">
+              <Link href="/templates" className="inline-flex items-center gap-1.5 text-sm font-medium text-white/70 hover:text-white">
                 All templates <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
             <ul className="columns-1 gap-6 sm:columns-2 lg:columns-3 [&>li]:mb-10 [&>li]:break-inside-avoid">
-              {templates.slice(0, 6).map((t) => (
+              {spreadAcrossCategories(templates, 6).map((t) => (
                 <li key={t.slug}>
                   <TemplateCard template={t} tone="dark" />
                 </li>

@@ -7,19 +7,31 @@ import { LoopVideo } from "@/site/media/LoopVideo";
 const TOOL_NAMES: Record<string, string> = {
   "text-to-video": "Text to video",
   "image-to-video": "Image to video",
+  "frames-to-video": "First and last frame",
+  "reference-to-video": "References",
   "ai-image-generator": "Image",
   "ai-image-editor": "Image edit",
 };
 
+interface TemplateCardProps {
+  template: Template;
+  tone?: "light" | "dark";
+  /** natural keeps the result's own shape (masonry); cover crops it to a 4:5 tile (rows). */
+  fit?: "natural" | "cover";
+  /** Where the card goes; the public template page by default. */
+  href?: string;
+}
+
 /** A template in a grid: its real result, name, one line and the model it uses. */
-export function TemplateCard({ template, tone = "light" }: { template: Template; tone?: "light" | "dark" }) {
+export function TemplateCard({ template, tone = "light", fit = "natural", href }: TemplateCardProps) {
+  const cover = fit === "cover";
   const item = templatePreview(template);
   const media = showcaseMedia(item);
   const kind = TOOL_NAMES[item.toolId] ?? getFalTool(item.toolId)?.noun ?? "";
   return (
-    <Link href={`/templates/${template.slug}`} className="group grid content-start gap-3 rounded-media outline-offset-4">
+    <Link href={href ?? `/templates/${template.slug}`} className="group grid content-start gap-3 rounded-media outline-offset-4">
       <div className="relative overflow-hidden rounded-media bg-[#111] shadow-1 transition-shadow group-hover:shadow-3">
-        <div className="transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-[1.03]">
+        <div className={`transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-[1.03] ${cover ? "aspect-[4/5] [&>*]:size-full! [&>*]:object-cover!" : ""}`}>
           {media.video ? (
             <LoopVideo src={media.preview} poster={media.poster!} width={item.width} height={item.height} label={template.name} />
           ) : (

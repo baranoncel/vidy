@@ -8,6 +8,8 @@ export type ToolRunner =
   | { kind: "agent-generate" }
   | { kind: "editor"; intent: string }
   | { kind: "browser"; op: string }
+  /** A guided prompt builder that opens a fal tool with the prompt it composed. */
+  | { kind: "builder"; preset: "influencer" | "ad"; toolId: string }
   | { kind: "record"; mode: "screen" | "webcam" | "voice" | "teleprompter" };
 
 export interface ToolPage {

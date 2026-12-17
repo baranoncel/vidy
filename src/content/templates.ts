@@ -1,5 +1,7 @@
 import { FAL_TOOLS, getToolModel, type Values } from "@/lib/tools/fal-tools";
 import { ALL_MEDIA, showcaseHref, showcaseItem, showcaseMedia, type ShowcaseItem } from "./showcase";
+import { CATALOG_TEMPLATES } from "./template-catalog";
+import type { TemplateCategoryId } from "./template-categories";
 
 /**
  * A template is a ready-made generator setup: model, settings and a full
@@ -29,6 +31,8 @@ export interface Template {
   summary: string;
   /** Meta description, 110 to 160 characters. */
   description: string;
+  /** Primary gallery category. */
+  category: TemplateCategoryId;
   /** Showcase id of the result this template produced. */
   preview: string;
   uses: TemplateUse[];
@@ -36,10 +40,11 @@ export interface Template {
   tips: string[];
 }
 
-export const TEMPLATES: Template[] = [
+const CORE_TEMPLATES: Template[] = [
   // Text to video
   {
     slug: "product-ad-vertical",
+    category: "product-ads",
     name: "Vertical product ad",
     summary: "A moody 9:16 product reveal for Reels, TikTok and Shorts.",
     description: "An AI video template for a vertical product ad: slow macro push-in, rim light and room for text. Made with Kling 4.0 in 9:16.",
@@ -49,6 +54,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "cinematic-drone-shot",
+    category: "travel",
     name: "Cinematic drone shot",
     summary: "A sweeping aerial reveal over forest and lake at golden hour.",
     description: "An AI video template for a cinematic drone shot: one continuous aerial glide that reveals a lake at golden hour. Made with MiniMax H3.",
@@ -58,6 +64,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "ugc-selfie-review",
+    category: "ugc-ads",
     name: "UGC selfie review",
     summary: "A handheld creator-style product recommendation with a spoken line.",
     description: "An AI video template for a UGC-style selfie review with speech and natural phone shake. Made with Seedance 2.5 Flash in 9:16 with sound.",
@@ -67,6 +74,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "food-macro-b-roll",
+    category: "food",
     name: "Food macro B-roll",
     summary: "A slow-motion macro close-up of food with a gentle orbit.",
     description: "An AI video template for food B-roll: honey drizzling on pancakes in slow-motion macro with a slow orbit. Made with MiniMax H3 in 9:16.",
@@ -76,6 +84,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "anime-action-scene",
+    category: "anime",
     name: "Anime action scene",
     summary: "A hand-drawn anime look with fast camera moves and sound.",
     description: "An AI video template for an anime action scene with speed lines, a whip pan and dramatic sound. Made with Grok Imagine 1.5 in 16:9.",
@@ -85,6 +94,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "real-estate-walkthrough",
+    category: "real-estate",
     name: "Real estate walkthrough",
     summary: "A smooth gimbal glide through a bright apartment.",
     description: "An AI video template for a real estate walkthrough: one steady gimbal shot from hallway to balcony. Made with FLUX 3.1 Video, 10 seconds.",
@@ -95,6 +105,7 @@ export const TEMPLATES: Template[] = [
   // Image to video
   {
     slug: "product-turntable",
+    category: "product-ads",
     name: "Product turntable",
     summary: "Turn a packshot into a slow spin with moving highlights.",
     description: "An image to video template that turns a product photo into a slow turntable spin with moving studio light. Made with Kling 4.0.",
@@ -104,6 +115,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "bring-a-portrait-to-life",
+    category: "studio-portraits",
     name: "Bring a portrait to life",
     summary: "Subtle, natural motion for a still portrait.",
     description: "An image to video template that brings a portrait to life with a blink, a breath and a slow smile. Made with Kling 4.0.",
@@ -113,6 +125,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "fashion-lookbook-motion",
+    category: "fashion-editorial",
     name: "Fashion lookbook motion",
     summary: "An outfit photo becomes a walking lookbook clip.",
     description: "An image to video template that turns a full-body outfit photo into a walking fashion clip with a tracking camera. Made with Grok Imagine 1.5.",
@@ -122,6 +135,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "landscape-timelapse",
+    category: "travel",
     name: "Landscape timelapse",
     summary: "Clouds and light move over a still landscape.",
     description: "An image to video template that turns a landscape photo into a timelapse of moving clouds and changing light. Made with MiniMax H3.",
@@ -131,6 +145,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "food-comes-alive",
+    category: "food",
     name: "Food comes alive",
     summary: "Steam, drips and motion on a food photo.",
     description: "An image to video template that adds rising steam and slow-motion movement to a food photo. Made with MiniMax H3 for menus and social posts.",
@@ -141,6 +156,7 @@ export const TEMPLATES: Template[] = [
   // Image generation
   {
     slug: "studio-packshot",
+    category: "product-ads",
     name: "Studio packshot",
     summary: "A clean product photo on a seamless gray background.",
     description: "An AI image template for an e-commerce packshot: centered product, seamless gray background, soft light and a contact shadow. Made with FLUX 3.1.",
@@ -150,6 +166,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "lifestyle-product-scene",
+    category: "product-ads",
     name: "Lifestyle product scene",
     summary: "A product in a sunlit, editorial real-world setting.",
     description: "An AI image template for a lifestyle product shot on a sunlit bathroom shelf with soft leaf shadows. Made with Seedream 5.5 in 3:4.",
@@ -159,6 +176,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "youtube-thumbnail",
+    category: "graphic-design",
     name: "YouTube thumbnail",
     summary: "A bold 16:9 thumbnail with a readable headline.",
     description: "An AI image template for a YouTube thumbnail with a person, a stack of gold coins and a bold headline. Made with Nano Banana in 16:9.",
@@ -168,6 +186,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "professional-headshot",
+    category: "studio-portraits",
     name: "Professional headshot",
     summary: "A studio-lit corporate portrait for profiles and teams.",
     description: "An AI image template for a professional headshot with studio light, a navy blazer and a soft blurred backdrop. Made with FLUX 3.1.",
@@ -177,6 +196,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "event-poster",
+    category: "posters",
     name: "Event poster",
     summary: "A Y2K-style poster with legible event text.",
     description: "An AI image template for an event poster with chrome lettering, a holographic background and readable details. Made with Nano Banana.",
@@ -186,6 +206,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "cinematic-film-still",
+    category: "cinematic",
     name: "Cinematic film still",
     summary: "A movie-like frame to use as a start image for video.",
     description: "An AI image template for a cinematic film still: a lone hiker above a sea of clouds with a teal and orange grade. Made with FLUX 3.1.",
@@ -196,6 +217,7 @@ export const TEMPLATES: Template[] = [
   // Image editing
   {
     slug: "new-background",
+    category: "transformations",
     name: "New background",
     summary: "Keep the person, replace the scene behind them.",
     description: "An AI image editing template that keeps the person exactly as they are and replaces the background with a bright office. Made with FLUX 3.1 Edit.",
@@ -205,6 +227,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "outfit-swap",
+    category: "fashion-editorial",
     name: "Outfit swap",
     summary: "Change the clothes, keep the person and the scene.",
     description: "An AI image editing template that changes an outfit to a cream linen suit and keeps the face, pose and background. Made with FLUX 3.1 Edit.",
@@ -214,6 +237,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "place-product-in-scene",
+    category: "product-ads",
     name: "Place a product in a scene",
     summary: "Combine a product photo with a room photo.",
     description: "An AI image editing template that places a product from one photo into the scene of another with matching light. Made with Seedream 5.5 Edit.",
@@ -223,6 +247,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "golden-hour-relight",
+    category: "real-estate",
     name: "Golden hour relight",
     summary: "Change the light, keep every object in place.",
     description: "An AI image editing template that relights a room as late golden hour with long warm shadows and keeps the composition. Made with FLUX 3.1 Edit.",
@@ -232,6 +257,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: "photo-to-illustration",
+    category: "art-styles",
     name: "Photo to illustration",
     summary: "Redraw a photo as a flat vector illustration.",
     description: "An AI image editing template that redraws a portrait as a flat vector illustration with bold outlines and five colors. Made with Seedream 5.5 Edit.",
@@ -241,8 +267,17 @@ export const TEMPLATES: Template[] = [
   },
 ];
 
+/** The hand-made first templates, then the generated catalog. */
+export const TEMPLATES: Template[] = [...CORE_TEMPLATES, ...CATALOG_TEMPLATES];
+
+const BY_SLUG = new Map(TEMPLATES.map((t) => [t.slug, t]));
+
 export function getTemplate(slug: string): Template | null {
-  return TEMPLATES.find((t) => t.slug === slug) ?? null;
+  return BY_SLUG.get(slug) ?? null;
+}
+
+export function templatesInCategory(id: TemplateCategoryId): Template[] {
+  return TEMPLATES.filter((t) => t.category === id);
 }
 
 export function templatePreview(t: Template): ShowcaseItem {
@@ -259,6 +294,17 @@ export function templatesForTool(toolId: string): Template[] {
   return TEMPLATES.filter((t) => templatePreview(t).toolId === toolId);
 }
 
+/** Up to n templates, taking one per category in turn so a short row shows range. */
+export function spreadAcrossCategories(list: Template[], n: number): Template[] {
+  const queues = new Map<TemplateCategoryId, Template[]>();
+  for (const t of list) queues.set(t.category, [...(queues.get(t.category) ?? []), t]);
+  const out: Template[] = [];
+  for (let round = 0; out.length < n && out.length < list.length; round++) {
+    for (const q of queues.values()) if (q[round] && out.length < n) out.push(q[round]);
+  }
+  return out;
+}
+
 export function templateHref(t: Template): string {
   return showcaseHref(templatePreview(t));
 }
@@ -271,6 +317,8 @@ export function previewedTemplates(): Template[] {
 const TEMPLATE_KINDS: Record<string, string> = {
   "text-to-video": "AI video template",
   "image-to-video": "AI video template",
+  "frames-to-video": "AI video template",
+  "reference-to-video": "AI video template",
   "ai-image-generator": "AI image template",
   "ai-image-editor": "AI photo editing template",
 };
@@ -295,13 +343,17 @@ export const TEMPLATE_GROUPS: TemplateGroup[] = [
   { toolId: "ai-image-editor", name: "Image editing", intro: "Change the background, outfit, light or style of a photo you already have." },
 ];
 
-/** Same tool first, then templates that share a use, never the template itself. */
+/** Same category first, then the same tool, then a shared use; never the template itself. */
 export function relatedTemplates(t: Template, limit = 4): Template[] {
   const tool = templatePreview(t).toolId;
   const others = TEMPLATES.filter((o) => o.slug !== t.slug);
-  const sameTool = others.filter((o) => templatePreview(o).toolId === tool);
-  const sameUse = others.filter((o) => !sameTool.includes(o) && o.uses.some((u) => t.uses.includes(u)));
-  return [...sameTool, ...sameUse].slice(0, limit);
+  const rank = (o: Template) => (o.category === t.category ? 0 : templatePreview(o).toolId === tool ? 1 : o.uses.some((u) => t.uses.includes(u)) ? 2 : 3);
+  return others
+    .map((o, i) => ({ o, r: rank(o), i }))
+    .filter((x) => x.r < 3)
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .slice(0, limit)
+    .map((x) => x.o);
 }
 
 export interface SettingRow {

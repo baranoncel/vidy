@@ -274,3 +274,29 @@
   from { transform: translateX(0); }
   to { transform: translateX(90%); }
 }
+
+/* Marquees: a duplicated track moves half its length, so the loop is seamless. Off with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-up {
+    animation: marquee-y var(--marquee-duration, 60s) linear infinite;
+  }
+  .marquee-down {
+    animation: marquee-y var(--marquee-duration, 60s) linear infinite reverse;
+  }
+  .marquee-x {
+    animation: marquee-x var(--marquee-duration, 40s) linear infinite;
+  }
+  .marquee-pause:hover .marquee-up,
+  .marquee-pause:hover .marquee-down,
+  .marquee-pause:hover .marquee-x {
+    animation-play-state: paused;
+  }
+}
+@keyframes marquee-y {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -50%, 0); }
+}
+@keyframes marquee-x {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}

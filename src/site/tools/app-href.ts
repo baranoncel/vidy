@@ -12,6 +12,8 @@ export function appHrefFor(tool: ToolPage): string {
       return "/app/create";
     case "editor":
       return `/app/new?intent=${encodeURIComponent(tool.runner.intent)}`;
+    case "builder":
+      return `/tools/${tool.slug}`;
     case "browser":
       return `/app/convert/${tool.slug}`;
     case "record":

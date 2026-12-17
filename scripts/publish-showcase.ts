@@ -11,9 +11,10 @@
  *   poster.jpg   the first second, for posters and og:image
  * For an image: image.webp (at most 1600 px) and thumb.webp (640 px).
  * Prints the width, height, duration and URLs to paste into src/content/showcase.ts.
+ * With --out=<file> the results are also written there as JSON.
  * Needs ffmpeg, ffprobe and cwebp on PATH and the R2_* variables.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -24,8 +25,10 @@ interface Item {
   source: string;
 }
 
-const [file, flag] = process.argv.slice(2);
-const apply = flag === "--apply";
+const [file, ...flags] = process.argv.slice(2);
+const apply = flags.includes("--apply");
+/** --out=<file> also writes the results as JSON, for scripts/build-template-catalog.ts. */
+const outFile = flags.find((f) => f.startsWith("--out="))?.slice(6);
 if (!file) throw new Error("usage: publish-showcase.ts <items.json> [--apply]");
 
 const env = (k: string) => {
@@ -55,6 +58,13 @@ function probe(f: string) {
   };
 }
 
+/** Peak volume in dB, or null with no audio stream; above -60 dB counts as audible. */
+function maxVolume(f: string): number | null {
+  const run = spawnSync("ffmpeg", ["-hide_banner", "-i", f, "-af", "volumedetect", "-vn", "-f", "null", "-"], { encoding: "utf8" });
+  const m = `${run.stderr ?? ""}`.match(/max_volume: (-?[\d.]+) dB/);
+  return m ? Number(m[1]) : null;
+}
+
 async function put(key: string, local: string, contentType: string) {
   if (!apply) return console.log(`  would upload ${key} (${readFileSync(local).length.toLocaleString()} bytes)`);
   await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: readFileSync(local), ContentType: contentType, CacheControl: "public, max-age=31536000, immutable" }));
@@ -64,7 +74,11 @@ async function put(key: string, local: string, contentType: string) {
 async function main() {
   const items: Item[] = JSON.parse(readFileSync(file, "utf8"));
   const work = mkdtempSync(path.join(tmpdir(), "showcase-"));
-  const results = [];
+  const results: unknown[] = [];
+  const record = (r: unknown) => {
+    results.push(r);
+    if (outFile) writeFileSync(outFile, JSON.stringify(results, null, 2));
+  };
   for (const item of items) {
     if (!ID.test(item.id)) throw new Error(`bad id ${item.id}`);
     if (!item.source.startsWith(`${publicUrl}/`)) throw new Error(`${item.id}: source must be on ${publicUrl}`);
@@ -88,7 +102,8 @@ async function main() {
       await put(`${base}/video.mp4`, video, "video/mp4");
       await put(`${base}/preview.mp4`, preview, "video/mp4");
       await put(`${base}/poster.jpg`, poster, "image/jpeg");
-      results.push({ id: item.id, kind: "video", ...probe(video), video: `${publicUrl}/${base}/video.mp4`, preview: `${publicUrl}/${base}/preview.mp4`, poster: `${publicUrl}/${base}/poster.jpg` });
+      const peak = info.hasAudio ? maxVolume(video) : null;
+      record({ id: item.id, kind: "video", ...probe(video), sound: peak !== null && peak > -60, video: `${publicUrl}/${base}/video.mp4`, preview: `${publicUrl}/${base}/preview.mp4`, poster: `${publicUrl}/${base}/poster.jpg` });
     } else {
       const image = path.join(work, `${item.id}-image.webp`);
       const thumb = path.join(work, `${item.id}-thumb.webp`);
@@ -100,7 +115,7 @@ async function main() {
     await put(`${base}/image.webp`, image, "image/webp");
       await put(`${base}/thumb.webp`, thumb, "image/webp");
       const { width, height } = probe(image);
-      results.push({ id: item.id, kind: "image", width, height, image: `${publicUrl}/${base}/image.webp`, thumb: `${publicUrl}/${base}/thumb.webp` });
+      record({ id: item.id, kind: "image", width, height, image: `${publicUrl}/${base}/image.webp`, thumb: `${publicUrl}/${base}/thumb.webp` });
     }
   }
   console.log(JSON.stringify(results, null, 2));
