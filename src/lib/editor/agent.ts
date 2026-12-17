@@ -2,7 +2,9 @@ import "server-only";
 import type { ResponseInputItem } from "openai/resources/responses/responses";
 import { CommandError, type Project } from "@/editor/model";
 import { requireOpenAI } from "@/lib/openai";
+import { applyEditorStyle, EDITOR_STYLES, getEditorStyle } from "@/editor/styles";
 import { describeProject, EDITOR_TOOLS, runEditorTool } from "./agent-tools";
+import { GENERATE_TOOLS, isGenerateTool, runGenerateTool, type GenerateContext } from "./generate-tools";
 import { spokenWords, transcriptForPrompt } from "./transcript";
 
 /** The editing agent runs on OpenAI's flagship model unless OPENAI_EDITOR_MODEL names another priced below. */
@@ -19,6 +21,14 @@ export const OPENAI_PRICES: Record<string, { input: number; cached: number; outp
   "gpt-6.2-sol": { input: 2, cached: 0.1, output: 10 },
   "gpt-6.1-terra": { input: 1, cached: 0.05, output: 5 },
 };
+
+/** The chat shows plain text: drop bold, italics and code marks if the model adds them anyway. */
+export const plainText = (text: string): string =>
+  text
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .trim();
 
 /** Most model calls in one turn: tool rounds plus the final reply. */
 export const MAX_ROUNDS = 6;
@@ -60,6 +70,16 @@ export function maxTurnUsd(model: string, promptTokens: number): number {
   return total;
 }
 
+/**
+ * The editing budget for one turn. It never takes more than half of a small
+ * balance, because the voiceover, music and clips the turn starts are paid
+ * from what is left. Returns null when the balance cannot pay one round.
+ */
+export function turnBudgetUsd(maxTurn: number, oneRound: number, balanceUsd: number): number | null {
+  if (balanceUsd < oneRound) return null;
+  return Math.min(maxTurn, Math.max(oneRound, balanceUsd / 2));
+}
+
 export interface ChatTurn {
   role: "user" | "assistant";
   text: string;
@@ -77,19 +97,48 @@ export interface AgentResult {
   steps: AgentStep[];
   usage: Usage;
   usd: number;
+  /** Computational credits held by the generations this turn started (each settles when its job finishes). */
+  generationCoins: number;
 }
 
-const SYSTEM = `You are Vidy's AI video editor. You edit the user's video by calling tools that change the timeline, then reply in one to three short sentences saying what you changed.
+const STYLE_LIST = EDITOR_STYLES.map((st) => `- ${st.id}: ${st.name} (${st.platform}). ${st.description}`).join("\n");
+
+const SYSTEM = `You are Vidy's AI video editor. You edit and create videos by calling tools that change the timeline, then reply in one to three short sentences of plain text (no markdown) saying what you did.
 
 How to work:
 - Read the timeline and the numbered transcript below. Word numbers and times come from the source file.
 - Do what the user asked, completely, with as many tool calls as it takes. Do not ask for confirmation for normal edits; the user can undo any turn.
 - To remove speech (a sentence, a retake, a mistake, an off-topic part) use cut_words with the word numbers. Cut whole sentences or phrases cleanly; never cut in the middle of a word you keep.
 - "Make it shorter", "tighten", "jump cut" usually means remove_filler_words, then remove_silences (700 ms gap, 150 ms keep), then cut repeated or weak sentences.
-- For social video (TikTok, Reels, Shorts): set_aspect_ratio 9:16 cover, bold captions (bold-pop or karaoke, 2-3 words per line, around 5% of canvas height, middle or bottom), a short hook text at the top for the first 2-3 seconds, and punch-in zooms on key moments.
 - Edits happen in order: cuts first, then captions (captions follow the words that remain), then text and zooms (their times are timeline times AFTER the cuts, so read the updated timeline from the tool result).
-- If something cannot be done with the tools (adding music, B-roll, voice changes, generating new footage), say so plainly and suggest what the user can do in Vidy instead. Never claim an edit you did not make.
-- No emojis. Plain, friendly language. Mention times as seconds.`;
+
+Styles (ready-made social looks). When the request matches one, call apply_style once instead of many separate edits; it is cheaper and consistent. Give it a short punchy hook_text written from the transcript when the style has a hook. Then make only the extra changes the user asked for.
+${STYLE_LIST}
+
+Generating new media (each one is billed in computational credits like a run in the app, and appears on the timeline right away while it finishes in the background):
+- generate_voiceover for narration or a video made from a script. It can add captions automatically when the voice is ready, so do not call add_captions for it.
+- generate_music for background music (volume about 0.15 under speech), generate_sound_effect for whooshes, pops and ambience.
+- generate_broll_video for short AI clips (cutaways over talking footage, or the picture of a video made from scratch), generate_image for cheaper stills.
+- A video from scratch (no footage, e.g. "make a 30 second video about early mornings"): set_aspect_ratio first (9:16 for social unless told otherwise), write a tight spoken script (about 2.5 words a second for the asked length) and call generate_voiceover with captions, then cover the whole length with visuals in order, one generate_broll_video or generate_image per beat (3 to 10 seconds each, back to back, no gaps), then add generate_music under it if it suits, unless the user asked for no music. Prefer generate_image for most beats and clips for the key moments, to keep the cost reasonable. Mention the total in your reply.
+- Generate only what the request needs. Never generate when an edit of the existing footage does the job.
+- Voice changes, lip sync and face swaps are not possible here; suggest the matching Vidy tool instead. Never claim an edit you did not make.
+
+No emojis. Plain, friendly language. Mention times as seconds.`;
+
+/** apply_style: one call that runs a whole social style. */
+const STYLE_TOOL = {
+  name: "apply_style",
+  description: "Apply one of the ready-made social styles (shape, captions, hook, zooms, look, cleanup) in a single step.",
+  parameters: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      style_id: { type: "string", enum: EDITOR_STYLES.map((st) => st.id) },
+      hook_text: { type: ["string", "null"], description: "A short hook for the top of the first seconds, at most 5 words, or null to use the opening words." },
+    },
+    required: ["style_id", "hook_text"],
+  },
+};
 
 function contextBlock(project: Project): string {
   const transcripts = Object.values(project.assets)
@@ -100,7 +149,7 @@ function contextBlock(project: Project): string {
 
 /** The prompt size for the hold, before anything is sent. */
 export function promptTokens(project: Project, history: ChatTurn[], message: string): number {
-  const toolsJson = JSON.stringify(EDITOR_TOOLS.map((t) => [t.name, t.description, t.parameters]));
+  const toolsJson = JSON.stringify([...EDITOR_TOOLS, ...GENERATE_TOOLS, STYLE_TOOL].map((t) => [t.name, t.description, t.parameters]));
   return approxTokens(SYSTEM + contextBlock(project) + history.map((h) => h.text).join("\n") + message + toolsJson);
 }
 
@@ -108,12 +157,14 @@ export function promptTokens(project: Project, history: ChatTurn[], message: str
  * One agent turn: the model calls tools until it replies or the turn's
  * budget runs out. Every tool result is applied to the project in order.
  */
-export async function runEditorAgent(input: { project: Project; history: ChatTurn[]; message: string; budgetUsd: number }): Promise<AgentResult> {
+export async function runEditorAgent(input: { project: Project; history: ChatTurn[]; message: string; budgetUsd: number; userId: string }): Promise<AgentResult> {
   const client = requireOpenAI();
   let project = input.project;
   const steps: AgentStep[] = [];
   const usage: Usage = { inputTokens: 0, cachedTokens: 0, outputTokens: 0 };
-  const tools = EDITOR_TOOLS.map((t) => ({ type: "function" as const, name: t.name, description: t.description, parameters: t.parameters, strict: true }));
+  const tools = [...EDITOR_TOOLS, ...GENERATE_TOOLS, STYLE_TOOL].map((t) => ({ type: "function" as const, name: t.name, description: t.description, parameters: t.parameters, strict: true }));
+  const generation: GenerateContext = { userId: input.userId, started: 0 };
+  let generationCoins = 0;
 
   const conversation: ResponseInputItem[] = [
     ...input.history.slice(-12).map((h) => ({ role: h.role, content: h.text }) as ResponseInputItem),
@@ -122,6 +173,7 @@ export async function runEditorAgent(input: { project: Project; history: ChatTur
 
   let reply = "";
   let lastInputTokens = approxTokens(JSON.stringify(conversation)) + approxTokens(SYSTEM) + 1500;
+  try {
   for (let round = 0; round < MAX_ROUNDS; round++) {
     // Give this round as much output room as the turn's budget still covers.
     const left = input.budgetUsd - usageUsd(EDITOR_MODEL, usage) - usageUsd(EDITOR_MODEL, { inputTokens: lastInputTokens, cachedTokens: 0, outputTokens: 0 });
@@ -147,7 +199,7 @@ export async function runEditorAgent(input: { project: Project; history: ChatTur
 
     const calls = res.output.filter((o) => o.type === "function_call");
     if (calls.length === 0) {
-      reply = res.output_text.trim();
+      reply = plainText(res.output_text);
       break;
     }
     conversation.push(...(res.output as ResponseInputItem[]));
@@ -156,10 +208,25 @@ export async function runEditorAgent(input: { project: Project; history: ChatTur
       let output: string;
       try {
         const args = JSON.parse(call.arguments || "{}") as Record<string, unknown>;
-        const result = runEditorTool(project, call.name, args);
-        project = result.project;
-        steps.push({ tool: call.name, summary: result.summary, ok: true });
-        output = `${result.summary}\n\nUpdated timeline:\n${describeProject(project)}`;
+        let summary: string;
+        if (isGenerateTool(call.name)) {
+          const result = await runGenerateTool(project, call.name, args, generation);
+          project = result.project;
+          generationCoins += result.coins;
+          summary = `${result.summary} (${result.coins.toLocaleString("en-US")} computational credits)`;
+        } else if (call.name === STYLE_TOOL.name) {
+          const style = getEditorStyle(String(args.style_id));
+          if (!style) throw new CommandError("INVALID_ARGUMENT", `Unknown style ${String(args.style_id)}`);
+          const result = applyEditorStyle(project, style, typeof args.hook_text === "string" && args.hook_text.trim() ? args.hook_text.trim().slice(0, 80) : null);
+          project = result.project;
+          summary = `Applied the ${style.name} style: ${result.steps.join("; ") || "nothing to change"}`;
+        } else {
+          const result = runEditorTool(project, call.name, args);
+          project = result.project;
+          summary = result.summary;
+        }
+        steps.push({ tool: call.name, summary, ok: true });
+        output = `${summary}\n\nUpdated timeline:\n${describeProject(project)}`;
       } catch (err) {
         const message = err instanceof CommandError || err instanceof SyntaxError ? err.message : "The edit failed.";
         steps.push({ tool: call.name, summary: message, ok: false });
@@ -172,6 +239,11 @@ export async function runEditorAgent(input: { project: Project; history: ChatTur
     // The next round re-sends everything so far plus these tool results.
     lastInputTokens = (res.usage?.input_tokens ?? lastInputTokens) + (res.usage?.output_tokens ?? 0) + resultTokens;
   }
+  } catch (err) {
+    // Generations already started are running and billed: keep the timeline that holds them instead of losing it.
+    if (generation.started === 0) throw err;
+    reply = "I started the generations listed above, then hit a problem before finishing. They will appear on the timeline when ready; say continue to finish the edit.";
+  }
   if (!reply) reply = steps.some((s) => s.ok) ? "Done. The changes are listed above." : "I could not make that change. Try saying it another way.";
-  return { project, reply, steps, usage, usd: usageUsd(EDITOR_MODEL, usage) };
+  return { project, reply, steps, usage, usd: usageUsd(EDITOR_MODEL, usage), generationCoins };
 }

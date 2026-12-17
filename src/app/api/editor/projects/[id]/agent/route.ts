@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { enforceLimit, jsonError, requireUser, withErrors } from "@/lib/api";
 import { debitCoinsOrThrow, getCoinBalance, InsufficientCoinsError, reconcileCoins, refundCoins } from "@/lib/coins";
-import { EDITOR_MODEL, MAX_INPUT_TOKENS, MAX_OUTPUT_TOKENS, maxTurnUsd, OPENAI_PRICES, promptTokens, runEditorAgent, usageUsd, type ChatTurn } from "@/lib/editor/agent";
+import { EDITOR_MODEL, MAX_INPUT_TOKENS, MAX_OUTPUT_TOKENS, maxTurnUsd, OPENAI_PRICES, promptTokens, runEditorAgent, turnBudgetUsd, usageUsd, type ChatTurn } from "@/lib/editor/agent";
 import { findOwnProject, ProjectInputError, readProject, saveProject } from "@/lib/editor/projects";
 import { log } from "@/lib/logger";
 import { openaiConfigured } from "@/lib/openai";
@@ -53,8 +53,8 @@ export const POST = withErrors(async (req: NextRequest, { params }: { params: Pr
 
   const oneRound = usageUsd(EDITOR_MODEL, { inputTokens: tokens, cachedTokens: 0, outputTokens: MAX_OUTPUT_TOKENS });
   const balance = await getCoinBalance(user.id);
-  const budgetUsd = Math.min(maxTurnUsd(EDITOR_MODEL, tokens), providerUsdForCoins(balance));
-  if (budgetUsd < oneRound) {
+  const budgetUsd = turnBudgetUsd(maxTurnUsd(EDITOR_MODEL, tokens), oneRound, providerUsdForCoins(balance));
+  if (budgetUsd === null) {
     return jsonError(402, "Not enough computational credits for an AI edit.", "insufficient_coins", { required: falUsdToCoins(oneRound), balance });
   }
 
@@ -70,7 +70,7 @@ export const POST = withErrors(async (req: NextRequest, { params }: { params: Pr
 
   let result;
   try {
-    result = await runEditorAgent({ project, history, message, budgetUsd });
+    result = await runEditorAgent({ project, history, message, budgetUsd, userId: user.id });
   } catch (err) {
     await refundCoins(user.id, hold, { modelSlug: EDITOR_MODEL, notes: "AI editor turn failed" });
     log.error("editor agent failed", { userId: user.id, projectId: id, err: String(err) });
@@ -81,5 +81,5 @@ export const POST = withErrors(async (req: NextRequest, { params }: { params: Pr
   await reconcileCoins(user.id, hold, charged, { modelSlug: EDITOR_MODEL, notes: `AI editor turn: ${result.usage.inputTokens} in, ${result.usage.outputTokens} out` });
   await saveProject(user.id, result.project);
   log.info("editor agent turn", { userId: user.id, projectId: id, steps: result.steps.length, usd: result.usd, charged });
-  return NextResponse.json({ project: result.project, reply: result.reply, steps: result.steps, charged });
+  return NextResponse.json({ project: result.project, reply: result.reply, steps: result.steps, charged, generationCoins: result.generationCoins });
 });

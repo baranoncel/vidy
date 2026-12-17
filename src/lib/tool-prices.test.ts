@@ -36,6 +36,8 @@ const PRICES: Record<string, [string, number]> = {
   "fal-ai/bria/background/remove": ["per_generation", 0.018],
   "fal-ai/elevenlabs/audio-isolation": ["per_minute", 0.1],
   "fal-ai/elevenlabs/speech-to-text": ["per_minute", 0.03],
+  "bria/fibo-edit/relight": ["per_image", 0.04],
+  "fal-ai/qwen-image-edit-2511-multiple-angles": ["per_megapixel", 0.035],
 };
 
 beforeEach(() => {
@@ -85,6 +87,14 @@ describe("tool page prices", () => {
   });
   it("quotes the video upscaler at the 1080p, 30 fps rate", async () => {
     expect(await priceOf("video-upscaler", "topaz/upscale/video/precision")).toMatchObject({ coins: c(60 * 0.12) });
+  });
+  it("quotes relight and camera angle per photo, at one billed megapixel", async () => {
+    expect(await priceOf("relight-photo", "bria/fibo-edit/relight")).toMatchObject({ coins: c(0.04), basis: "per photo" });
+    expect(await priceOf("change-photo-angle", "fal-ai/qwen-image-edit-2511-multiple-angles")).toMatchObject({ coins: c(0.035), basis: "per photo" });
+    expect(await priceOf("change-photo-angle", "fal-ai/flux-2-lora-gallery/multiple-angles")).toMatchObject({ coins: c(0.042), basis: "per photo" });
+  });
+  it("quotes music per minute", async () => {
+    expect(await priceOf("ai-music-generator", "fal-ai/elevenlabs/music")).toMatchObject({ coins: c(0.6), basis: "per minute of music" });
   });
   it("quotes clean audio and transcription per minute", async () => {
     expect(await priceOf("clean-audio", "fal-ai/elevenlabs/audio-isolation")).toMatchObject({ coins: c(0.1) });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { estimateFalUsd } from "../pricing";
-import { FAL_TOOLS, getToolModel, topazImageTiles, topazVideoRate, type Measured, type Values } from "./fal-tools";
+import { FAL_TOOLS, UNTESTED_TOOL_MODELS, getToolModel, topazImageTiles, topazVideoRate, type Measured, type Values } from "./fal-tools";
+import { billedMegapixels, fitWithin } from "./models/image-shared";
 
 const frame = (width: number, height: number, fps: number | null = null) => ({ width, height, fps });
 const measured = (field: string, kind: "image" | "video", f: ReturnType<typeof frame>, seconds = 0): Measured => ({
@@ -114,5 +115,73 @@ describe("audio and per-minute pricing matches fal's model pages", () => {
   });
   it("ElevenLabs music: 61 s is billed as two minutes", () => {
     expect(usd("ai-music-generator", "fal-ai/elevenlabs/music", "per_minute", 0.6, { length: 61 as unknown as string })).toBeCloseTo(1.2);
+  });
+});
+
+describe("music models waiting for their first run: prices from fal's model pages", () => {
+  const none: Measured = { mediaSeconds: {}, mediaKinds: {} };
+  const untested = (slug: string) => {
+    const found = UNTESTED_TOOL_MODELS.find((u) => u.model.slug === slug);
+    if (!found) throw new Error(`${slug} is not an untested model`);
+    return found.model;
+  };
+  const usd = (slug: string, unit: Parameters<typeof estimateFalUsd>[0], price: number, values: Values) => estimateFalUsd(unit, price, untested(slug).estimate(values, none));
+
+  it("ElevenLabs Music 2.5: 10 s is billed as a full minute", () => {
+    expect(usd("elevenlabs/music/v2.5", "per_minute", 0.6, { length: 10 })).toBeCloseTo(0.6);
+  });
+  it("ElevenLabs Music 2.5: 10 minutes cost 10 x $0.60", () => {
+    expect(usd("elevenlabs/music/v2.5", "per_minute", 0.6, { length: 600 })).toBeCloseTo(6);
+  });
+  it("Lyria 3.5: $0.10 per generation", () => {
+    expect(usd("google/lyria-3.5", "per_generation", 0.1, {})).toBeCloseTo(0.1);
+  });
+  it("MiniMax Music 3: quotes the longest the track can be, 60 s x $0.002", () => {
+    expect(usd("minimax/music-3", "per_second", 0.002, { length: 60 })).toBeCloseTo(0.12);
+  });
+  it("Mureka V9.5: $0.15 with lyrics, $0.50 from a prompt alone", () => {
+    expect(usd("mureka/v9.5/generate/song", "per_usd", 1, { lyrics: "[verse]\nla la" })).toBeCloseTo(0.15);
+    expect(usd("mureka/v9.5/generate/song", "per_usd", 1, { lyrics: "" })).toBeCloseTo(0.5);
+  });
+  it("Mureka V9.5: leaves out gender and duration on Any and Auto", () => {
+    const input = untested("mureka/v9.5/generate/song").build({ prompt: "pop", lyrics: "", voice: "auto", length: "auto" }, none);
+    expect(input).toEqual({ prompt: "pop", output_format: "mp3" });
+  });
+  it("Stable Audio 3: one price at any length", () => {
+    expect(usd("fal-ai/stable-audio-3/medium/text-to-audio", "per_usd", 1, { length: 380 })).toBeCloseTo(0.0376);
+  });
+  it("Sonilo 1.1: $0.0025 per second", () => {
+    expect(usd("sonilo/v1.1/text-to-music", "per_second", 0.0025, { length: 600 })).toBeCloseTo(1.5);
+  });
+});
+
+describe("relight and camera angle: output sized to at most 1 MP", () => {
+  const photo = (w: number, h: number): Measured => ({ mediaSeconds: {}, mediaKinds: { image: "image" }, mediaFrames: { image: frame(w, h) } });
+  const usd = (toolId: string, slug: string, unit: Parameters<typeof estimateFalUsd>[0], price: number, m: Measured) =>
+    estimateFalUsd(unit, price, getToolModel(FAL_TOOLS[toolId], slug).estimate({}, m));
+
+  it("keeps the input's shape on a 16 px grid, under one million pixels", () => {
+    const size = fitWithin(frame(4000, 3000));
+    expect(size.width % 16).toBe(0);
+    expect(size.height % 16).toBe(0);
+    expect(size.width * size.height).toBeLessThanOrEqual(1_000_000);
+    expect(size.width / size.height).toBeCloseTo(4 / 3, 1);
+  });
+  it("does not enlarge a small photo", () => {
+    expect(fitWithin(frame(640, 480))).toEqual({ width: 640, height: 480 });
+  });
+  it("falls back to the largest square before the photo is measured", () => {
+    expect(fitWithin(undefined)).toEqual({ width: 992, height: 992 });
+    expect(billedMegapixels(fitWithin(undefined))).toBe(1);
+  });
+  it("Qwen Multiple Angles: one megapixel at $0.035", () => {
+    expect(usd("change-photo-angle", "fal-ai/qwen-image-edit-2511-multiple-angles", "per_megapixel", 0.035, photo(4000, 3000))).toBeCloseTo(0.035);
+  });
+  it("FLUX.2 Multiple Angles: 1 MP input plus 1 MP output at $0.021", () => {
+    expect(usd("change-photo-angle", "fal-ai/flux-2-lora-gallery/multiple-angles", "per_usd", 1, photo(4000, 3000))).toBeCloseTo(0.042);
+  });
+  it("sends the fitted size, so the billed size is the quoted one", () => {
+    const model = getToolModel(FAL_TOOLS["change-photo-angle"], "fal-ai/qwen-image-edit-2511-multiple-angles");
+    expect(model.build({ image: "https://x/a.png" }, photo(768, 1360))).toMatchObject({ image_size: { width: 736, height: 1328 } });
   });
 });

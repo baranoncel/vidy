@@ -1,13 +1,16 @@
 "use client";
 
-import { ChevronLeft, Film, Redo2, Sparkles, Text, Undo2, Upload } from "lucide-react";
+import { ChevronLeft, Film, LayoutTemplate, MessageSquareText, Redo2, Text, Undo2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type DragEvent } from "react";
+import { flushSync } from "react-dom";
 import { canRedo, canUndo, deleteItems, projectDurationMs, type Project } from "@/editor/model";
 import { cn } from "@/lib/utils";
 import { Progress } from "@/ui/feedback";
 import { LogoMark } from "@/ui/logo";
 import { AgentPanel } from "./AgentPanel";
+import { StylesPanel } from "./StylesPanel";
+import { EditorStart, type RecentProject, type StartRequest } from "./EditorStart";
 import { ExportButton } from "./ExportButton";
 import { togglePlay } from "./player-ref";
 import { Preview } from "./Preview";
@@ -19,7 +22,7 @@ import { useAddClip } from "./useAddClip";
 const AUTOSAVE_MS = 1500;
 const ACCEPT = "video/mp4,video/quicktime,video/webm,audio/mpeg,audio/mp4,audio/wav,audio/x-m4a,image/png,image/jpeg,image/webp";
 
-type Tab = "agent" | "transcript" | "media";
+type Tab = "agent" | "styles" | "transcript" | "media";
 
 function useAutosave(signedIn: boolean) {
   const project = useProject();
@@ -69,8 +72,21 @@ function useShortcuts() {
   }, []);
 }
 
-/** Creates the server copy of a local project once the visitor has an account, keeping every edit so far. */
-async function promoteLocalProject(): Promise<boolean> {
+let promoting: Promise<boolean> | null = null;
+
+/**
+ * Creates the server copy of a local project once the visitor has an account,
+ * keeping every edit so far. Calls that overlap share one request, so the
+ * project is never created twice.
+ */
+function promoteLocalProject(): Promise<boolean> {
+  promoting ??= createServerCopy().finally(() => {
+    promoting = null;
+  });
+  return promoting;
+}
+
+async function createServerCopy(): Promise<boolean> {
   const { history } = useEditor.getState();
   if (history.present.id !== LOCAL_PROJECT_ID) return true;
   const res = await fetch("/api/editor/projects", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: history.present.name }) });
@@ -83,8 +99,9 @@ async function promoteLocalProject(): Promise<boolean> {
   return true;
 }
 
-export function EditorWorkspace({ initial, signedIn: signedInAtLoad }: { initial: Project; signedIn: boolean }) {
-  const { init, history, undo, redo, saveState, edit, setEnsureProject } = useEditor();
+export function EditorWorkspace({ initial, signedIn: signedInAtLoad, recent = [] }: { initial: Project; signedIn: boolean; recent?: RecentProject[] }) {
+  const { init, history, undo, redo, saveState, edit, setEnsureProject, messages, setQueued } = useEditor();
+  const [started, setStarted] = useState(initial.id !== LOCAL_PROJECT_ID);
   const project = useProject();
   const [tab, setTab] = useState<Tab>("agent");
   const [dragging, setDragging] = useState(false);
@@ -105,7 +122,7 @@ export function EditorWorkspace({ initial, signedIn: signedInAtLoad }: { initial
   const loaded = project.id !== "loading";
   const hasMedia = Object.keys(project.assets).length > 0;
   const transcribed = Object.values(project.assets).some((a) => a.transcript && a.transcript.words.length > 0);
-  const pending = Object.values(status).filter((s) => s.stage === "uploading" || s.stage === "transcribing");
+  const pending = Object.values(status).filter((s) => s.stage === "uploading" || s.stage === "transcribing" || s.stage === "generating");
 
   const pickFiles = (files: FileList | null) => {
     for (const f of Array.from(files ?? [])) void add(f);
@@ -115,6 +132,21 @@ export function EditorWorkspace({ initial, signedIn: signedInAtLoad }: { initial
     setDragging(false);
     pickFiles(e.dataTransfer.files);
   };
+
+  /** From the start screen: open the workspace (the prompt box glides into the chat panel), then add the files and queue the request. */
+  const begin = (r: StartRequest) => {
+    const open = () =>
+      flushSync(() => {
+        setStarted(true);
+        setQueued({ text: r.text, styleId: r.styleId, withFiles: r.files.length > 0 });
+      });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof document.startViewTransition === "function" && !reduced) document.startViewTransition(open);
+    else open();
+    for (const f of r.files) void add(f);
+  };
+
+  if (loaded && !started && !hasMedia && messages.length === 0) return <EditorStart onStart={begin} recent={recent} />;
 
   const saveLabel = !signedIn ? "Not saved" : saveState === "saving" ? "Saving..." : saveState === "error" ? "Not saved, retrying" : saveState === "dirty" ? "Unsaved changes" : "Saved";
 
@@ -159,7 +191,8 @@ export function EditorWorkspace({ initial, signedIn: signedInAtLoad }: { initial
           <div role="tablist" aria-label="Panels" className="flex shrink-0 gap-1 border-b border-line p-1.5">
             {(
               [
-                ["agent", "AI editor", Sparkles],
+                ["agent", "AI editor", MessageSquareText],
+                ["styles", "Styles", LayoutTemplate],
                 ["transcript", "Transcript", Text],
                 ["media", "Media", Film],
               ] as const
@@ -177,7 +210,7 @@ export function EditorWorkspace({ initial, signedIn: signedInAtLoad }: { initial
             ))}
           </div>
           <div className="min-h-0 flex-1 [&>*]:h-full">
-            {tab === "agent" ? <AgentPanel ready={transcribed} /> : tab === "transcript" ? <TranscriptPanel /> : (
+            {tab === "styles" ? <StylesPanel /> : tab === "agent" ? <AgentPanel ready={transcribed} waiting={pending.some((s) => s.stage === "uploading" || s.stage === "transcribing")} /> : tab === "transcript" ? <TranscriptPanel /> : (
               <div className="grid content-start gap-3 overflow-y-auto p-4">
                 <button type="button" onClick={() => fileInput.current?.click()} className="flex items-center justify-center gap-2 rounded-panel border border-dashed border-line-strong p-5 text-sm text-ink-2 hover:border-signal hover:text-ink">
                   <Upload className="size-4" aria-hidden="true" /> Add video, audio or image
@@ -226,9 +259,9 @@ export function EditorWorkspace({ initial, signedIn: signedInAtLoad }: { initial
                 <div key={i} className="grid gap-1.5 text-[13px]">
                   <span className="flex justify-between gap-3">
                     <span className="truncate">{s.name}</span>
-                    <span className="text-ink-3">{s.stage === "uploading" ? "Uploading" : "Transcribing speech"}</span>
+                    <span className="text-ink-3">{s.stage === "uploading" ? "Uploading" : s.stage === "generating" ? "Generating with AI" : "Transcribing speech"}</span>
                   </span>
-                  <Progress value={s.stage === "transcribing" ? null : Math.round(s.progress * 100)} label={s.stage} />
+                  <Progress value={s.stage === "uploading" ? Math.round(s.progress * 100) : null} label={s.stage} />
                 </div>
               ))}
             </div>

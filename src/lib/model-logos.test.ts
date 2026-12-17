@@ -5,7 +5,7 @@ import { modelLogo, modelMaker } from "./model-logos";
 import { FAL_TOOLS } from "./tools/fal-tools";
 
 /** Makers with no logo in the icon set; they show initials. */
-const NO_LOGO = /^(mirelo-ai|sonilo|veed|fal-ai\/birefnet)\//;
+const NO_LOGO = /^(mirelo-ai|sonilo|veed|mureka|fal-ai\/(birefnet|stable-audio-3))\//;
 
 describe("modelLogo", () => {
   it("gives every model a logo file that exists in public/brands", () => {

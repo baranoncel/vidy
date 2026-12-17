@@ -21,6 +21,10 @@ export function ExportButton() {
   const [state, setState] = useState<ExportState>({ kind: "idle" });
   const abort = useRef<AbortController | null>(null);
   const empty = project.tracks.every((t) => t.items.length === 0);
+  const generating = Object.values(project.assets).some((a) => a.generationJobId);
+  // Captions asked for with a voiceover arrive after its transcript: wait for them too.
+  const captioning = !generating && Object.values(project.assets).some((a) => a.autoCaptions && (a.transcriptJobId || !a.transcript));
+  const waiting = generating || captioning;
 
   const start = async () => {
     const controller = new AbortController();
@@ -93,8 +97,8 @@ export function ExportButton() {
   return (
     <div className="flex items-center gap-2">
       {state.kind === "error" ? <span className="max-w-[18rem] truncate text-[12.5px] text-danger" title={state.message}>{state.message}</span> : null}
-      <Button variant="signal" size="sm" onClick={() => void start()} disabled={empty}>
-        <Download /> Export
+      <Button variant="signal" size="sm" onClick={() => void start()} disabled={empty || waiting} title={generating ? "Wait for the AI generations to finish" : captioning ? "Wait for the captions to finish" : undefined}>
+        <Download /> {generating ? "Generating..." : captioning ? "Captioning..." : "Export"}
       </Button>
     </div>
   );

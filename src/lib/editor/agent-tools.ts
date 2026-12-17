@@ -67,6 +67,11 @@ function mediaClips(project: Project): MediaItem[] {
     .sort((a, b) => a.start - b.start);
 }
 
+/** Clips of the user's own footage: generated voiceovers, music, sounds and B-roll are left alone by speed, volume and fades. */
+function footageClips(project: Project): MediaItem[] {
+  return mediaClips(project).filter((c) => !c.assetId.startsWith("gen-"));
+}
+
 /** Visual clips (video and image assets). */
 function visualClips(project: Project): MediaItem[] {
   return mediaClips(project).filter((c) => project.assets[c.assetId]?.kind !== "audio");
@@ -96,6 +101,39 @@ const GRADES = {
   cinematic: { brightness: 0.96, contrast: 1.18, saturation: 0.85, blur: 0, hue: 0 },
   bw: { brightness: 1.02, contrast: 1.2, saturation: 0, blur: 0, hue: 0 },
 } as const;
+
+/**
+ * Replaces any captions with word-timed captions for every transcribed clip,
+ * in one caption track with this style. Shared by the agent, the styles and
+ * the auto-captions that follow a generated voiceover.
+ */
+export function applyCaptions(project: Project, style: CaptionStyle): ToolResult {
+  let next = project;
+  for (const t of project.tracks.filter((t) => t.kind === "caption")) next = removeTrack(next, { trackId: t.id });
+  const clips = mediaClips(next).filter((c) => next.assets[c.assetId]?.transcript?.words.length);
+  if (clips.length === 0) throw new CommandError("NOT_FOUND", "No clip has a transcript to caption.");
+  const before = next.tracks.length;
+  next = generateCaptions(next, { clipId: clips[0].id, wordsPerSegment: 8 });
+  const trackId = next.tracks[before].id;
+  for (const clip of clips.slice(1)) next = generateCaptions(next, { clipId: clip.id, trackId, wordsPerSegment: 8 });
+  next = updateTrack(next, { trackId, patch: { captionStyle: style } });
+  const count = next.tracks[before].items.length;
+  return { project: next, summary: `Added ${style.preset} captions (${count} lines)` };
+}
+
+/** Caption style for a preset at a size that reads on this canvas: about 5% of the height, 2-3 words a line when vertical. */
+export function captionStyleFor(project: Project, preset: CaptionStyle["preset"], position: CaptionStyle["position"] = "middle"): CaptionStyle {
+  const vertical = project.height > project.width;
+  return {
+    ...DEFAULT_CAPTION_STYLE,
+    preset,
+    position,
+    maxWordsPerLine: vertical ? 3 : 5,
+    color: "#ffffff",
+    highlightColor: "#DFFF1A",
+    fontSize: Math.round(project.height * (vertical ? 0.05 : 0.06)),
+  };
+}
 
 /* Tools ------------------------------------------------------------------- */
 
@@ -219,14 +257,6 @@ export const EDITOR_TOOLS: EditorTool[] = [
       required: ["preset", "position", "maxWordsPerLine", "color", "highlightColor", "fontSize"],
     },
     run: (project, args) => {
-      let next = project;
-      for (const t of project.tracks.filter((t) => t.kind === "caption")) next = removeTrack(next, { trackId: t.id });
-      const clips = mediaClips(next).filter((c) => next.assets[c.assetId]?.transcript?.words.length);
-      if (clips.length === 0) throw new CommandError("NOT_FOUND", "No clip has a transcript to caption.");
-      const before = next.tracks.length;
-      next = generateCaptions(next, { clipId: clips[0].id, wordsPerSegment: 8 });
-      const trackId = next.tracks[before].id;
-      for (const clip of clips.slice(1)) next = generateCaptions(next, { clipId: clip.id, trackId, wordsPerSegment: 8 });
       const style: CaptionStyle = {
         ...DEFAULT_CAPTION_STYLE,
         preset: str(args.preset, "preset") as CaptionStyle["preset"],
@@ -236,9 +266,7 @@ export const EDITOR_TOOLS: EditorTool[] = [
         highlightColor: str(args.highlightColor, "highlightColor"),
         fontSize: Math.min(400, Math.max(12, num(args.fontSize, "fontSize"))),
       };
-      next = updateTrack(next, { trackId, patch: { captionStyle: style } });
-      const count = next.tracks[before].items.length;
-      return { project: next, summary: `Added ${style.preset} captions (${count} lines)` };
+      return applyCaptions(project, style);
     },
   },
   {
@@ -369,7 +397,7 @@ export const EDITOR_TOOLS: EditorTool[] = [
       let next = project;
       let start = 0;
       // Clips are laid end to end again at the new speed so nothing overlaps.
-      for (const clip of mediaClips(project)) {
+      for (const clip of footageClips(project).filter((c) => project.tracks.some((t) => t.kind === "video" && t.items.includes(c)))) {
         const duration = Math.max(1, Math.round((clip.duration * clip.speed) / speed));
         next = updateItem(next, { itemId: clip.id, patch: { speed, duration, start } });
         start += duration;
@@ -379,12 +407,12 @@ export const EDITOR_TOOLS: EditorTool[] = [
   },
   {
     name: "set_volume",
-    description: "Set the volume of the original video sound (0 mutes, 1 is unchanged, up to 2).",
+    description: "Set the volume of the original video sound (0 mutes, 1 is unchanged, up to 2). Generated voiceovers and music keep their own volume.",
     parameters: { type: "object", additionalProperties: false, properties: { volume: { type: "number" } }, required: ["volume"] },
     run: (project, args) => {
       const volume = Math.min(2, Math.max(0, num(args.volume, "volume")));
       let next = project;
-      for (const clip of mediaClips(project)) next = updateItem(next, { itemId: clip.id, patch: { volume, muted: volume === 0 } });
+      for (const clip of footageClips(project)) next = updateItem(next, { itemId: clip.id, patch: { volume, muted: volume === 0 } });
       return { project: next, summary: volume === 0 ? "Muted the original sound" : `Set the volume to ${Math.round(volume * 100)}%` };
     },
   },
@@ -393,7 +421,7 @@ export const EDITOR_TOOLS: EditorTool[] = [
     description: "Fade the start of the first clip in and the end of the last clip out (picture and sound).",
     parameters: { type: "object", additionalProperties: false, properties: { inMs: { type: "number" }, outMs: { type: "number" } }, required: ["inMs", "outMs"] },
     run: (project, args) => {
-      const clips = mediaClips(project);
+      const clips = footageClips(project).filter((c) => project.assets[c.assetId]?.kind !== "audio");
       if (!clips.length) throw new CommandError("NOT_FOUND", "There are no clips to fade.");
       const first = clips[0];
       const last = clips[clips.length - 1];
@@ -432,7 +460,8 @@ export function describeProject(project: Project): string {
   const lines = [
     `Canvas ${project.width}x${project.height} at ${project.fps} fps, length ${secs(projectDurationMs(project))}.`,
     ...Object.values(project.assets).map(
-      (a) => `Asset ${a.id}: ${a.kind} "${a.name}"${a.durationMs ? `, ${secs(a.durationMs)}` : ""}${a.transcript ? `, transcript ${spokenWords(a.transcript.words).length} words` : ", no transcript"}`,
+      (a) =>
+        `Asset ${a.id}: ${a.kind} "${a.name}"${a.durationMs ? `, ${secs(a.durationMs)}` : ""}${a.generationJobId ? ", still generating" : a.transcript ? `, transcript ${spokenWords(a.transcript.words).length} words` : ", no transcript"}`,
     ),
   ];
   for (const t of project.tracks) {

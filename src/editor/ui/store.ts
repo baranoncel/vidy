@@ -11,6 +11,8 @@ export interface ChatMessage {
   text: string;
   steps?: { tool: string; summary: string; ok: boolean }[];
   charged?: number;
+  /** Computational credits held by generations this turn started. */
+  generationCoins?: number;
   error?: boolean;
 }
 
@@ -41,6 +43,16 @@ interface EditorState {
   addMessage: (m: ChatMessage) => void;
   updateMessage: (id: string, patch: Partial<ChatMessage>) => void;
   setZoom: (z: number) => void;
+  /** The request typed on the start screen, sent once its files are ready. */
+  queued: QueuedStart | null;
+  setQueued: (q: QueuedStart | null) => void;
+}
+
+export interface QueuedStart {
+  text: string;
+  styleId?: string;
+  /** Files were added with it, so it waits until they are uploaded and transcribed. */
+  withFiles: boolean;
 }
 
 export const LOCAL_PROJECT_ID = "local";
@@ -123,6 +135,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     saveChat(get().history.present.id, messages);
   },
   setZoom: (z) => set({ zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z)) }),
+  queued: null,
+  setQueued: (q) => set({ queued: q }),
 }));
 
 export function allItemIds(project: Project): string[] {

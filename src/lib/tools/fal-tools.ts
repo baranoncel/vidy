@@ -7,13 +7,16 @@
  */
 import type { EstimateParams } from "../pricing";
 import { b, media, n, opts, prompt, s, seconds } from "./field-helpers";
+import { CAMERA_ANGLE_MODELS } from "./models/camera-angle";
 import { EXTEND_VIDEO_MODELS } from "./models/extend-video";
 import { BACKGROUND_REMOVAL_MODELS } from "./models/image";
 import { IMAGE_EDIT_MODELS } from "./models/image-edit";
 import { IMAGE_GENERATION_MODELS } from "./models/image-generation";
 import { FRAMES_TO_VIDEO_MODELS, IMAGE_TO_VIDEO_MODELS } from "./models/image-to-video";
 import { MOTION_TRANSFER_MODELS } from "./models/motion-transfer";
+import { MUSIC_MODELS, UNTESTED_MUSIC_MODELS } from "./models/music";
 import { REFERENCE_TO_VIDEO_MODELS } from "./models/reference-to-video";
+import { RELIGHT_MODELS } from "./models/relight";
 import { TEXT_TO_VIDEO_MODELS } from "./models/text-to-video";
 import { VIDEO_DUBBING_MODELS } from "./models/video-dubbing";
 import { VIDEO_EDIT_MODELS } from "./models/video-edit";
@@ -212,6 +215,22 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     models: IMAGE_EDIT_MODELS,
   },
 
+  "relight-photo": {
+    id: "relight-photo",
+    output: "image",
+    noun: "image",
+    action: "Relight photo",
+    models: RELIGHT_MODELS,
+  },
+
+  "change-photo-angle": {
+    id: "change-photo-angle",
+    output: "image",
+    noun: "image",
+    action: "Change angle",
+    models: CAMERA_ANGLE_MODELS,
+  },
+
   "text-to-speech": {
     id: "text-to-speech",
     output: "audio",
@@ -238,25 +257,7 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     output: "audio",
     noun: "track",
     action: "Generate music",
-    models: [
-      {
-        slug: "fal-ai/elevenlabs/music",
-        label: "ElevenLabs Music",
-        note: "Full songs or instrumentals from a description.",
-        fields: [
-          prompt({ placeholder: "Upbeat lo-fi hip hop with warm keys and vinyl crackle, for a cooking video" }),
-          { kind: "number", name: "length", label: "Length", min: 10, max: 180, step: 5, default: 30, unit: "s" },
-          { kind: "toggle", name: "instrumental", label: "Instrumental only", default: true },
-        ],
-        build: (v) => ({
-          prompt: s(v.prompt),
-          music_length_ms: Math.round(n(v.length, 30) * 1000),
-          force_instrumental: b(v.instrumental, true),
-          output_format: "mp3_44100_128",
-        }),
-        estimate: (v) => ({ durationSeconds: Math.ceil(n(v.length, 30) / 60) * 60 }),
-      },
-    ],
+    models: MUSIC_MODELS,
   },
 
   "sound-effects-generator": {
@@ -458,6 +459,13 @@ export const FAL_TOOLS: Record<string, FalTool> = {
     ],
   },
 };
+
+/**
+ * Models that are written and checked against their fal schemas but not
+ * offered yet, because none has had its one real run on fal. The contract
+ * tests cover them; the tools, the seed script and the app do not see them.
+ */
+export const UNTESTED_TOOL_MODELS: { toolId: string; model: ToolModel }[] = UNTESTED_MUSIC_MODELS.map((model) => ({ toolId: "ai-music-generator", model }));
 
 export function getFalTool(id: string): FalTool | null {
   return Object.prototype.hasOwnProperty.call(FAL_TOOLS, id) ? FAL_TOOLS[id] : null;

@@ -132,6 +132,12 @@ export const DOCUMENTED_PRICES: Record<string, { unit: FalUnit; unitPriceUsd: nu
   "fal-ai/veo3.1/fast": { unit: "per_second", unitPriceUsd: 0.1, rule: "$0.10/s silent, $0.15/s with audio, 720p/1080p" },
   "fal-ai/veo3.1/fast/image-to-video": { unit: "per_second", unitPriceUsd: 0.1, rule: "$0.10/s silent, $0.15/s with audio, 720p/1080p" },
   "fal-ai/elevenlabs/music": { unit: "per_minute", unitPriceUsd: 0.6, rule: "$0.60 per started minute of output" },
+
+  // Music, relight and camera angle (src/lib/tools/models/music.ts, relight.ts, camera-angle.ts; checked 2026-12-17).
+  "elevenlabs/music/v2.5": { unit: "per_minute", unitPriceUsd: 0.6, rule: "$0.60 per started minute of output" },
+  "mureka/v9.5/generate/song": usd("$0.15 per song with lyrics, $0.50 from a prompt alone"),
+  "fal-ai/stable-audio-3/medium/text-to-audio": usd("$0.0376 per track"),
+  "fal-ai/flux-2-lora-gallery/multiple-angles": usd("$0.021 per processed megapixel (input resized to 1 MP, plus output)"),
   "topaz/upscale/image/precision": { unit: "per_image", unitPriceUsd: 0.08, rule: "$0.08 per started 24 MP of output" },
   "topaz/upscale/video/precision": { unit: "per_second", unitPriceUsd: 0.12, rule: "$1.20 per 10 s at 1080p/30 fps; 4K and 60 fps cost more" },
 };

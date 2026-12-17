@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { addAsset, addItem, newMediaItem, setCanvas, updateAsset, type Project } from "@/editor/model";
+import { addAsset, addItem, newMediaItem, removeAsset, setCanvas, updateAsset, type Project } from "@/editor/model";
+import { applyCaptions, captionStyleFor } from "@/lib/editor/agent-tools";
+import { applyGeneratedMedia } from "@/editor/generated";
 import { extractAudio, NoAudioError } from "@/app-shell/tools/extract-audio";
 import { localMediaInfo, uploadFile } from "@/app-shell/tools/upload";
 import { useAuthGate } from "@/auth/AuthGate";
 import { wordsFromScribe } from "@/lib/editor/transcript";
 import { useEditor } from "./store";
 
-export type ClipStage = "uploading" | "transcribing" | "ready" | "error";
+export type ClipStage = "uploading" | "generating" | "transcribing" | "ready" | "error";
 
 export interface ClipStatus {
   name: string;
@@ -43,6 +45,46 @@ async function waitForJob(jobId: string): Promise<{ outputJson: unknown }> {
   throw new Error("Transcription is taking too long. Try again later.");
 }
 
+/** Longest a generation may take before the editor stops waiting. */
+const GENERATE_TIMEOUT_MS = 20 * 60 * 1000;
+
+async function waitForOutput(jobId: string): Promise<string> {
+  const started = Date.now();
+  while (Date.now() - started < GENERATE_TIMEOUT_MS) {
+    await new Promise((r) => setTimeout(r, POLL_MS));
+    const res = await fetch(`/api/jobs/${jobId}`);
+    if (!res.ok) continue;
+    const { job } = (await res.json()) as { job: { status: string; outputUrl: string | null; errorMessage: string | null } };
+    if (job.status === "completed" && job.outputUrl) return job.outputUrl;
+    if (job.status === "failed" || job.status === "cancelled") throw new Error("The generation failed. Your computational credits were refunded.");
+  }
+  throw new Error("The generation is taking too long. It will appear in your library when it finishes.");
+}
+
+/** Length and size of a finished file, read by the browser. */
+function remoteMediaInfo(url: string, kind: "video" | "audio" | "image"): Promise<{ durationMs?: number; width?: number; height?: number }> {
+  return new Promise((resolve) => {
+    if (kind === "image") {
+      const img = new Image();
+      img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      img.onerror = () => resolve({});
+      img.src = url;
+      return;
+    }
+    const el = document.createElement(kind === "video" ? "video" : "audio");
+    el.preload = "metadata";
+    el.onloadedmetadata = () => {
+      const v = el as HTMLVideoElement;
+      resolve({
+        durationMs: Number.isFinite(el.duration) && el.duration > 0 ? Math.round(el.duration * 1000) : undefined,
+        ...(kind === "video" && v.videoWidth ? { width: v.videoWidth, height: v.videoHeight } : {}),
+      });
+    };
+    el.onerror = () => resolve({});
+    el.src = url;
+  });
+}
+
 /**
  * Adds a video or audio file to the project: uploads it, places it at the end
  * of the timeline, then transcribes its speech (ElevenLabs Scribe, billed like
@@ -66,14 +108,23 @@ export function useAddClip() {
         const job = await waitForJob(jobId);
         const words = wordsFromScribe(job.outputJson);
         const language = (job.outputJson as { language_code?: string } | null)?.language_code || "en";
-        edit("Transcribe", (p) =>
-          p.assets[assetId]
-            ? updateAsset(p, { assetId, patch: { transcript: { language: language.slice(0, 32), words }, transcriptJobId: undefined } })
-            : p,
-        `add-${assetId}`);
+        edit("Transcribe", (p) => {
+          if (!p.assets[assetId]) return p;
+          const preset = p.assets[assetId].autoCaptions;
+          let next = updateAsset(p, { assetId, patch: { transcript: { language: language.slice(0, 32), words }, transcriptJobId: undefined, autoCaptions: undefined } });
+          // A generated voiceover asked for captions: add them now that its words are timed.
+          if (preset && words.length) {
+            try {
+              next = applyCaptions(next, captionStyleFor(next, preset)).project;
+            } catch {
+              // No captionable words after all; the voiceover itself is still added.
+            }
+          }
+          return next;
+        }, `add-${assetId}`);
         patch(assetId, { stage: "ready", progress: 1, message: words.length ? undefined : "No speech found in this clip." });
       } catch (err) {
-        edit("Transcription failed", (p) => (p.assets[assetId] ? updateAsset(p, { assetId, patch: { transcriptJobId: undefined } }) : p), `add-${assetId}`);
+        edit("Transcription failed", (p) => (p.assets[assetId] ? updateAsset(p, { assetId, patch: { transcriptJobId: undefined, autoCaptions: undefined } }) : p), `add-${assetId}`);
         patch(assetId, { stage: "error", message: err instanceof Error ? err.message : "Transcription failed." });
       } finally {
         polling.delete(jobId);
@@ -81,6 +132,72 @@ export function useAddClip() {
     },
     [edit, patch],
   );
+
+  /** Starts transcribing a file that is already stored, and waits for the words. */
+  const transcribeUrl = useCallback(
+    async (id: string, audioUrl: string) => {
+      const run = await fetch("/api/tools/transcribe/run", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ model: SCRIBE, values: { source: audioUrl, speakers: false } }),
+      });
+      const body = (await run.json().catch(() => ({}))) as { jobId?: string; error?: string };
+      if (run.status === 402) throw new Error("Not enough computational credits to transcribe this clip.");
+      if (!run.ok || !body.jobId) throw new Error(body.error || "Transcription could not start.");
+      const jobId = body.jobId;
+      // Saved with the project, so a reload mid-transcription picks the job up again.
+      edit("Transcribe", (p) => (p.assets[id] ? updateAsset(p, { assetId: id, patch: { transcriptJobId: jobId } }) : p), `add-${id}`);
+      await finishTranscription(id, jobId);
+    },
+    [edit, finishTranscription],
+  );
+
+  /** Waits for a generation the AI editor started, then swaps the finished file in at its real length. */
+  const finishGeneration = useCallback(
+    async (assetId: string, jobId: string, name: string) => {
+      if (polling.has(jobId)) return;
+      polling.add(jobId);
+      patch(assetId, { name, stage: "generating", progress: 0 });
+      try {
+        const url = await waitForOutput(jobId);
+        const asset = useEditor.getState().history.present.assets[assetId];
+        if (!asset) return;
+        const info = await remoteMediaInfo(url, asset.kind);
+        const swapped = edit(`Generated ${asset.name}`, (p) => applyGeneratedMedia(p, assetId, url, info), `gen-${assetId}`);
+        if (!swapped) throw new Error("The generated file could not be placed on the timeline.");
+        patch(assetId, { stage: "ready", progress: 1 });
+        if (asset.autoCaptions) {
+          patch(assetId, { stage: "transcribing", progress: 0 });
+          try {
+            await transcribeUrl(assetId, url);
+            patch(assetId, { stage: "ready", progress: 1 });
+          } catch (err) {
+            // The voiceover itself is fine: keep it, drop only the caption request.
+            edit("Captions failed", (p) => (p.assets[assetId] ? updateAsset(p, { assetId, patch: { autoCaptions: undefined, transcriptJobId: undefined } }) : p), `gen-${assetId}`);
+            patch(assetId, { stage: "error", message: err instanceof Error ? err.message : "Captions could not be made for this voiceover." });
+          }
+        }
+      } catch (err) {
+        edit("Generation failed", (p) => (p.assets[assetId] ? removeAsset(p, { assetId }) : p), `gen-${assetId}`);
+        patch(assetId, { stage: "error", message: err instanceof Error ? err.message : "The generation failed. Your computational credits were refunded." });
+      } finally {
+        polling.delete(jobId);
+      }
+    },
+    [edit, patch, transcribeUrl],
+  );
+
+  // Generations the AI editor started, including ones still running from before a reload.
+  const assets = useEditor((s) => s.history.present.assets);
+  useEffect(() => {
+    for (const asset of Object.values(assets)) {
+      const jobId = asset.generationJobId;
+      if (!jobId || polling.has(jobId)) continue;
+      // Sets state only after awaiting the job, never during this effect.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void finishGeneration(asset.id, jobId, asset.name);
+    }
+  }, [assets, finishGeneration]);
 
   // Picks up transcriptions that were still running when the page was left.
   const project = useEditor((s) => s.history.present);
@@ -146,23 +263,12 @@ export function useAddClip() {
         patch(id, { stage: "transcribing", progress: 0 });
         const audio = audioFile ?? file;
         const { url: audioUrl } = await uploadFile(audio, (progress) => patch(id, { progress: progress * 0.3 }));
-        const run = await fetch("/api/tools/transcribe/run", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ model: SCRIBE, values: { source: audioUrl, speakers: false } }),
-        });
-        const body = (await run.json().catch(() => ({}))) as { jobId?: string; error?: string };
-        if (run.status === 402) throw new Error("Not enough computational credits to transcribe this clip.");
-        if (!run.ok || !body.jobId) throw new Error(body.error || "Transcription could not start.");
-        const jobId = body.jobId;
-        // Saved with the project, so a reload mid-transcription picks the job up again.
-        edit("Transcribe", (p) => (p.assets[id] ? updateAsset(p, { assetId: id, patch: { transcriptJobId: jobId } }) : p), `add-${id}`);
-        await finishTranscription(id, jobId);
+        await transcribeUrl(id, audioUrl);
       } catch (err) {
         patch(id, { stage: "error", message: err instanceof Error ? err.message : "Something went wrong." });
       }
     },
-    [requireAuth, edit, finishTranscription, patch],
+    [requireAuth, edit, transcribeUrl, patch],
   );
 
   // A transcription resumed after a reload has no status of its own yet; show it as running.

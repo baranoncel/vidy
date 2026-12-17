@@ -28,6 +28,12 @@ export function MediaLayer({ item, asset, track, fps, canvas }: MediaLayerProps)
   // Pass the key only when set: Html5Audio spreads an explicit undefined onto the <audio> tag.
   const trim = trimFrames > 0 ? { trimBefore: trimFrames } : {};
 
+  // Still being generated: nothing to play yet. Visuals show a quiet placeholder with what is coming.
+  if (asset.generationJobId) {
+    if (track.kind === "audio" || asset.kind === "audio") return null;
+    return <GeneratingCard name={asset.name} canvas={canvas} />;
+  }
+
   if (track.kind === "audio" || asset.kind === "audio") {
     // Rendering (the in-browser export) decodes with WebCodecs via @remotion/media;
     // the live preview keeps the plain <audio> tag, which streams and seeks cheaply.
@@ -89,6 +95,21 @@ export function MediaLayer({ item, asset, track, fps, canvas }: MediaLayerProps)
   return (
     <AbsoluteFill style={outer}>
       <div style={inner}>{element}</div>
+    </AbsoluteFill>
+  );
+}
+
+function GeneratingCard({ name, canvas }: { name: string; canvas: Size }) {
+  const frame = useCurrentFrame();
+  const pulse = 0.55 + 0.25 * Math.sin(frame / 8);
+  const size = Math.round(Math.min(canvas.width, canvas.height) * 0.04);
+  return (
+    <AbsoluteFill style={{ background: "#121214", alignItems: "center", justifyContent: "center", padding: size * 2 }}>
+      <div style={{ display: "grid", gap: size * 0.6, justifyItems: "center", textAlign: "center", fontFamily: "Inter, sans-serif", color: "white" }}>
+        <div style={{ width: size * 1.4, height: size * 1.4, borderRadius: "50%", background: "#DFFF1A", opacity: pulse }} />
+        <div style={{ fontSize: size, fontWeight: 700 }}>Generating</div>
+        <div style={{ fontSize: size * 0.7, opacity: 0.6, maxWidth: canvas.width * 0.8 }}>{name}</div>
+      </div>
     </AbsoluteFill>
   );
 }

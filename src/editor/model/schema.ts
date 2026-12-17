@@ -189,6 +189,10 @@ const assetShape = {
   hasAudio: z.boolean().optional(),
   /** A transcription job still running for this asset, so a reload can pick it up again. */
   transcriptJobId: z.string().min(1).max(64).optional(),
+  /** An AI generation (voiceover, music, B-roll) still running; src is a placeholder until it finishes. */
+  generationJobId: z.string().min(1).max(64).optional(),
+  /** Caption this asset's speech with this preset once it is generated and transcribed. */
+  autoCaptions: z.enum(CAPTION_PRESETS).optional(),
 };
 
 const requireDuration = (a: { kind: string; durationMs?: number }) =>

@@ -163,3 +163,27 @@ export const NANO_ASPECTS = ["1:1", "16:9", "9:16", "4:5", "3:4", "4:3", "3:2", 
 export const KLING_IMAGE4: Record<string, number> = { "2K": 0.063, "4K": 0.094, "8K": 0.157 };
 export const KLING_IMAGE4_REFERENCE = 0.003;
 export const KLING_IMAGE_SHAPES = ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9"] as const;
+
+/* Photo-in, photo-out models billed by output size ------------------------ */
+
+/**
+ * One million pixels: the most a relight or camera-angle output is sized to.
+ * fal does not say whether its megapixel is 10^6 or 2^20 pixels, or whether it
+ * rounds up, so staying under 10^6 keeps every reading at one billed megapixel.
+ */
+export const PHOTO_MAX_PX = 1_000_000;
+const PHOTO_SIZE_STEP = 16;
+
+/**
+ * The input's shape scaled down to at most `maxPx` pixels, on a 16 px grid.
+ * Without a measured size (a quote before upload) it is the largest square.
+ */
+export function fitWithin(frame: { width: number; height: number } | undefined, maxPx = PHOTO_MAX_PX): Size {
+  const f = frame && frame.width > 0 && frame.height > 0 ? frame : { width: maxPx, height: maxPx };
+  const scale = Math.min(1, Math.sqrt(maxPx / (f.width * f.height)));
+  const snap = (x: number) => Math.max(PHOTO_SIZE_STEP, Math.floor((x * scale) / PHOTO_SIZE_STEP) * PHOTO_SIZE_STEP);
+  return { width: snap(f.width), height: snap(f.height) };
+}
+
+/** Megapixels billed for an output of this size, rounded up to whole megapixels. */
+export const billedMegapixels = (size: Size): number => Math.max(1, Math.ceil((size.width * size.height) / 1_000_000));

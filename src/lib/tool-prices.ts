@@ -29,6 +29,11 @@ function clipBasis(model: ToolModel): string {
   return `for a ${length}${qualityLabel ? `${qualityLabel} ` : ""}clip${sound}`;
 }
 
+/** Music models with a length setting are quoted per minute; the rest make one track or song per run. */
+const musicBasis = (model: ToolModel) => (model.fields.some((f) => f.kind === "number" && f.name === "length") ? "per minute of music" : "per track");
+/** An uploaded photo of this size. */
+const photoOf = (width: number, height: number): Partial<Measured> => ({ mediaKinds: { image: "image" }, mediaFrames: { image: { width, height, fps: null } } });
+
 const PRICE_EXAMPLES: Record<string, PriceExample> = {
   "text-to-video": { basis: clipBasis, values: { audio: true } },
   "image-to-video": { basis: clipBasis, values: { audio: true } },
@@ -43,7 +48,7 @@ const PRICE_EXAMPLES: Record<string, PriceExample> = {
   "ai-image-generator": { basis: "per image", values: { count: 1 } },
   "ai-image-editor": { basis: "per image" },
   "text-to-speech": { basis: "per 1,000 characters", values: { text: "x".repeat(1000) } },
-  "ai-music-generator": { basis: "per minute of music", values: { length: 60 } },
+  "ai-music-generator": { basis: musicBasis, values: { length: 60 } },
   "sound-effects-generator": { basis: "per 10 seconds of sound", values: { length: 10 } },
   "lip-sync": { basis: "per minute of video", measured: { mediaSeconds: { video: 60, audio: 60 }, mediaKinds: { video: "video", audio: "audio" } } },
   "talking-avatar": { basis: "per minute of video", measured: minuteOf("audio", "audio") },
@@ -53,6 +58,8 @@ const PRICE_EXAMPLES: Record<string, PriceExample> = {
   },
   "image-upscaler": { basis: "per image, up to 24 MP out", measured: { mediaFrames: { image: { width: 2000, height: 3000, fps: null } } }, values: { factor: "2" } },
   "background-remover": { basis: "per image" },
+  "relight-photo": { basis: "per photo", measured: photoOf(1024, 1536) },
+  "change-photo-angle": { basis: "per photo", measured: photoOf(1024, 1536) },
   "clean-audio": { basis: "per minute of audio", measured: minuteOf("source", "audio") },
   transcribe: { basis: "per minute of speech", measured: minuteOf("source", "audio") },
 };

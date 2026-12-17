@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { FAL_TOOLS, defaultValues, getToolModel, type Measured, type ToolModel, type Values } from "./fal-tools";
+import { FAL_TOOLS, UNTESTED_TOOL_MODELS, defaultValues, getToolModel, type Measured, type ToolModel, type Values } from "./fal-tools";
 
 type JsonSchema = {
   type?: string;
@@ -119,7 +119,11 @@ function sampleValues(model: ToolModel): { values: Values; measured: Measured } 
   return { values, measured };
 }
 
-const allModels = Object.values(FAL_TOOLS).flatMap((tool) => tool.models.map((model) => ({ tool, model })));
+const allModels = [
+  ...Object.values(FAL_TOOLS).flatMap((tool) => tool.models.map((model) => ({ tool, model }))),
+  // Not offered until each has a real run, but checked the same way so they are ready.
+  ...UNTESTED_TOOL_MODELS.map(({ toolId, model }) => ({ tool: { id: `${toolId} (untested)` }, model })),
+];
 
 describe.each(allModels)("$tool.id / $model.slug", ({ model }) => {
   it("has a stored fal schema", () => {
