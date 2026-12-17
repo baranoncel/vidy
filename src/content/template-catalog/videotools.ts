@@ -230,7 +230,7 @@ export const media: ShowcaseItem[] = [
     "toolId": "motion-transfer",
     "toolSlug": "motion-transfer",
     "model": "fal-ai/bytedance/dreamactor/v2",
-    "prompt": "undefined",
+    "prompt": "",
     "settings": {},
     "from": "src-nt-dance-clip",
     "inputs": [
@@ -249,7 +249,7 @@ export const media: ShowcaseItem[] = [
     "toolId": "face-swap-video",
     "toolSlug": "swap-person-in-video",
     "model": "fal-ai/pixverse/swap",
-    "prompt": "undefined",
+    "prompt": "",
     "settings": {
       "mode": "person",
       "resolution": "720p",
@@ -339,7 +339,7 @@ export const media: ShowcaseItem[] = [
     "toolId": "video-dubbing",
     "toolSlug": "ai-video-translator",
     "model": "fal-ai/elevenlabs/dubbing",
-    "prompt": "undefined",
+    "prompt": "",
     "settings": {
       "language": "es"
     },

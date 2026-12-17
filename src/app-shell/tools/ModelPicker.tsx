@@ -6,6 +6,7 @@ import { estimateFalUsd, falUsdToCoins, type FalUnit } from "@/lib/pricing";
 import { defaultValues, type ToolModel } from "@/lib/tools/fal-tools";
 import { cn } from "@/lib/utils";
 import { Label } from "@/ui/field";
+import { ModelMark } from "@/ui/model-mark";
 import type { ModelPriceRow } from "./ToolRunner";
 
 interface ModelPickerProps {
@@ -41,6 +42,7 @@ export function ModelPicker({ models, prices, value, onChange, disabled }: Model
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-3 rounded-panel border border-line-strong bg-surface p-3.5 text-left transition-colors hover:border-ink disabled:opacity-60"
       >
+        <ModelMark slug={current.slug} className="size-9 rounded-[10px] ring-1 ring-line" />
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="text-sm font-semibold">{current.label}</span>
           <span className="truncate text-[13px] text-ink-3">{current.note}</span>
@@ -77,6 +79,7 @@ export function ModelPicker({ models, prices, value, onChange, disabled }: Model
                   }}
                   className="sr-only"
                 />
+                <ModelMark slug={m.slug} className="mt-0.5 size-7 rounded-[8px] ring-1 ring-line" />
                 <span className="grid min-w-0 flex-1 gap-0.5">
                   <span className="flex items-center gap-2 text-sm font-medium">
                     {m.label}
@@ -84,10 +87,13 @@ export function ModelPicker({ models, prices, value, onChange, disabled }: Model
                   </span>
                   <span className="text-[12.5px] text-ink-3">{m.note}</span>
                 </span>
-                {coins !== null ? (
+                {coins !== null && coins > 0 ? (
                   <span className="tabular shrink-0 pt-0.5 text-right text-[11.5px] text-ink-3">
                     from <span className="text-ink">{coins.toLocaleString("en-US")}</span>
                   </span>
+                ) : coins === 0 ? (
+                  // Priced per second of the file, which is not measured yet.
+                  <span className="shrink-0 pt-0.5 text-right text-[11.5px] text-ink-3">by length</span>
                 ) : null}
               </label>
             );

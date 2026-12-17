@@ -100,7 +100,7 @@ function mediaItem(id: string, title: string, tool: string, model: string, value
     toolId: tool,
     toolSlug: pageSlugOf(tool),
     model,
-    prompt: String(values.prompt),
+    prompt: typeof values.prompt === "string" ? values.prompt : "",
     settings: settingsOf(values),
     ...(inputs.length ? { from: inputs[0] } : {}),
     ...(inputs.length > 1 ? { inputs } : {}),

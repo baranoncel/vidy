@@ -14,6 +14,8 @@ import { MediaInput, type MediaItem } from "./MediaInput";
 import { ModelPicker } from "./ModelPicker";
 import { ResultView } from "./ResultView";
 import { useToolRun } from "./useToolRun";
+import type { RunnerExample } from "@/content/runner-examples";
+import { RunnerExamples, RunnerSteps } from "./RunnerExamples";
 
 export interface ModelPriceRow {
   slug: string;
@@ -26,6 +28,8 @@ interface ToolRunnerProps {
   prices: ModelPriceRow[];
   /** Starting model and settings, e.g. from a template or a prompt typed on a public page. */
   initial?: { model: string; values: Values };
+  /** Real runs of this tool, shown in the result panel until the first run. */
+  examples?: RunnerExample[];
 }
 
 function ScalarField({ field, value, onChange, error, disabled }: { field: Exclude<ToolField, { kind: "media" }>; value: Values[string]; onChange: (v: Values[string]) => void; error?: string; disabled: boolean }) {
@@ -85,7 +89,17 @@ function ScalarField({ field, value, onChange, error, disabled }: { field: Exclu
   }
 }
 
-export function ToolRunner({ toolId, prices, initial }: ToolRunnerProps) {
+/**
+ * The cost line. Before the files are measured the price is a minimum, and a
+ * model priced per second of the file has no minimum to show yet.
+ */
+export function costLabel(estimate: number | null, awaitingMedia: boolean): string {
+  if (estimate === null) return "Unavailable";
+  if (awaitingMedia && estimate === 0) return "Priced by the length of your file";
+  return `${awaitingMedia ? "From " : ""}${estimate.toLocaleString("en-US")} computational credits`;
+}
+
+export function ToolRunner({ toolId, prices, initial, examples = [] }: ToolRunnerProps) {
   const tool = getFalTool(toolId)!;
   const { mutate } = useSWRConfig();
   const [modelSlug, setModelSlug] = useState(initial?.model ?? tool.models[0].slug);
@@ -101,6 +115,19 @@ export function ToolRunner({ toolId, prices, initial }: ToolRunnerProps) {
     setValues((prev) => ({ ...defaultValues(next), ...Object.fromEntries(Object.entries(prev).filter(([k]) => next.fields.some((f) => f.name === k && f.kind === "prompt"))) }));
     setClientErrors({});
   };
+
+  /** Loads an example's model, settings and prompt; the user adds their own files. */
+  const applyExample = (example: RunnerExample) => {
+    const target = tool.models.find((m) => m.slug === example.model) ?? model;
+    const promptName = target.fields.find((f) => f.kind === "prompt")?.name;
+    if (!promptName) return;
+    const settable = new Set(target.fields.filter((f) => f.kind !== "media" && f.kind !== "prompt").map((f) => f.name));
+    const carried = Object.fromEntries(Object.entries(example.settings).filter(([k]) => settable.has(k)));
+    setModelSlug(target.slug);
+    setValues({ ...defaultValues(target), ...carried, [promptName]: example.prompt });
+    setClientErrors({});
+  };
+  const hasPrompt = tool.models.some((m) => m.fields.some((f) => f.kind === "prompt"));
 
   // The React Compiler memoizes these; no manual useMemo needed.
   const mediaValues: Values = {};
@@ -170,7 +197,7 @@ export function ToolRunner({ toolId, prices, initial }: ToolRunnerProps) {
             <span className="flex items-center gap-2 text-ink-3">
               <Coins className="size-4" aria-hidden="true" /> Cost
             </span>
-            <span className="tabular font-medium">{estimate === null ? "Unavailable" : `${awaitingMedia ? "From " : ""}${estimate.toLocaleString("en-US")} computational credits`}</span>
+            <span className="tabular font-medium">{costLabel(estimate, awaitingMedia)}</span>
           </div>
           <Button type="submit" variant="signal" size="lg" disabled={busy || uploading || estimate === null}>
             {busy ? <Spinner /> : <Sparkles />}
@@ -194,13 +221,10 @@ export function ToolRunner({ toolId, prices, initial }: ToolRunnerProps) {
           </Notice>
         ) : null}
 
-        {!job ? (
-          <div className="grid min-h-[22rem] place-items-center rounded-feature border border-dashed border-line-strong bg-surface-2/40 p-8 text-center">
-            <div className="grid max-w-xs gap-2">
-              <p className="font-medium">Your {tool.noun} will appear here</p>
-              <p className="text-sm text-ink-3">Fill in the settings and press {tool.action.toLowerCase()}. You can leave this page; results are saved to your library.</p>
-            </div>
-          </div>
+        {!job && examples.length ? (
+          <RunnerExamples examples={examples} noun={tool.noun} modelLabels={Object.fromEntries(tool.models.map((m) => [m.slug, m.label]))} onUse={hasPrompt ? applyExample : undefined} />
+        ) : !job ? (
+          <RunnerSteps noun={tool.noun} action={tool.action} needsFile={model.fields.some((f) => f.kind === "media")} />
         ) : job.status === "completed" ? (
           <ResultView output={tool.output} url={job.outputUrl} json={job.outputJson} onAgain={reset} />
         ) : job.status === "failed" ? (

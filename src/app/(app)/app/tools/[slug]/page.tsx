@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ToolRunner } from "@/app-shell/tools/ToolRunner";
+import { runnerExamples } from "@/content/runner-examples";
 import { appFalTools } from "@/content/tools";
 import { falToolRawPrices } from "@/lib/tool-prices";
 import { getFalTool } from "@/lib/tools/fal-tools";
@@ -45,7 +46,7 @@ export default async function AppToolPage({ params, searchParams }: { params: Pr
           Its models have no price set, so it cannot run. Try again later.
         </Notice>
       ) : (
-        <ToolRunner key={JSON.stringify(initial)} toolId={tool.runner.toolId} prices={prices} initial={initial} />
+        <ToolRunner key={JSON.stringify(initial)} toolId={tool.runner.toolId} prices={prices} initial={initial} examples={runnerExamples(tool.runner.toolId)} />
       )}
     </div>
   );

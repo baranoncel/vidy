@@ -11,6 +11,7 @@ import { STATIC_PAGES } from "@/lib/public-pages";
 import { pageMetadata, softwareApplicationLd } from "@/lib/seo";
 import { falToolPrices, falToolRawPrices, type ModelPrice, type RawModelPrice } from "@/lib/tool-prices";
 import { PromptComposer, type ComposerMode } from "@/site/composer/PromptComposer";
+import { ModelMark } from "@/ui/model-mark";
 import { EditorShowcase } from "@/site/editor/EditorShowcase";
 import { FaqList } from "@/site/FaqList";
 import { VideoStudio } from "@/site/home/VideoStudio";
@@ -173,7 +174,8 @@ function Models({ groups }: { groups: ModelGroup[] }) {
             </div>
             <ul className="flex flex-wrap content-start gap-2">
               {g.models.map((p) => (
-                <li key={p.slug} title={p.note} className="rounded-full border border-line bg-surface px-4 py-2 text-[15px] font-semibold">
+                <li key={p.slug} title={p.note} className="flex items-center gap-2.5 rounded-full border border-line bg-surface py-1.5 pl-1.5 pr-4 text-[15px] font-semibold">
+                  <ModelMark slug={p.slug} className="size-7 rounded-full ring-1 ring-line" />
                   {p.label.replace(/ Edit$/, "")}
                 </li>
               ))}

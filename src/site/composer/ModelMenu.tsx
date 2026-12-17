@@ -5,6 +5,7 @@ import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { ToolModel } from "@/lib/tools/fal-tools";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/ui/overlays";
+import { ModelMark } from "@/ui/model-mark";
 import { costTiers, modelFacts, type ComposerPrice, type CostTier, type ModelFacts } from "./model-facts";
 import { composerSkin, type ComposerTone } from "./skin";
 
@@ -33,26 +34,6 @@ const FILTERS: Filter[] = [
 ];
 
 const COST_WORDS: Record<CostTier, string> = { 1: "low", 2: "moderate", 3: "high", 4: "premium" };
-
-/** A small mark built from the maker's initials; never a company logo. */
-function MakerMark({ maker, className }: { maker: string; className?: string }) {
-  const initials = maker
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2);
-  let hue = 0;
-  for (const ch of maker) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  return (
-    <span
-      aria-hidden="true"
-      className={cn("grid size-7 shrink-0 place-items-center rounded-[8px] text-[11px] font-bold tracking-tight text-white", className)}
-      style={{ background: `linear-gradient(140deg, hsl(${hue} 70% 46%), hsl(${(hue + 40) % 360} 75% 30%))` }}
-    >
-      {initials}
-    </span>
-  );
-}
 
 function CostBars({ tier, tone }: { tier: CostTier; tone: ComposerTone }) {
   const skin = composerSkin(tone);
@@ -94,7 +75,7 @@ export function ModelMenu({ models, prices, value, onChange, tone }: ModelMenuPr
         className={cn("group flex h-10 min-w-0 max-w-full items-center gap-2.5 rounded-full border py-1 pl-1 pr-3 text-left transition-colors", skin.chip)}
         aria-label={`Model: ${current.label}`}
       >
-        <MakerMark maker={currentFacts.maker} className="size-8 rounded-full" />
+        <ModelMark slug={current.slug} className="rounded-full" />
         <span className="grid min-w-0 leading-tight">
           <span className="truncate text-[13.5px] font-semibold">{current.label}</span>
           <span className={cn("truncate text-[11px]", skin.muted)}>
@@ -153,7 +134,7 @@ export function ModelMenu({ models, prices, value, onChange, tone }: ModelMenuPr
                   selected ? skin.optionOn : skin.optionHover,
                 )}
               >
-                <MakerMark maker={f.maker} />
+                <ModelMark slug={m.slug} />
                 <span className="grid min-w-0 gap-1">
                   <span className="flex items-center gap-2 text-[13.5px] font-semibold">
                     <span className="truncate">{m.label}</span>

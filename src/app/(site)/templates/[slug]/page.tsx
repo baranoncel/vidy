@@ -112,13 +112,21 @@ function PreviewMedia({ item, inputs, name }: { item: ShowcaseItem; inputs: Show
               loading="lazy"
               className="block h-auto w-full rounded-control ring-1 ring-white/15"
             />
-            <span className="text-[12px] text-white/50">{inputs.length > 1 ? `Input ${i + 1}` : "Input image"}</span>
+            <span className="text-[12px] text-white/50">{inputs.length > 1 ? `Input ${i + 1}` : input.kind === "video" ? "Input video" : "Input image"}</span>
           </span>
         ))}
-        <span className="min-w-0 flex-1 text-[13px] text-white/55">Real result made in Vidy with this exact prompt and these settings.</span>
+        <span className="min-w-0 flex-1 text-[13px] text-white/55">Real result made in Vidy with {item.prompt ? "this exact prompt and these settings" : "these settings"}.</span>
       </figcaption>
     </figure>
   );
+}
+
+/** What the user uploads in place of the preview's inputs: "video", "image", "images" or "files". */
+function uploadNoun(inputs: ShowcaseItem[]): string {
+  const kinds = new Set(inputs.map((i) => i.kind));
+  if (kinds.size > 1) return "files";
+  const noun = inputs[0].kind === "video" ? "video" : "image";
+  return inputs.length > 1 ? `${noun}s` : noun;
 }
 
 export default async function TemplatePage({ params }: Params) {
@@ -141,7 +149,7 @@ export default async function TemplatePage({ params }: Params) {
     name: `${t.name} template`,
     url: url(path),
     description: t.description,
-    text: item.prompt,
+    ...(item.prompt ? { text: item.prompt } : {}),
     keywords: t.uses.map((u) => TEMPLATE_USES[u]).join(", "),
     genre: category.name,
     isPartOf: {
@@ -195,7 +203,7 @@ export default async function TemplatePage({ params }: Params) {
                 ) : (
                   "Price shown before you generate"
                 )}
-                {inputs.length ? <span className="block text-white/45">You upload your own {inputs.length > 1 ? "images" : "image"} next</span> : null}
+                {inputs.length ? <span className="block text-white/45">You upload your own {uploadNoun(inputs)} next</span> : null}
               </p>
             </div>
           </div>
@@ -206,11 +214,11 @@ export default async function TemplatePage({ params }: Params) {
             <section aria-labelledby="prompt-heading" className="grid gap-4 rounded-panel border border-white/10 bg-white/[0.04] p-5">
               <div className="flex items-center justify-between gap-3">
                 <h2 id="prompt-heading" className="font-mono text-[12px] uppercase tracking-[0.14em] text-white/50">
-                  Prompt
+                  {item.prompt ? "Prompt" : "No prompt needed"}
                 </h2>
-                <CopyPrompt text={item.prompt} />
+                {item.prompt ? <CopyPrompt text={item.prompt} /> : null}
               </div>
-              <p className="text-[15px] leading-relaxed text-white/85">{item.prompt}</p>
+              <p className="text-[15px] leading-relaxed text-white/85">{item.prompt || "This tool works from your file alone. Upload it, keep these settings and run."}</p>
               <dl className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
                 {settings.map((s) => (
                   <div key={s.label} className="inline-flex items-baseline gap-1.5 rounded-full bg-white/[0.07] px-3 py-1 text-[13px]">

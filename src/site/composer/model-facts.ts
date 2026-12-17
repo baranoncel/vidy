@@ -1,6 +1,10 @@
 import { estimateFalUsd, falUsdToCoins, type FalUnit } from "@/lib/pricing";
 import { defaultValues, type ToolModel } from "@/lib/tools/fal-tools";
 
+import { modelMaker } from "@/lib/model-logos";
+
+export { modelLogo, modelMaker } from "@/lib/model-logos";
+
 export interface ComposerPrice {
   slug: string;
   unit: string;
@@ -19,30 +23,6 @@ export interface ModelFacts {
 
 /** 1 is the cheapest quarter of the list at default settings, 4 the most expensive. */
 export type CostTier = 1 | 2 | 3 | 4;
-
-const MAKERS: [RegExp, string][] = [
-  [/^fal-ai\/(veo|nano-banana)/, "Google"],
-  [/^google\//, "Google"],
-  [/^(fal-ai\/)?minimax\//, "MiniMax"],
-  [/^fal-ai\/recraft\//, "Recraft"],
-  [/^kling\//, "Kuaishou"],
-  [/^bytedance\//, "ByteDance"],
-  [/^blackforestlabs\//, "Black Forest Labs"],
-  [/^pixverse\//, "PixVerse"],
-  [/^alibaba\//, "Alibaba"],
-  [/^xai\//, "xAI"],
-  [/^lightricks\//, "Lightricks"],
-  [/^luma\//, "Luma"],
-  [/^ideogram\//, "Ideogram"],
-  [/^krea\//, "Krea"],
-];
-
-export function modelMaker(slug: string): string {
-  const hit = MAKERS.find(([re]) => re.test(slug));
-  if (hit) return hit[1];
-  const first = slug.split("/")[0] ?? slug;
-  return first.charAt(0).toUpperCase() + first.slice(1);
-}
 
 /** "2160p" and "4k" both read as 4K; plain heights keep their "p". */
 export function resolutionLabel(value: string): string {

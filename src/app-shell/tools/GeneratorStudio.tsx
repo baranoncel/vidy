@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ToolRunner } from "@/app-shell/tools/ToolRunner";
+import { runnerExamples } from "@/content/runner-examples";
 import { cn } from "@/lib/utils";
 import { falToolRawPrices } from "@/lib/tool-prices";
 import { getFalTool } from "@/lib/tools/fal-tools";
@@ -63,7 +64,7 @@ export async function GeneratorStudio({ path, title, lead, methods, searchParams
           Its models have no price set, so it cannot run. Try another method or come back later.
         </Notice>
       ) : (
-        <ToolRunner key={`${method.toolId}:${JSON.stringify(initial)}`} toolId={method.toolId} prices={prices} initial={initial} />
+        <ToolRunner key={`${method.toolId}:${JSON.stringify(initial)}`} toolId={method.toolId} prices={prices} initial={initial} examples={runnerExamples(method.toolId)} />
       )}
     </div>
   );
