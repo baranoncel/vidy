@@ -3,6 +3,9 @@
  * Each is drawn from a real run of that tool on 2026-12-17 or earlier: the waveform of the real
  * output, the real word timings of a transcript, a crop of a real 2x upscale beside its input.
  * The sound files carry that real output as their soundtrack.
+ *
+ * The free browser tools get the same ffmpeg operation they run, applied to a real showcase clip
+ * (the compressor at its own "balanced" bitrate: 5.1 MB to 1.2 MB).
  */
 export interface ToolCover {
   poster: string;
@@ -68,4 +71,22 @@ export const TOOL_COVERS: Readonly<Record<string, ToolCover>> = {
     poster: `${CDN}/image-upscaler.jpg`,
     caption: "A portrait upscaled 2x, from 768 x 1360 to 1536 x 2720. Left the input, right the result.",
   },
+  "trim-video": { ...SIZE, quoted: false, video: `${CDN}/free-trim-video.mp4`, poster: `${CDN}/free-trim-video.jpg`, caption: "A surfing clip with a start and an end set." },
+  "mute-video": { ...SIZE, quoted: false, video: `${CDN}/free-mute-video.mp4`, poster: `${CDN}/free-mute-video.jpg`, caption: "A clip with its soundtrack taken out." },
+  "crop-video": { ...SIZE, quoted: false, video: `${CDN}/free-crop-video.mp4`, poster: `${CDN}/free-crop-video.jpg`, caption: "A widescreen clip cropped to portrait." },
+  "resize-video": { ...SIZE, quoted: false, video: `${CDN}/free-resize-video.mp4`, poster: `${CDN}/free-resize-video.jpg`, caption: "One clip resized to 16:9, 9:16 and 1:1." },
+  "rotate-video": { ...SIZE, quoted: false, video: `${CDN}/free-rotate-video.mp4`, poster: `${CDN}/free-rotate-video.jpg`, caption: "A sideways clip turned upright." },
+  "flip-video": { ...SIZE, quoted: false, video: `${CDN}/free-flip-video.mp4`, poster: `${CDN}/free-flip-video.jpg`, caption: "A clip mirrored left to right." },
+  "change-video-speed": { ...SIZE, quoted: false, video: `${CDN}/free-change-video-speed.mp4`, poster: `${CDN}/free-change-video-speed.jpg`, caption: "The same clip at normal and double speed." },
+  "video-converter": { ...SIZE, quoted: false, video: `${CDN}/free-video-converter.mp4`, poster: `${CDN}/free-video-converter.jpg`, caption: "A clip converted between MP4, WebM and MOV." },
+  "mp4-to-webm": { ...SIZE, quoted: false, video: `${CDN}/free-mp4-to-webm.mp4`, poster: `${CDN}/free-mp4-to-webm.jpg`, caption: "An MP4 clip converted to WebM." },
+  "webm-to-mp4": { ...SIZE, quoted: false, video: `${CDN}/free-webm-to-mp4.mp4`, poster: `${CDN}/free-webm-to-mp4.jpg`, caption: "A WebM clip converted to MP4." },
+  "mov-to-mp4": { ...SIZE, quoted: false, video: `${CDN}/free-mov-to-mp4.mp4`, poster: `${CDN}/free-mov-to-mp4.jpg`, caption: "A MOV clip converted to MP4." },
+  "video-compressor": { ...SIZE, quoted: false, video: `${CDN}/free-video-compressor.mp4`, poster: `${CDN}/free-video-compressor.jpg`, caption: "A 5.1 MB clip compressed to 1.2 MB." },
+  "video-to-mp3": { ...SIZE, quoted: false, video: `${CDN}/free-video-to-mp3.mp4`, poster: `${CDN}/free-video-to-mp3.jpg`, caption: "The sound of a clip saved as MP3." },
+  "extract-audio": { ...SIZE, quoted: false, video: `${CDN}/free-extract-audio.mp4`, poster: `${CDN}/free-extract-audio.jpg`, caption: "The soundtrack of a clip saved on its own." },
+  "audio-converter": { ...SIZE, quoted: false, video: `${CDN}/free-audio-converter.mp4`, poster: `${CDN}/free-audio-converter.jpg`, caption: "A WAV file converted to MP3." },
+  "video-to-gif": { ...SIZE, quoted: false, video: `${CDN}/free-video-to-gif.mp4`, poster: `${CDN}/free-video-to-gif.jpg`, caption: "A clip turned into a 12 fps GIF." },
+  "video-to-image": { ...SIZE, quoted: false, video: `${CDN}/free-video-to-image.mp4`, poster: `${CDN}/free-video-to-image.jpg`, caption: "One frame of a clip saved at full resolution." },
+  "image-converter": { ...SIZE, quoted: false, poster: `${CDN}/free-image-converter.jpg`, caption: "A PNG converted to WebP." },
 };

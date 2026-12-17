@@ -68,6 +68,8 @@ const SLUG_ICON: Record<string, LucideIcon> = {
 interface TileCover {
   poster: string;
   video?: string;
+  /** Drawn covers carry their own label at the top: wide tiles crop below it. */
+  labelled?: boolean;
 }
 
 /** A real result to show on the tile, as a moving clip whenever one exists. */
@@ -84,10 +86,13 @@ function coverFor(tool: ToolPage): TileCover | null {
     if (media.poster) return { video: media.preview, poster: media.poster };
     if (media.thumb) return { poster: media.thumb };
   }
-  return TOOL_COVERS[tool.slug] ?? null;
+  const drawn = TOOL_COVERS[tool.slug];
+  return drawn ? { poster: drawn.poster, video: drawn.video, labelled: true } : null;
 }
 
-const COVER_CLASS = "size-full object-cover object-[50%_18%] transition-transform duration-500 group-hover:scale-[1.04]";
+const COVER_CLASS = "size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]";
+/** Keeps faces in frame; drawn covers sit a little lower so their label crops out of wide tiles. */
+const coverPosition = (cover: TileCover) => (cover.labelled ? "object-[50%_23%]" : "object-[50%_18%]");
 
 /** A tool link with a real result as its picture, or a bold category mark for tools without one. */
 export function ToolTile({ tool, compact = false, vertical = false, href }: { tool: ToolPage; compact?: boolean; vertical?: boolean; href?: string }) {
@@ -98,16 +103,16 @@ export function ToolTile({ tool, compact = false, vertical = false, href }: { to
     <Link href={href ?? `/tools/${tool.slug}`} className="group grid h-full content-start gap-3 rounded-panel focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal">
       <div className={`relative ${vertical ? "aspect-[3/4]" : compact ? "aspect-[16/10]" : "aspect-[4/3]"} overflow-hidden rounded-panel border border-line bg-surface-2`}>
         {cover?.video ? (
-          <LoopVideo src={cover.video} poster={cover.poster} width={600} height={800} label={`${tool.name}, a real result`} className={`absolute inset-0 h-full ${COVER_CLASS}`} />
+          <LoopVideo src={cover.video} poster={cover.poster} width={600} height={800} label={`${tool.name}, a real result`} className={`absolute inset-0 h-full ${COVER_CLASS} ${coverPosition(cover)}`} />
         ) : cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- CDN media, sized by the tile
-          <img src={cover.poster} alt="" loading="lazy" className={COVER_CLASS} />
+          <img src={cover.poster} alt="" loading="lazy" className={`${COVER_CLASS} ${coverPosition(cover)}`} />
         ) : (
           <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_30%_20%,color-mix(in_oklch,var(--signal)_22%,transparent),transparent_60%)]">
             <Icon className="size-12 text-signal-text transition-transform duration-500 group-hover:scale-110" strokeWidth={1.5} aria-hidden="true" />
           </div>
         )}
-        {free ? <span className="absolute left-3 top-3 rounded-full bg-signal px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-wider text-signal-ink">Free</span> : null}
+        {free ? <span className="absolute right-3 top-3 rounded-full bg-signal px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-wider text-signal-ink">Free</span> : null}
       </div>
       <span className="flex items-center justify-between gap-2 font-semibold">
         {tool.name}
