@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { acceptedInputKinds } from "./input-kinds";
 import { FAL_TOOLS, getToolModel, validateValues } from "@/lib/tools/fal-tools";
 import { LIVE_TOOLS } from "./tools";
-import { ALL_MEDIA as SHOWCASE, showcaseHref } from "./showcase";
+import { ALL_MEDIA as SHOWCASE, SHOWCASE_CDN, showcaseHref } from "./showcase";
 
 describe("showcase", () => {
   it("has unique ids", () => {
@@ -30,6 +30,19 @@ describe("showcase", () => {
         expect(kind !== undefined && accepts.has(kind), `${item.id}: ${id}`).toBe(true);
       }
       if (item.inputs) expect(item.inputs[0], item.id).toBe(item.from);
+    }
+  });
+
+  it("points republished files at new keys of its own folder, never at the default names", () => {
+    const defaults = /\/(video|preview|poster|image|thumb)\.(mp4|jpg|webp)$/;
+    for (const item of SHOWCASE) {
+      for (const url of [...Object.values(item.files ?? {}), item.fromCopy?.still].filter(Boolean) as string[]) {
+        expect(url.startsWith(`${SHOWCASE_CDN}/${item.id}/`), `${item.id}: ${url}`).toBe(true);
+        expect(defaults.test(url), `${item.id}: ${url}`).toBe(false);
+      }
+      if (item.fromCopy) expect(SHOWCASE.some((s) => s.id === item.fromCopy!.of), item.id).toBe(true);
+      if (item.kind === "video") expect(item.files?.image ?? item.files?.thumb, item.id).toBeUndefined();
+      else expect(item.files?.video ?? item.files?.preview ?? item.files?.poster, item.id).toBeUndefined();
     }
   });
 

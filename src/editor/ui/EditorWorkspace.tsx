@@ -23,6 +23,7 @@ import { LOCAL_PROJECT_ID, useEditor, useProject, type ChatMessage } from "./sto
 import { splitAtPlayhead, Timeline } from "./Timeline";
 import { TranscriptPanel } from "./TranscriptPanel";
 import { useAddClip } from "./useAddClip";
+import { stageText, UploadStage } from "./UploadStatus";
 
 const AUTOSAVE_MS = 1500;
 const CHAT_SAVE_MS = 800;
@@ -149,7 +150,7 @@ interface EditorWorkspaceProps {
 }
 
 export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad, recent = [], startPrompt, exportPolicy }: EditorWorkspaceProps) {
-  const { init, history, undo, redo, saveState, edit, setEnsureProject, messages, setQueued } = useEditor();
+  const { init, history, undo, redo, saveState, edit, setEnsureProject, messages, queued, setQueued } = useEditor();
   const { signedIn: gateSignedIn, requireAuth } = useAuthGate();
   const [started, setStarted] = useState(initial.id !== LOCAL_PROJECT_ID);
   const project = useProject();
@@ -239,7 +240,7 @@ export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad
   const saveLabel = !signedIn ? "Not saved" : saveState === "saving" ? "Saving..." : saveState === "error" ? "Not saved, retrying" : saveState === "dirty" ? "Unsaved changes" : "Saved";
 
   return (
-    <div className="surface-editor flex h-dvh flex-col bg-paper text-ink">
+    <div className="surface-editor flex h-dvh max-h-full flex-col bg-paper text-ink">
       <DropOverlay show={dragging} title="Drop to add to the timeline" hint="Video and images go on the video track, audio on its own track. Speech is transcribed for the AI editor." kinds={["video", "audio", "image"]} />
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-2 sm:gap-3 sm:px-3">
         <Link href="/app/editor" className="flex items-center gap-1 rounded-control px-1.5 py-1 text-ink-3 hover:text-ink" aria-label="All projects">
@@ -299,7 +300,7 @@ export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad
             ))}
           </div>
           <div className="min-h-0 flex-1 [&>*]:h-full">
-            {tab === "styles" ? <StylesPanel /> : tab === "agent" ? <AgentPanel ready={transcribed} waiting={pending.some((s) => s.stage === "uploading" || s.stage === "transcribing")} /> : tab === "transcript" ? <TranscriptPanel /> : (
+            {tab === "styles" ? <StylesPanel /> : tab === "agent" ? <AgentPanel ready={transcribed} waiting={pending.some((s) => s.stage === "uploading" || s.stage === "transcribing")} pending={pending} /> : tab === "transcript" ? <TranscriptPanel /> : (
               <div className="grid content-start gap-3 overflow-y-auto p-4">
                 <button type="button" onClick={() => fileInput.current?.click()} className="flex items-center justify-center gap-2 rounded-panel border border-dashed border-line-strong p-5 text-sm text-ink-2 hover:border-signal hover:text-ink">
                   <Upload className="size-4" aria-hidden="true" /> Add video, audio or image
@@ -333,6 +334,8 @@ export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad
         <main className="relative order-first min-h-0 p-4 lg:order-none">
           {!loaded ? null : hasMedia ? (
             <Preview />
+          ) : pending.length ? (
+            <UploadStage items={pending} queued={queued !== null || messages.length > 0} />
           ) : (
             <button
               type="button"
@@ -347,19 +350,19 @@ export function EditorWorkspace({ initial, initialChat, signedIn: signedInAtLoad
                   <Upload className="size-6" aria-hidden="true" />
                 </span>
                 <span className="h3">Drop a video to start</span>
-                <span className="text-sm text-ink-3">MP4, MOV or WebM up to 2 GB. Speech is transcribed automatically so the AI editor can cut by what is said.</span>
+                <span className="text-sm text-ink-3">MP4, MOV or WebM, up to 500 MB on Free and 2 GB on paid plans. Speech is transcribed automatically so the AI editor can cut by what is said.</span>
               </span>
             </button>
           )}
-          {pending.length ? (
+          {pending.length && hasMedia ? (
             <div className="absolute inset-x-4 bottom-4 grid gap-2 rounded-panel border border-line bg-surface/95 p-3 shadow-2 backdrop-blur">
               {pending.map((s, i) => (
                 <div key={i} className="grid gap-1.5 text-[13px]">
                   <span className="flex justify-between gap-3">
                     <span className="truncate">{s.name}</span>
-                    <span className="text-ink-3">{s.stage === "uploading" ? "Uploading" : s.stage === "generating" ? "Generating with AI" : "Transcribing speech"}</span>
+                    <span className="tabular text-ink-3">{stageText(s)}</span>
                   </span>
-                  <Progress value={s.stage === "uploading" ? Math.round(s.progress * 100) : null} label={s.stage} />
+                  <Progress value={s.stage === "uploading" ? s.progress : null} label={stageText(s)} className="[&>div]:bg-signal" />
                 </div>
               ))}
             </div>

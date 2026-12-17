@@ -72,9 +72,17 @@ export interface LibraryPicture extends LibraryElement {
   height: number;
 }
 
+/**
+ * Library pictures re-made after their first publish. R2 keys are never overwritten, so the new
+ * JPEG has its own key. tpl-lifestyle-product: the first run printed a garbled label (2026-12-17).
+ */
+const REPUBLISHED_KEYS: Readonly<Record<string, string>> = {
+  "tpl-lifestyle-product": "library/tpl-lifestyle-product-v2.jpg",
+};
+
 /** The R2 key of a library picture's JPEG copy (scripts/publish-library.ts). */
 export function libraryKey(id: string): string {
-  return `library/${id}.jpg`;
+  return REPUBLISHED_KEYS[id] ?? `library/${id}.jpg`;
 }
 
 /** The library with each picture's full image (a JPEG every model reads), thumbnail and size. */
@@ -86,7 +94,9 @@ export function libraryPictures(kind?: ElementKind): LibraryPicture[] {
   });
 }
 
-const URLS = new Set(libraryPictures().map((p) => p.url));
+/** Earlier copies stay valid inputs, so a saved run that used one can still be re-run. */
+const SUPERSEDED_URLS = Object.keys(REPUBLISHED_KEYS).map((id) => `${SHOWCASE_CDN.replace(/\/showcase$/, "")}/library/${id}.jpg`);
+const URLS = new Set([...libraryPictures().map((p) => p.url), ...SUPERSEDED_URLS]);
 
 /** A library picture's exact URL, the only non-upload media a run accepts. */
 export function isLibraryUrl(url: string): boolean {

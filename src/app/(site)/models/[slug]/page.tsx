@@ -9,11 +9,10 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { composerMember, getModelPage, modelDescription, modelPages, modelTitle, relatedModels, type ModelPage } from "@/content/models";
 import { showcaseMedia, type ShowcaseItem } from "@/content/showcase";
 import { getLiveTool } from "@/content/tools";
-import { howToLd, pageMetadata, url } from "@/lib/seo";
-import { falToolRawPrices } from "@/lib/tool-prices";
+import { howToLd, pageMetadata, planOffersLd, url } from "@/lib/seo";
 import { generatorPath } from "@/lib/tools/generator";
+import { familyPrices, lowestRunCoins } from "../from-price";
 import { Breadcrumbs } from "@/site/Breadcrumbs";
-import { defaultRunCoins } from "@/site/composer/model-facts";
 import { PromptComposer } from "@/site/composer/PromptComposer";
 import { FaqList } from "@/site/FaqList";
 import { LoopVideo } from "@/site/media/LoopVideo";
@@ -35,7 +34,7 @@ const noun = (m: ModelPage): string => (m.kind === "video" ? "video" : "image");
 
 /** "a prompt, a start frame, an end frame or up to 10 reference images" */
 function inputsSentence(m: ModelPage): string {
-  const words = m.inputs.map((i) => (i === "Prompt" ? "a prompt" : i.startsWith("Up to") ? i[0].toLowerCase() + i.slice(1) : `a ${i.toLowerCase()}`));
+  const words = m.inputs.map((i) => (i === "Prompt" ? "a prompt" : i.startsWith("Up to") ? i[0].toLowerCase() + i.slice(1) : `${/^[aeiou]/i.test(i) ? "an" : "a"} ${i.toLowerCase()}`));
   return words.length > 1 ? `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}` : words[0];
 }
 
@@ -78,10 +77,8 @@ export default async function ModelPageView({ params }: Params) {
   if (!m) notFound();
   const path = `/models/${m.slug}`;
   const member = composerMember(m);
-  const tools = [...new Set(m.family.members.map((x) => x.toolId))];
-  const prices = (await Promise.all(tools.map((id) => falToolRawPrices(id)))).flat();
-  const coins = m.family.members.map((x) => defaultRunCoins(x.model, prices)).filter((c): c is number => c !== null);
-  const fromCoins = coins.length ? Math.min(...coins) : null;
+  const prices = await familyPrices(m);
+  const fromCoins = lowestRunCoins(m, prices);
   const memberPrices = prices.filter((p) => p.slug === member.model.slug);
   const prompted = member.model.fields.some((f) => f.kind === "prompt" && f.required) && member.mode === "text";
   const appHref = `${generatorPath(member.toolId)}?model=${encodeURIComponent(member.model.slug)}`;
@@ -126,7 +123,7 @@ export default async function ModelPageView({ params }: Params) {
     description: lead(m),
     applicationCategory: "MultimediaApplication",
     operatingSystem: "Web browser",
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free account with 500 starter computational credits" },
+    offers: planOffersLd(),
     creator: { "@type": "Organization", name: m.maker },
   };
 

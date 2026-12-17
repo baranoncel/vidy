@@ -9,7 +9,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { showcaseItem, showcaseMedia, showcaseStill, toolExamples, type ShowcaseItem } from "@/content/showcase";
 import { spreadAcrossCategories, templatesForTool } from "@/content/templates";
 import { LIVE_TOOLS, TOOL_CATEGORIES, getLiveTool, relatedLiveTools, type ToolPage } from "@/content/tools";
-import { howToLd, pageMetadata, url } from "@/lib/seo";
+import { howToLd, pageMetadata, planOffersLd, url } from "@/lib/seo";
 import { falToolPrices, falToolRawPrices } from "@/lib/tool-prices";
 import { getFalTool } from "@/lib/tools/fal-tools";
 import { Breadcrumbs } from "@/site/Breadcrumbs";
@@ -76,7 +76,11 @@ function HeroMedia({ item }: { item: ShowcaseItem }) {
             <img src={media.image} width={item.width} height={item.height} alt={item.title} fetchPriority="high" className={item.toolId === "background-remover" ? "checkerboard block h-auto w-full" : "block h-auto w-full"} />
           )}
         </div>
-        {source ? (
+        {item.fromCopy ? (
+          // The real input: a degraded copy of the source, so the before shows what the tool fixed.
+          // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
+          <img src={item.fromCopy.still} width={item.fromCopy.width} height={item.fromCopy.height} alt={`Before: the low-quality copy that went in`} className="absolute -bottom-5 -left-5 w-1/3 rounded-panel shadow-3 ring-4 ring-[#0a0a0b]" />
+        ) : source ? (
           // eslint-disable-next-line @next/next/no-img-element -- CDN media with known size
           <img src={showcaseStill(source)} width={source.width} height={source.height} alt={`Before: ${source.title}`} className="absolute -bottom-5 -left-5 w-1/3 rounded-panel shadow-3 ring-4 ring-[#0a0a0b]" />
         ) : null}
@@ -113,14 +117,14 @@ export default async function ToolPageView({ params }: Params) {
     description: tool.description,
     applicationCategory: "MultimediaApplication",
     operatingSystem: "Web browser",
-    isAccessibleForFree: true,
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-      description: browserOp ? "Free, no sign-up. Runs in the browser; files are not uploaded." : "Free account with 500 starter computational credits",
-    },
-    ...(browserOp ? { browserRequirements: "Requires a browser with WebCodecs: current Chrome, Edge, Firefox or Safari" } : {}),
+    // Only browser tools are free outright; every other tool's runs cost computational credits, bought with a plan.
+    ...(browserOp
+      ? {
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free, no sign-up. Runs in the browser; files are not uploaded." },
+          browserRequirements: "Requires a browser with WebCodecs: current Chrome, Edge, Firefox or Safari",
+        }
+      : { offers: planOffersLd() }),
   };
 
   return (

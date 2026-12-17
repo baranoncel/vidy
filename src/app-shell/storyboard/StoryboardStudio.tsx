@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowRight, Clapperboard, Coins, Download, PenLine, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowRight, Brush, Clapperboard, Download, RotateCcw, ScrollText } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { StoryboardPlan } from "@/lib/creative/planner";
 import { getFalTool, getToolModel } from "@/lib/tools/fal-tools";
 import type { RawModelPrice } from "@/lib/tool-prices";
 import { STORYBOARD_ASPECTS, STORYBOARD_STYLES, storyboardPrompt, type StoryboardAspect, type StoryboardStyleId } from "@/lib/tools/models/storyboard";
 import { Button } from "@/ui/button";
+import { RunButton } from "@/ui/run-button";
 import { Segmented } from "@/ui/controls";
 import { Notice, Progress, Spinner } from "@/ui/feedback";
 import { Field, Textarea } from "@/ui/field";
@@ -163,7 +164,7 @@ export function StoryboardStudio({ drawPrices, animatePrices, planCoins }: Story
             const stage = sheetUrl ? 3 : plan ? 1 : 0;
             return (
               <li key={label} className={`flex items-center gap-2 rounded-full px-3 py-1.5 ${i <= stage ? "bg-white/12 text-white" : "text-white/45"}`}>
-                <span className={`grid size-5 place-items-center rounded-full font-mono text-[10px] font-semibold ${i <= stage ? "bg-signal text-signal-ink" : "bg-white/10"}`}>{i + 1}</span>
+                <span className={`grid size-5 place-items-center rounded-full font-mono text-[11px] font-semibold ${i <= stage ? "bg-signal text-signal-ink" : "bg-white/10"}`}>{i + 1}</span>
                 {label}
               </li>
             );
@@ -177,7 +178,12 @@ export function StoryboardStudio({ drawPrices, animatePrices, planCoins }: Story
           aria-label="Storyboard idea"
           onSubmit={(e) => {
             e.preventDefault();
-            if (idea.trim().length >= 3 && !uploading) void writeShots();
+            if (uploading) return;
+            if (idea.trim().length < 3) {
+              document.getElementById("sb-idea")?.focus();
+              return;
+            }
+            void writeShots();
           }}
         >
           <Field label="Your story" htmlFor="sb-idea" hint="A sentence or two is enough. Name the characters if you like.">
@@ -217,14 +223,16 @@ export function StoryboardStudio({ drawPrices, animatePrices, planCoins }: Story
 
           <MediaInput label="Characters, products or places (optional)" accept={["image"]} max={6} items={refs} onChange={(update) => setRefs((prev) => update(prev))} disabled={drawing} />
 
-          <div className="grid gap-2 rounded-feature border border-line bg-surface p-4 shadow-1">
-            <Button type="submit" variant={plan ? "outline" : "signal"} size="lg" disabled={planner.busy || uploading || idea.trim().length < 3}>
-              {planner.busy ? <Spinner /> : plan ? <RotateCcw /> : <PenLine />}
-              {planner.busy ? "Writing the shots..." : plan ? "Write new shots" : "Write the nine shots"}
-            </Button>
-            <p className="flex items-center justify-center gap-1.5 text-[12px] text-ink-3">
-              <Coins className="size-3.5" aria-hidden="true" /> {formatCoins(planCoins)} computational credits, refunded if it fails
-            </p>
+          <div className="grid gap-2 rounded-feature border border-line bg-surface p-2.5 shadow-1">
+            {plan ? (
+              <Button type="submit" variant="outline" size="lg" disabled={planner.busy || uploading || idea.trim().length < 3}>
+                {planner.busy ? <Spinner /> : <RotateCcw />}
+                {planner.busy ? "Writing the shots..." : "Write new shots"}
+              </Button>
+            ) : (
+              <RunButton type="submit" size="lg" block icon={ScrollText} label="Write the nine shots" busy={planner.busy} busyLabel="Writing the shots..." coins={planCoins} disabled={uploading} />
+            )}
+            <p className="text-center text-[12px] text-ink-3">{plan ? `${formatCoins(planCoins)} computational credits. ` : ""}Refunded if it fails.</p>
           </div>
           {planner.error ? <Notice tone="danger">{planner.error}</Notice> : null}
         </form>
@@ -310,11 +318,16 @@ export function StoryboardStudio({ drawPrices, animatePrices, planCoins }: Story
                     Nano Banana Pro draws all nine panels in one {resolution} sheet{readyRefs.length ? `, using your ${readyRefs.length} reference image${readyRefs.length > 1 ? "s" : ""}` : ""}.
                   </p>
                 </div>
-                <Button type="button" variant="signal" size="lg" className="shine" onClick={drawSheet} disabled={drawing || uploading || drawCoins === null || plan.shots.some((s) => !s.action.trim())}>
-                  {drawing ? <Spinner /> : <Sparkles />}
-                  {drawing ? "Drawing..." : sheetUrl ? "Draw again" : "Draw the storyboard"}
-                  {drawCoins !== null && !drawing ? <span className="tabular opacity-70">{formatCoins(drawCoins)}</span> : null}
-                </Button>
+                <RunButton
+                  size="md"
+                  icon={Brush}
+                  label={sheetUrl ? "Draw again" : "Draw the storyboard"}
+                  busy={drawing}
+                  busyLabel="Drawing..."
+                  coins={drawCoins}
+                  onClick={drawSheet}
+                  disabled={uploading || drawCoins === null || plan.shots.some((s) => !s.action.trim())}
+                />
               </div>
 
               {draw.error?.kind === "coins" ? (

@@ -128,7 +128,7 @@ export function Timeline() {
             <div className="sticky left-0 z-10 shrink-0 bg-surface" style={{ width: LABEL_W }} />
             <div className="relative flex-1">
               {ticks.map((t) => (
-                <span key={t} className="tabular absolute top-1.5 -translate-x-1/2 text-[10px] text-ink-3" style={{ left: t * zoom }}>
+                <span key={t} className="tabular absolute top-1.5 -translate-x-1/2 text-[11px] text-ink-3" style={{ left: t * zoom }}>
                   {fmtTime(t * 1000).replace(/\.0$/, "")}
                 </span>
               ))}
@@ -157,7 +157,7 @@ export function Timeline() {
                           data-item
                           onPointerDown={(e) => startDrag(e, item, track)}
                           className={cn(
-                            "absolute top-1.5 bottom-1.5 overflow-hidden rounded-[7px] border px-2 text-left text-[11.5px] font-medium text-black/85 transition-shadow",
+                            "absolute top-1.5 bottom-1.5 overflow-hidden rounded-[7px] border px-2 text-left text-[12px] font-medium text-black/85 transition-shadow",
                             style.bar,
                             selected ? "ring-2 ring-signal ring-offset-1 ring-offset-paper" : "hover:brightness-110",
                           )}

@@ -58,7 +58,7 @@ export function ModelsMenu({ video, image }: { video: MenuModel[]; image: MenuMo
                         <ModelMark slug={m.family} className="size-7" />
                         <span className="grid min-w-0">
                           <span className="truncate text-sm font-medium">{m.label}</span>
-                          <span className="truncate text-[11.5px] text-ink-3">{m.inputs}</span>
+                          <span className="truncate text-[12px] text-ink-3">{m.inputs}</span>
                         </span>
                       </Link>
                     </li>
@@ -108,7 +108,7 @@ export function TemplatesMenu({ categories, total, feature }: { categories: Menu
                 <li key={c.id}>
                   <Link href={`/templates/category/${c.id}`} onClick={close} className="flex items-baseline justify-between gap-2 rounded-[9px] px-2 py-1.5 text-sm text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink">
                     {c.name}
-                    <span className="tabular text-[11.5px] text-ink-3">{c.count}</span>
+                    <span className="tabular text-[12px] text-ink-3">{c.count}</span>
                   </Link>
                 </li>
               ))}

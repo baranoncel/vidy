@@ -3,8 +3,9 @@
  * unlocks. AI features are not gated by plan; they cost computational credits on every plan.
  * Plans include a monthly allowance of computational credits and top-ups. Of the editor limits
  * below, export resolution, watermark and length are enforced by the editor's
- * export (see plan-perks.ts); storage and upload size are not metered yet, so
- * public pages must not advertise them.
+ * export (see plan-perks.ts); upload size is enforced by /api/uploads/presign
+ * (capped at MAX_UPLOAD_BYTES); storage is not metered yet, so public pages
+ * must not advertise it.
  *
  * `stripeSku` must match the Bundle.sku rows in prisma/seeds/bundles.ts: the
  * Stripe webhook writes that sku to User.plan when an invoice is paid.
@@ -49,7 +50,7 @@ export const PLANS: Record<PlanId, Plan> = {
     maxUploadMb: 500,
     brandKit: false,
     topUps: false,
-    summary: "500 computational credits when you sign up to try every AI tool and model. No card needed.",
+    summary: "500 computational credits when you sign up and confirm your email, to try every AI tool and model. No card needed.",
   },
   starter: {
     id: "starter",

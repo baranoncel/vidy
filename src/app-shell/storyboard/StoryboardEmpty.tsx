@@ -18,13 +18,13 @@ export function StoryboardEmpty() {
             {/* eslint-disable-next-line @next/next/no-img-element -- CDN media with known size */}
             <img src={ex.image} width={ex.width} height={ex.height} alt={`Storyboard sheet made from the idea: ${ex.idea}`} className="block h-auto w-full" />
             <figcaption className="absolute inset-x-0 bottom-0 grid gap-2 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-5 pt-20 sm:pr-[38%]">
-              <span className="w-fit rounded-full bg-signal px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-signal-ink">Made with Storyboard 3x3</span>
+              <span className="w-fit rounded-full bg-signal px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-signal-ink">Made with Storyboard 3x3</span>
               <span className="text-balance text-[17px] font-semibold leading-snug text-white sm:text-[20px]">“{ex.idea}”</span>
             </figcaption>
           </div>
           <div className="absolute -bottom-2 right-4 w-[46%] rotate-[1.5deg] overflow-hidden rounded-panel bg-black shadow-3 ring-4 ring-paper sm:-bottom-8 sm:-right-2 sm:w-[32%]">
             <video src={ex.clip.video} poster={ex.clip.poster} autoPlay loop muted playsInline aria-label={`Frame ${ex.clip.frame}, animated`} className="block aspect-video w-full object-cover" />
-            <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white backdrop-blur">Frame {ex.clip.frame}, animated</span>
+            <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-white backdrop-blur">Frame {ex.clip.frame}, animated</span>
           </div>
         </figure>
       ) : null}

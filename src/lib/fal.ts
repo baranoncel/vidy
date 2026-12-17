@@ -1,6 +1,7 @@
 import "server-only";
 import { fal } from "@fal-ai/client";
 import crypto from "node:crypto";
+import { log } from "./logger";
 
 const FAL_KEY = process.env.FAL_KEY || process.env.FAL_API_KEY;
 
@@ -97,20 +98,9 @@ export async function runFalSync<T = unknown>(modelSlug: string, input: Record<s
   return result as T;
 }
 
-/**
- * Verify the HMAC signature on a fal queue webhook callback. fal posts the raw
- * body; we hash it with the shared secret and compare to the signature header.
- */
-export function verifyFalWebhook(rawBody: string, signature: string | null): boolean {
-  const secret = process.env.FAL_WEBHOOK_SECRET;
-  if (!secret) return process.env.NODE_ENV !== "production"; // permit in dev
-  if (!signature) return false;
-  const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
-  try {
-    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
-  } catch {
-    return false;
-  }
+/** Ask fal to stop a queued or running request. fal may refuse once it is already running. */
+export async function cancelFalJob(modelSlug: string, requestId: string): Promise<void> {
+  await fal.queue.cancel(modelSlug, { requestId });
 }
 
 /** The URL of a fal file object, or of the first file in a list of them. */
@@ -146,16 +136,38 @@ export function extractOutputUrl(payload: unknown, prefer?: OutputKind): string 
   return fileUrl(p.frames);
 }
 
-export function buildWebhookUrl(jobId: string): string {
+/**
+ * The secret that signs webhook tokens. Production has no fallback: without
+ * FAL_WEBHOOK_SECRET anyone could compute a token for a job id.
+ */
+export function falWebhookSecret(): string | null {
+  const secret = process.env.FAL_WEBHOOK_SECRET;
+  if (secret) return secret;
+  return process.env.NODE_ENV === "production" ? null : "dev";
+}
+
+function webhookToken(secret: string, jobId: string): string {
+  return crypto.createHmac("sha256", secret).update(jobId).digest("hex").slice(0, 32);
+}
+
+/**
+ * The webhook URL fal calls for a job, or undefined when production has no
+ * secret: the job is then finished by the status polls and the stale-job sweeper.
+ */
+export function buildWebhookUrl(jobId: string): string | undefined {
+  const secret = falWebhookSecret();
+  if (!secret) {
+    log.error("FAL_WEBHOOK_SECRET is not set: submitting without a webhook", { jobId });
+    return undefined;
+  }
   const base = process.env.FAL_WEBHOOK_PUBLIC_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const secret = process.env.FAL_WEBHOOK_SECRET || "dev";
-  const token = crypto.createHmac("sha256", secret).update(jobId).digest("hex").slice(0, 32);
-  return `${base.replace(/\/$/, "")}/api/fal/webhook?jobId=${jobId}&token=${token}`;
+  return `${base.replace(/\/$/, "")}/api/fal/webhook?jobId=${jobId}&token=${webhookToken(secret, jobId)}`;
 }
 
 export function verifyWebhookToken(jobId: string, token: string): boolean {
-  const secret = process.env.FAL_WEBHOOK_SECRET || "dev";
-  const expected = crypto.createHmac("sha256", secret).update(jobId).digest("hex").slice(0, 32);
+  const secret = falWebhookSecret();
+  if (!secret) return false;
+  const expected = webhookToken(secret, jobId);
   try {
     return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(token));
   } catch {

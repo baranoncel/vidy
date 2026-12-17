@@ -180,7 +180,7 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
               <ul className="flex flex-wrap gap-1.5 px-1" aria-label="Added">
                 {files.map((f, i) => (
                   <li key={`${f.name}-${i}`} className="flex h-8 max-w-[16rem] items-center gap-2 rounded-full border border-line bg-surface-2 pl-3 pr-1 text-[12.5px]">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-3">{kindOf(f)}</span>
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-ink-3">{kindOf(f)}</span>
                     <span className="truncate">{f.name}</span>
                     <button type="button" onClick={() => setFiles((prev) => prev.filter((_, k) => k !== i))} aria-label={`Remove ${f.name}`} className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-surface-3 hover:text-ink">
                       <X className="size-3.5" />
@@ -189,7 +189,7 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
                 ))}
                 {template ? (
                   <li className="flex h-8 items-center gap-2 rounded-full border border-signal/40 bg-signal/10 pl-3 pr-1 text-[12.5px]">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-signal-text">Template</span>
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-signal-text">Template</span>
                     {template.name}
                     <button type="button" onClick={() => pickTemplate(template.id)} aria-label={`Remove the ${template.name} template`} className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-surface-3 hover:text-ink">
                       <X className="size-3.5" />
@@ -198,7 +198,7 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
                 ) : null}
                 {style && !template ? (
                   <li className="flex h-8 items-center gap-2 rounded-full border border-signal/40 bg-signal/10 pl-3 pr-1 text-[12.5px]">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-signal-text">Style</span>
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-signal-text">Style</span>
                     {style.name}
                     <button type="button" onClick={() => setStyleId(undefined)} aria-label={`Remove the ${style.name} style`} className="grid size-6 place-items-center rounded-full text-ink-3 hover:bg-surface-3 hover:text-ink">
                       <X className="size-3.5" />
@@ -296,7 +296,7 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
                         soundSrc={media.soundSrc}
                         className={cn("size-full", t.aspect === "9:16" ? "object-cover" : "object-contain")}
                       />
-                      <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10.5px] font-medium text-white backdrop-blur-md">
+                      <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-md">
                         {t.input === "footage" ? "Your video" : "From a topic"}
                       </span>
                     </span>
@@ -334,7 +334,7 @@ export function EditorStart({ onStart, recent, initialPrompt }: EditorStartProps
                     <span className="grid min-w-0 content-center gap-1">
                       <span className="truncate text-[14px] font-medium">{p.name}</span>
                       {p.prompt ? <span className="line-clamp-2 text-[12.5px] leading-snug text-ink-2">{p.prompt}</span> : null}
-                      <span className="tabular text-[11.5px] text-ink-3">
+                      <span className="tabular text-[12px] text-ink-3">
                         {clock(p.durationMs)}
                         {p.turns ? ` · ${p.turns} ${p.turns === 1 ? "request" : "requests"}` : ""} · edited {new Date(p.updatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                       </span>

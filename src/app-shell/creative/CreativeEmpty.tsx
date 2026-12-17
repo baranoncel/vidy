@@ -25,14 +25,14 @@ export function CreativeEmpty() {
                   // eslint-disable-next-line @next/next/no-img-element -- CDN media
                   <img src={x.url} alt={x.title} loading="lazy" className="size-full object-cover" />
                 )}
-                <span className="absolute left-3 top-3 rounded-full bg-black/70 px-2.5 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-white backdrop-blur">
+                <span className="absolute left-3 top-3 rounded-full bg-black/70 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-white backdrop-blur">
                   {x.kind} · {x.aspect}
                 </span>
               </li>
             ))}
           </ul>
           <p className="mt-6 flex items-center gap-2 text-sm text-ink-3">
-            <span className="rounded-full bg-signal px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-signal-ink">Real result</span>
+            <span className="rounded-full bg-signal px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-signal-ink">Real result</span>
             Planned and made by the creative agent from the brief above.
           </p>
         </figure>

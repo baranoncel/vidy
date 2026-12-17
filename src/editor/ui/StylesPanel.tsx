@@ -56,7 +56,7 @@ export function StylesPanel() {
                   />
                 </span>
                 <span className="text-[13px] font-semibold">{s.name}</span>
-                <span className="text-[11.5px] text-ink-3">{s.platform}</span>
+                <span className="text-[12px] text-ink-3">{s.platform}</span>
               </button>
             </li>
           );

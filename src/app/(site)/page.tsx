@@ -28,7 +28,9 @@ export const metadata: Metadata = pageMetadata(PAGE);
 export const revalidate = 3600;
 
 const MODES: ComposerMode[] = [
-  { toolId: "text-to-video", slug: "text-to-video", label: "Video", attach: { label: "Animate a photo", toolId: "image-to-video", slug: "image-to-video" } },
+  // Grok Imagine Lite (6 s, 720p, with sound) is the one video model a new
+  // account's starter computational credits cover, so the first run works.
+  { toolId: "text-to-video", slug: "text-to-video", label: "Video", defaultModel: "xai/grok-imagine-video/v1.5/lite/text-to-video", attach: { label: "Animate a photo", toolId: "image-to-video", slug: "image-to-video", defaultModel: "xai/grok-imagine-video/v1.5/lite/image-to-video" } },
   { toolId: "ai-image-generator", slug: "ai-image-generator", label: "Image", attach: { label: "Edit a photo", toolId: "ai-image-editor", slug: "ai-image-editor" } },
 ];
 
@@ -65,14 +67,14 @@ function Hero({ prices, wall, videoModels, imageModels }: { prices: RawModelPric
     <section aria-labelledby="hero-heading" className="stage grain relative isolate overflow-hidden">
       <div aria-hidden="true" className="absolute -left-56 -top-64 -z-10 size-[44rem] rounded-full bg-signal/20 blur-[140px]" />
       <div aria-hidden="true" className="absolute -bottom-72 right-0 -z-10 size-[40rem] rounded-full bg-[#6d5dfc]/20 blur-[140px]" />
-      <div className="page grid gap-12 pb-16 pt-12 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-center lg:gap-12 lg:pb-14 lg:pt-10">
-        <div className="@container grid min-w-0 grid-cols-[minmax(0,1fr)] content-center gap-8">
+      <div className="page grid gap-12 pb-16 pt-6 sm:pt-12 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-center lg:gap-12 lg:pb-14 lg:pt-10">
+        <div className="@container grid min-w-0 grid-cols-[minmax(0,1fr)] content-center gap-5 sm:gap-8">
           <p className="eyebrow flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-2 text-white/80">
               <span className="size-2 animate-pulse rounded-full bg-signal" aria-hidden="true" /> {TEMPLATES.length} templates
             </span>
             <span>{videoModels} video models</span>
-            <span>{imageModels} image models</span>
+            <span className="hidden sm:inline">{imageModels} image models</span>
           </p>
           <h1 id="hero-heading" className="display text-[clamp(2.4rem,13.5cqi,6.75rem)] text-white">
             Make
@@ -81,7 +83,8 @@ function Hero({ prices, wall, videoModels, imageModels }: { prices: RawModelPric
             <br />
             <span className="text-signal">move.</span>
           </h1>
-          <p className="lead max-w-[48ch]">
+          {/* On phones the prompt box comes first, so Generate sits on the first screen. */}
+          <p className="lead order-last max-w-[48ch] sm:order-none">
             Type the shot or start from one of {TEMPLATES.length} real results. Veo, Kling, Seedance, Wan, MiniMax and more in one studio, with the price in computational credits shown before you generate.
           </p>
           <PromptComposer modes={MODES} prices={prices} suggestions={SUGGESTIONS} className="w-full max-w-2xl text-left" />

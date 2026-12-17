@@ -43,7 +43,7 @@ export function PromoBanner({ discount, fromPrice, fromRegular, action }: PromoB
 
   const content = (
     <>
-      <span className="hidden rounded-full bg-signal-ink px-2.5 py-1 font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-signal sm:inline">Launch prices</span>
+      <span className="hidden rounded-full bg-signal-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-signal sm:inline">Launch prices</span>
       <span className="text-[15px] font-black uppercase leading-none tracking-[-0.02em] sm:text-[17px]">{discount}% off every plan</span>
       <span className="hidden items-baseline gap-1.5 text-[13.5px] font-semibold md:inline-flex">
         from <s className="opacity-55">{fromRegular}</s> <span className="font-black">{fromPrice}</span> a month

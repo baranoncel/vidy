@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, BadgePercent, Check } from "lucide-react";
 import Link from "next/link";
 import { useAuthGate } from "@/auth/AuthGate";
 import { useCoinBalance } from "./useCoins";
@@ -57,8 +57,8 @@ export function UpgradeCard({ plan, fromPrice, fromRegular, discount }: UpgradeC
     <div className="surface-editor glow-signal relative grid gap-3 overflow-hidden rounded-[18px] bg-paper p-4 text-ink">
       <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full bg-signal/30 blur-2xl" />
       <div className="relative flex items-center justify-between gap-2">
-        <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/80">Free plan</span>
-        <span className="tabular text-[11.5px] text-white/60">{balance === null ? "" : `${balance.toLocaleString("en-US")} computational credits`}</span>
+        <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.14em] text-white/80">Free plan</span>
+        <span className="tabular text-[12px] text-white/60">{balance === null ? "" : `${balance.toLocaleString("en-US")} computational credits`}</span>
       </div>
       <p className="relative grid leading-none">
         <span className="text-[34px] font-black uppercase tracking-[-0.04em] text-signal">{discount}% off</span>
@@ -73,7 +73,7 @@ export function UpgradeCard({ plan, fromPrice, fromRegular, discount }: UpgradeC
         </li>
       </ul>
       <button type="button" onClick={() => openPaywall("upgrade")} className="shine relative flex h-11 items-center justify-center gap-1.5 rounded-[12px] bg-signal text-[14.5px] font-bold text-signal-ink shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--signal)_90%,transparent)]">
-        <Sparkles className="size-4" aria-hidden="true" /> Get {discount}% off
+        <BadgePercent className="size-[18px]" aria-hidden="true" /> Get {discount}% off
       </button>
       <p className="relative text-center text-[12px] text-white/70">
         From <s className="text-white/45">{fromRegular}</s> <span className="font-bold text-white">{fromPrice}</span> a month. Prices go up after launch.

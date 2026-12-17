@@ -2,6 +2,7 @@ import { modelDescription, modelPages as modelCatalog, modelTitle } from "@/cont
 import { TEMPLATE_CATEGORIES } from "@/content/template-categories";
 import { TEMPLATES, templateTitle, templatesInCategory } from "@/content/templates";
 import { LIVE_TOOLS } from "@/content/tools";
+import { LAUNCH_DISCOUNT_PERCENT, PLAN_ORDER, PLANS, formatPrice } from "./plans";
 
 export interface PublicPage {
   path: string;
@@ -9,6 +10,18 @@ export interface PublicPage {
   description: string;
   priority: number;
   changeFrequency: "weekly" | "monthly" | "yearly";
+}
+
+/**
+ * "Start free with 500 computational credits. Launch prices, 40% off the regular $15, $49 and $165: Starter $9, ..."
+ * Read from PLANS so the prices in search results always match the pricing page.
+ */
+function pricingDescription(): string {
+  const paid = PLAN_ORDER.map((id) => PLANS[id]).filter((p) => p.regularPriceUsdCents);
+  const and = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items.join(""));
+  const regular = and(paid.map((p) => formatPrice(p.regularPriceUsdCents!)));
+  const launch = paid.map((p) => `${p.name} ${formatPrice(p.priceUsdCents)}`).join(", ");
+  return `Start free with 500 computational credits. Launch prices, ${LAUNCH_DISCOUNT_PERCENT}% off the regular ${regular}: ${launch} a month.`;
 }
 
 /**
@@ -26,7 +39,7 @@ export const STATIC_PAGES: PublicPage[] = [
   {
     path: "/pricing",
     title: "Pricing",
-    description: "Start free with 500 computational credits, then add a monthly allowance for AI video and images. Starter $9, Creator $29, Studio $99 a month.",
+    description: pricingDescription(),
     priority: 0.8,
     changeFrequency: "monthly",
   },

@@ -93,7 +93,7 @@ export function SecuritySection() {
                     <span className="truncate text-[14px]">{device.label}</span>
                     <span className="text-[12px] text-ink-3">Signed in {new Date(s.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
                   </span>
-                  {s.id === currentId ? <span className="rounded-full bg-signal/15 px-2 py-0.5 text-[11.5px] font-medium text-signal-text">This device</span> : null}
+                  {s.id === currentId ? <span className="rounded-full bg-signal/15 px-2 py-0.5 text-[12px] font-medium text-signal-text">This device</span> : null}
                 </li>
               );
             })}

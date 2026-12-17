@@ -82,14 +82,63 @@ export function publicUrlFor(key: string): string {
   return `${publicUrl.replace(/\/$/, "")}/${key.replace(/^\//, "")}`;
 }
 
-export async function downloadToBuffer(url: string): Promise<{ buffer: Buffer; contentType: string }> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to download ${url}: ${res.status}`);
-  const arrayBuffer = await res.arrayBuffer();
-  return {
-    buffer: Buffer.from(arrayBuffer),
-    contentType: res.headers.get("content-type") || "application/octet-stream",
-  };
+/**
+ * Largest generated file copied into R2. Results are buffered in the
+ * function's memory, so this stays well under it; a bigger file keeps its fal
+ * CDN url instead (see completeJobFromFal). Model outputs are far smaller.
+ */
+export const MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024;
+const DOWNLOAD_TIMEOUT_MS = 120_000;
+
+export class DownloadTooLargeError extends Error {
+  constructor(readonly limit: number) {
+    super(`Download is larger than ${limit} bytes`);
+    this.name = "DownloadTooLargeError";
+  }
+}
+
+/**
+ * Fetch a file into memory, refusing it past maxBytes: up front when the
+ * server states a Content-Length, and while streaming when it does not (or lies).
+ */
+export async function downloadToBuffer(
+  url: string,
+  opts: { maxBytes?: number; timeoutMs?: number; fetcher?: typeof fetch } = {},
+): Promise<{ buffer: Buffer; contentType: string }> {
+  const maxBytes = opts.maxBytes ?? MAX_DOWNLOAD_BYTES;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? DOWNLOAD_TIMEOUT_MS);
+  try {
+    const res = await (opts.fetcher ?? fetch)(url, { signal: controller.signal });
+    if (!res.ok) throw new Error(`Failed to download ${url}: ${res.status}`);
+    const declared = Number(res.headers.get("content-length"));
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      controller.abort();
+      throw new DownloadTooLargeError(maxBytes);
+    }
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    if (res.body) {
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {});
+          controller.abort();
+          throw new DownloadTooLargeError(maxBytes);
+        }
+        chunks.push(value);
+      }
+    }
+    return {
+      buffer: Buffer.concat(chunks, total),
+      contentType: res.headers.get("content-type") || "application/octet-stream",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const USER_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;

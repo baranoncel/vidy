@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useSession } from "@/lib/auth-client";
 import { Button } from "@/ui/button";
@@ -22,8 +23,10 @@ export function AccountActions({ compact = false }: { compact?: boolean }) {
       <Button asChild variant="ghost" size={compact ? "sm" : "md"} className={compact ? "" : "px-2.5 sm:px-4"}>
         <Link href="/login">Sign in</Link>
       </Button>
-      <Button asChild size={compact ? "sm" : "md"}>
-        <Link href="/register">Start free</Link>
+      <Button asChild variant="signal" size={compact ? "sm" : "md"} className="font-bold">
+        <Link href="/register">
+          Start free <ArrowRight className="hidden sm:block" aria-hidden="true" />
+        </Link>
       </Button>
     </div>
   );

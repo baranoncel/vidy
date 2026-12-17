@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { requireUser, withErrors } from "@/lib/api";
 import { prisma } from "@/lib/db";
+import { sweepUserStaleJobs } from "@/lib/job-sweeper";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +16,9 @@ export const GET = withErrors(async (req: NextRequest) => {
   const url = new URL(req.url);
   const feature = url.searchParams.get("feature") || undefined;
   const limit = Math.min(Number(url.searchParams.get("limit") || 50), 200);
+
+  // A list read is when stuck jobs show: finish or refund them after answering (throttled, never throws).
+  after(() => sweepUserStaleJobs(user.id));
 
   const rows = await prisma.job.findMany({
     where: { userId: user.id, ...(feature ? { feature } : {}) },

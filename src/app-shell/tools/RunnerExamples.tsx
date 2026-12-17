@@ -1,7 +1,7 @@
 "use client";
 
 import { ExpandButton } from "@/ui/lightbox";
-import { ArrowUpRight, FolderOpen, SlidersHorizontal, Upload, Wand2 } from "lucide-react";
+import { ArrowUpRight, CornerDownLeft, FolderOpen, PenLine, SlidersHorizontal, Upload } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type { RunnerExample } from "@/content/runner-examples";
@@ -47,7 +47,7 @@ export function RunnerExamples({ examples, noun, modelLabels, onUse }: RunnerExa
           )}
           {current.before ? (
             <span className="absolute left-3 top-3 grid gap-1">
-              <span className="w-fit rounded-chip bg-black/70 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white/80">Before</span>
+              <span className="w-fit rounded-chip bg-black/70 px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-white/80">Before</span>
               {/* eslint-disable-next-line @next/next/no-img-element -- CDN media with known size */}
               <img src={current.before} alt="" className="w-20 rounded-[10px] shadow-3 ring-2 ring-black/60 sm:w-28" />
             </span>
@@ -65,7 +65,7 @@ export function RunnerExamples({ examples, noun, modelLabels, onUse }: RunnerExa
             ) : null}
             {onUse && current.prompt ? (
               <button type="button" onClick={() => onUse(current)} className="flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-[13px] font-semibold text-ink-inverse transition-transform active:scale-[0.97]">
-                <Wand2 className="size-3.5" aria-hidden="true" /> Use this prompt
+                <CornerDownLeft className="size-3.5" aria-hidden="true" /> Use this prompt
               </button>
             ) : null}
           </div>
@@ -97,7 +97,7 @@ export function RunnerExamples({ examples, noun, modelLabels, onUse }: RunnerExa
 /** The result panel for a tool with no example runs yet: what happens, in three steps. */
 export function RunnerSteps({ noun, action, needsFile }: { noun: string; action: string; needsFile: boolean }) {
   const steps = [
-    needsFile ? { icon: Upload, title: "Add your file", text: "Drop it on the left. It is uploaded and checked before anything is charged." } : { icon: Wand2, title: "Describe it", text: "Write what you want on the left, in plain words." },
+    needsFile ? { icon: Upload, title: "Add your file", text: "Drop it on the left. It is uploaded and checked before anything is charged." } : { icon: PenLine, title: "Describe it", text: "Write what you want on the left, in plain words." },
     { icon: SlidersHorizontal, title: "Pick the settings", text: "The cost updates as you change them, before you run." },
     { icon: FolderOpen, title: `${action}`, text: `Your ${noun} appears here and is saved to your library, so you can leave the page.` },
   ];
@@ -109,7 +109,7 @@ export function RunnerSteps({ noun, action, needsFile }: { noun: string; action:
           <li key={step.title} className="grid grid-cols-[auto_1fr] items-start gap-4">
             <span className="relative grid size-11 place-items-center rounded-[14px] bg-surface-2 text-ink">
               <step.icon className="size-5" aria-hidden="true" />
-              <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-signal font-mono text-[10px] font-bold text-signal-ink">{i + 1}</span>
+              <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-signal font-mono text-[11px] font-bold text-signal-ink">{i + 1}</span>
             </span>
             <span className="grid gap-0.5 pt-0.5">
               <span className="font-semibold">{step.title}</span>

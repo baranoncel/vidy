@@ -57,7 +57,7 @@ export function AuthForm({ mode, googleEnabled, onSuccess, onSwitchMode, returnT
     }
     setBusy("email");
     const res = isRegister
-      ? await signUp.email({ email, password, name: name || email.split("@")[0] })
+      ? await signUp.email({ email, password, name: name || email.split("@")[0], callbackURL: next })
       : await signIn.email({ email, password });
     if (res.error) {
       setBusy(null);
@@ -100,7 +100,7 @@ export function AuthForm({ mode, googleEnabled, onSuccess, onSwitchMode, returnT
       <div className="grid gap-2">
         <Heading className="h2 text-[2rem]">{isRegister ? "Create your account" : "Welcome back"}</Heading>
         <p className="text-ink-3">
-          {isRegister ? "Free to start, with 500 computational credits. No card needed." : "Sign in to your projects and computational credits."}
+          {isRegister ? "Free to start: 500 computational credits once you confirm your email. No card needed." : "Sign in to your projects and computational credits."}
         </p>
       </div>
       {googleEnabled ? (

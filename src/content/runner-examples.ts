@@ -40,7 +40,7 @@ export function toExample(item: ShowcaseItem): RunnerExample {
     still: showcaseStill(item),
     width: item.width,
     height: item.height,
-    before: item.from ? showcaseStill(showcaseItem(item.from)) : undefined,
+    before: item.fromCopy?.still ?? (item.from ? showcaseStill(showcaseItem(item.from)) : undefined),
     templateSlug: slug && getTemplate(slug) ? slug : undefined,
     sound: item.kind === "video" && item.sound === true,
   };

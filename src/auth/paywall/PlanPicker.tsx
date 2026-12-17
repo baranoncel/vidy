@@ -41,7 +41,7 @@ export function PlanPicker({ plans, selected, onSelect, onBuy, busy, shortBy }: 
               )}
             >
               {p.featured ? (
-                <span className="absolute -top-2.5 right-4 rounded-full bg-signal px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.06em] text-signal-ink">Recommended</span>
+                <span className="absolute -top-2.5 right-4 rounded-full bg-signal px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-signal-ink">Recommended</span>
               ) : null}
               <span className="flex items-center gap-3">
                 <span aria-hidden="true" className={cn("grid size-5 shrink-0 place-items-center rounded-full border-2", on ? "border-signal bg-signal" : "border-line-strong")}>

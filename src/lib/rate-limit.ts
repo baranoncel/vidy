@@ -23,6 +23,8 @@ export const limiters = {
   agent: makeLimiter(5, "1 m", "vidy:rl:agent"),
   expensive: makeLimiter(5, "1 m", "vidy:rl:expensive"),
   upload: makeLimiter(20, "1 m", "vidy:rl:upload"),
+  // Opening a live status stream (each one polls the database, and fal, every 1.5 s).
+  stream: makeLimiter(30, "1 m", "vidy:rl:stream"),
 };
 
 export type LimiterKey = keyof typeof limiters;

@@ -1,10 +1,12 @@
 import type { ShowcaseItem } from "./showcase";
+import { republished } from "./showcase-cdn";
 
 /**
  * Template previews and the source images they started from. Every item is a
  * real run made through vidy's own tool API on 2026-12-16 and published with
  * scripts/publish-showcase.ts; prompt and settings are exactly what was sent.
  * Kept apart from SHOWCASE so the home gallery and tool examples stay curated.
+ * A `files` entry names a file republished later under a new key (see ShowcaseItem.files).
  */
 export const TEMPLATE_MEDIA: ShowcaseItem[] = [
   {
@@ -26,10 +28,12 @@ export const TEMPLATE_MEDIA: ShowcaseItem[] = [
     toolId: "ai-image-generator",
     toolSlug: "ai-image-generator",
     model: "bytedance/seedream/v5.5/text-to-image",
-    prompt: "An amber glass skincare bottle with a dropper on a sunlit travertine bathroom shelf next to a eucalyptus sprig and a folded linen towel, morning light through a window casting soft leaf shadows, warm neutral palette, shallow depth of field, editorial magazine photography",
+    prompt: "A plain unlabeled amber glass skincare bottle with a black dropper, no label, no text and no logo, on a sunlit travertine bathroom shelf next to a eucalyptus sprig and a folded linen towel, morning light through a window casting soft leaf shadows, warm neutral palette, shallow depth of field, editorial magazine photography",
     settings: { aspect: "3:4", quality: "standard", count: 1 },
     width: 1344,
     height: 1792,
+    // Re-run 2026-12-17: the first run printed a garbled label on the bottle.
+    files: { image: republished("tpl-lifestyle-product", "image-v2.webp"), thumb: republished("tpl-lifestyle-product", "thumb-v2.webp") },
   },
   {
     id: "tpl-youtube-thumbnail",
@@ -128,6 +132,8 @@ export const TEMPLATE_MEDIA: ShowcaseItem[] = [
     height: 1280,
     seconds: 5,
     sound: true,
+    // The first second is almost black; this frame at 3 s shows the lit case.
+    files: { poster: republished("tpl-product-ad-vertical", "poster-v2.jpg") },
   },
   {
     id: "tpl-cinematic-drone",
@@ -198,6 +204,8 @@ export const TEMPLATE_MEDIA: ShowcaseItem[] = [
     height: 704,
     seconds: 10,
     sound: true,
+    // The frame at 3.5 s shows the kitchen, living room and skyline instead of the bare hallway.
+    files: { poster: republished("tpl-real-estate-walkthrough", "poster-v2.jpg") },
   },
   {
     id: "tpl-product-turntable",
@@ -206,13 +214,19 @@ export const TEMPLATE_MEDIA: ShowcaseItem[] = [
     toolId: "image-to-video",
     toolSlug: "image-to-video",
     model: "kling/v4/image-to-video",
-    prompt: "The sneaker slowly rotates on an invisible turntable while the camera stays fixed. Soft studio light glides across the leather, highlights and reflections move naturally. The background stays clean and unchanged. No other objects appear",
+    prompt: "The sneaker turns a full 360 degrees on an invisible turntable at a steady speed, showing the toe, the outer side, the heel and the inner side in turn, while the camera stays completely fixed. Soft studio light glides across the leather, highlights and reflections move naturally. The background stays clean and unchanged. No other objects appear",
     settings: { duration: "5", resolution: "720p" },
     from: "tpl-studio-packshot",
     width: 940,
     height: 940,
     seconds: 5,
     sound: true,
+    // Re-run 2026-12-17: in the first run the sneaker barely moved.
+    files: {
+      video: republished("tpl-product-turntable", "video-v2.mp4"),
+      preview: republished("tpl-product-turntable", "preview-v2.mp4"),
+      poster: republished("tpl-product-turntable", "poster-v2.jpg"),
+    },
   },
   {
     id: "tpl-portrait-come-alive",

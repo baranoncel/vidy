@@ -4,9 +4,12 @@ import { ArrowUpRight } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { modelPages, type ModelPage } from "@/content/models";
 import { showcaseStill } from "@/content/showcase";
+import { log } from "@/lib/logger";
 import { pageMetadata, url } from "@/lib/seo";
 import { Breadcrumbs } from "@/site/Breadcrumbs";
 import { ModelMark } from "@/ui/model-mark";
+import { CompareTable } from "./CompareTable";
+import { familyPrices, lowestRunCoins } from "./from-price";
 
 export const revalidate = 3600;
 
@@ -41,23 +44,35 @@ function ModelCard({ m }: { m: ModelPage }) {
         <span className="text-[13px] text-ink-3">{m.maker}</span>
         <span className="flex flex-wrap gap-1">
           {m.inputs.map((i) => (
-            <span key={i} className="rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-medium text-ink-2">
+            <span key={i} className="rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-medium text-ink-2">
               {i}
             </span>
           ))}
-          {m.maxResolution ? <span className="rounded-full border border-line px-2 py-0.5 text-[11.5px] text-ink-3">{m.maxResolution}</span> : null}
-          {m.sound ? <span className="rounded-full border border-line px-2 py-0.5 text-[11.5px] text-ink-3">Sound</span> : null}
+          {m.maxResolution ? <span className="rounded-full border border-line px-2 py-0.5 text-[12px] text-ink-3">{m.maxResolution}</span> : null}
+          {m.sound ? <span className="rounded-full border border-line px-2 py-0.5 text-[12px] text-ink-3">Sound</span> : null}
         </span>
       </div>
     </Link>
   );
 }
 
-export default function ModelsPage() {
+/** Prices for the comparison table; null when the price table cannot be read, so the page still renders without them. */
+async function comparePrices(pages: ModelPage[]): Promise<Map<string, number | null> | null> {
+  try {
+    const priced = await Promise.all(pages.map(async (m) => [m.slug, lowestRunCoins(m, await familyPrices(m))] as const));
+    return new Map(priced);
+  } catch (err) {
+    log.error("models compare: price lookup failed", { err: String(err) });
+    return null;
+  }
+}
+
+export default async function ModelsPage() {
   const pages = modelPages();
+  const prices = await comparePrices(pages);
   const groups = [
-    { id: "video", name: "Video models", lead: "Each one runs from a prompt, and most also from a start frame, an end frame or your own characters and products.", list: pages.filter((m) => m.kind === "video") },
-    { id: "image", name: "Image models", lead: "Create from a prompt, or add your photos to edit them or place them in a new scene.", list: pages.filter((m) => m.kind === "image") },
+    { id: "video" as const, name: "Video models", lead: "Each one runs from a prompt, and most also from a start frame, an end frame or your own characters and products.", list: pages.filter((m) => m.kind === "video") },
+    { id: "image" as const, name: "Image models", lead: "Create from a prompt, or add your photos to edit them or place them in a new scene.", list: pages.filter((m) => m.kind === "image") },
   ];
   const ld = {
     "@context": "https://schema.org",
@@ -81,7 +96,7 @@ export default function ModelsPage() {
         </div>
       </section>
       {groups.map((g) => (
-        <section key={g.id} aria-labelledby={`${g.id}-heading`} className="page grid gap-6 pt-[var(--space-section)] last:pb-[var(--space-section)]">
+        <section key={g.id} aria-labelledby={`${g.id}-heading`} className="page grid gap-6 pt-[var(--space-section)]">
           <div className="grid gap-1.5">
             <h2 id={`${g.id}-heading`} className="h2">
               {g.name}
@@ -95,6 +110,21 @@ export default function ModelsPage() {
           </div>
         </section>
       ))}
+      <section aria-labelledby="compare-heading" className="page grid gap-6 py-[var(--space-section)]">
+        <div className="grid gap-1.5">
+          <h2 id="compare-heading" className="h2">
+            Compare the models
+          </h2>
+          <p className="max-w-2xl text-ink-2">
+            {prices
+              ? "Inputs, top quality and clip length side by side. From is the cheapest run at default settings, the same figure as on each model page; the generator shows the exact price for your settings before you start."
+              : "Inputs, top quality and clip length side by side. Each model page and the generator show the price before you start."}
+          </p>
+        </div>
+        {groups.map((g) => (
+          <CompareTable key={g.id} caption={g.name} kind={g.id} rows={g.list.map((m) => ({ model: m, fromCoins: prices?.get(m.slug) ?? null }))} priced={prices !== null} />
+        ))}
+      </section>
     </>
   );
 }

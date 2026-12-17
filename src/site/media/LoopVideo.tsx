@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface LoopVideoProps {
@@ -23,6 +23,24 @@ interface LoopVideoProps {
  */
 export function LoopVideo({ src, poster, width, height, label, className, eager = false, soundSrc }: LoopVideoProps) {
   const ref = useRef<HTMLVideoElement>(null);
+  // Long grids (216 templates) would fetch every poster at once: posters
+  // load a screen ahead of view instead, like lazy images.
+  const [near, setNear] = useState(eager);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || near) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setNear(true);
+        observer.disconnect();
+      },
+      { rootMargin: "100% 0px" },
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [near]);
 
   useEffect(() => {
     const video = ref.current;
@@ -46,7 +64,7 @@ export function LoopVideo({ src, poster, width, height, label, className, eager 
   return (
     <video
       ref={ref}
-      poster={poster}
+      poster={near ? poster : undefined}
       width={width}
       height={height}
       muted

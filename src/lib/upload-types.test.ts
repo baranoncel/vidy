@@ -25,3 +25,15 @@ describe("upload types", () => {
     expect(isUploadExt("constructor")).toBe(false);
   });
 });
+
+describe("uploadLimitBytes", async () => {
+  const { formatUploadLimit, MAX_UPLOAD_BYTES, uploadLimitBytes } = await import("./upload-types");
+  it("is the plan's MiB, capped at the 2 GB ceiling", () => {
+    expect(uploadLimitBytes(500)).toBe(500 * 1024 ** 2);
+    expect(uploadLimitBytes(10_000)).toBe(MAX_UPLOAD_BYTES);
+  });
+  it("formats for the error message", () => {
+    expect(formatUploadLimit(500 * 1024 ** 2)).toBe("500 MB");
+    expect(formatUploadLimit(MAX_UPLOAD_BYTES)).toBe("2 GB");
+  });
+});

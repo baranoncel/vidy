@@ -12,6 +12,8 @@ import { Spinner } from "@/ui/feedback";
 import { LogoMark } from "@/ui/logo";
 import { useEditor } from "./store";
 import { useApplyStyle } from "./StylesPanel";
+import { queuedLabel, stageText } from "./UploadStatus";
+import type { ClipStatus } from "./useAddClip";
 
 /** One-click starting points. Each is a plain request the agent understands. */
 export const QUICK_PROMPTS = [
@@ -46,7 +48,7 @@ const stamp = () => Date.now();
 /** The shared name that lets the start screen's prompt box glide into this panel. */
 export const PROMPT_TRANSITION = "editor-prompt";
 
-export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolean }) {
+export function AgentPanel({ ready, waiting, pending = [] }: { ready: boolean; waiting: boolean; pending?: ClipStatus[] }) {
   const { messages, addMessage, updateMessage, edit, undo, history, queued, setQueued } = useEditor();
   const { requireAuth, requireCredits } = useAuthGate();
   const { mutate } = useSWRConfig();
@@ -178,7 +180,7 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
         </span>
         <div className="grid min-w-0 flex-1">
           <h2 className="text-[13.5px] font-semibold leading-tight">AI editor</h2>
-          <p className="truncate text-[11.5px] text-ink-3">Every turn can be undone</p>
+          <p className="truncate text-[12px] text-ink-3">Every turn can be undone</p>
         </div>
         <span className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1", busy || waiting ? "bg-warning-soft/40 text-warning ring-warning/30" : "bg-paper text-ink-2 ring-line")}>
           <span className={cn("size-1.5 rounded-full", busy || waiting ? "animate-pulse bg-warning" : "bg-success")} aria-hidden="true" />
@@ -187,7 +189,9 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
       </header>
 
       <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-3.5 py-4" aria-live="polite">
-        {messages.length === 0 ? (
+        {queued && messages.length === 0 ? (
+          <QueuedTurn label={queuedLabel(queued)} pending={pending} />
+        ) : messages.length === 0 ? (
           <div className="grid gap-4">
             <p className="px-0.5 text-[13px] leading-relaxed text-ink-2">
               {ready
@@ -213,7 +217,7 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
                       </span>
                       <span className="grid gap-0.5">
                         <span className="text-[12.5px] font-semibold leading-tight">{c.title}</span>
-                        <span className="text-[11.5px] leading-snug text-ink-3">{c.text}</span>
+                        <span className="text-[12px] leading-snug text-ink-3">{c.text}</span>
                       </span>
                     </button>
                   </li>
@@ -228,7 +232,7 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
                 {m.role === "user" ? (
                   <>
                     <p className="max-w-[88%] whitespace-pre-wrap rounded-[16px] rounded-br-[5px] border border-line-strong bg-surface-3 px-3.5 py-2.5 text-[13.5px] leading-relaxed shadow-1">{m.text}</p>
-                    {clockTime(m.at) ? <span className="pr-1 text-[10.5px] text-ink-3">{clockTime(m.at)}</span> : null}
+                    {clockTime(m.at) ? <span className="pr-1 text-[11px] text-ink-3">{clockTime(m.at)}</span> : null}
                   </>
                 ) : (
                   <div className={cn("grid gap-2.5 rounded-[16px] rounded-tl-[5px] border bg-surface-2 p-3.5 shadow-1", m.error ? "border-danger/40" : "border-line")}>
@@ -237,7 +241,7 @@ export function AgentPanel({ ready, waiting }: { ready: boolean; waiting: boolea
                         <LogoMark className="size-3.5" />
                       </span>
                       <span className="text-[12px] font-semibold">Vidy AI</span>
-                      {clockTime(m.at) ? <span className="ml-auto text-[10.5px] text-ink-3">{clockTime(m.at)}</span> : null}
+                      {clockTime(m.at) ? <span className="ml-auto text-[11px] text-ink-3">{clockTime(m.at)}</span> : null}
                     </div>
                     {m.text === "" && busy && i === messages.length - 1 ? (
                       <p className="flex items-center gap-2 text-[13px] text-ink-3">
@@ -340,3 +344,48 @@ function QuickPrompts({ compact = false, ready, disabled, onPick }: { compact?: 
     </div>
   );
 }
+
+/**
+ * The request from the start screen, shown the moment it is made: the user's
+ * words on the right, and on the left what the editor is waiting for, with
+ * live upload and transcription progress. It turns into the real turn once
+ * the files are ready and the request is sent.
+ */
+function QueuedTurn({ label, pending }: { label: string; pending: ClipStatus[] }) {
+  const lead = pending[0];
+  return (
+    <ol className="grid gap-5">
+      <li className="grid justify-items-end gap-1.5">
+        <p className="max-w-[88%] whitespace-pre-wrap rounded-[16px] rounded-br-[5px] border border-line-strong bg-surface-3 px-3.5 py-2.5 text-[13.5px] leading-relaxed shadow-1">{label}</p>
+        <span className="pr-1 text-[11px] text-ink-3">Waiting to send</span>
+      </li>
+      <li>
+        <div role="status" className="grid gap-2.5 rounded-[16px] rounded-tl-[5px] border border-line bg-surface-2 p-3.5 shadow-1">
+          <div className="flex items-center gap-2">
+            <span className="grid size-5 place-items-center rounded-[6px] bg-paper ring-1 ring-line">
+              <LogoMark className="size-3.5" />
+            </span>
+            <span className="text-[12px] font-semibold">Vidy AI</span>
+          </div>
+          <p className="flex items-center gap-2 text-[13px] text-ink-2">
+            <Spinner />
+            {lead ? `${stageText(lead)}: ${lead.name}` : "Getting your request ready"}
+          </p>
+          {lead?.stage === "uploading" ? (
+            <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+              <div className="h-full rounded-full bg-signal transition-[width] duration-300" style={{ width: `${Math.round(lead.progress * 100)}%` }} />
+            </div>
+          ) : null}
+          <p className="text-[12px] leading-relaxed text-ink-3">
+            {lead?.stage === "uploading"
+              ? "Next the speech is transcribed, then I start on your request."
+              : lead?.stage === "transcribing"
+                ? "Reading what is said so I can cut by it. I start on your request right after."
+                : "Starting on your request."}
+          </p>
+        </div>
+      </li>
+    </ol>
+  );
+}
+

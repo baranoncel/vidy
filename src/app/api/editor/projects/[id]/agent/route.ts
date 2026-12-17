@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { enforceLimit, jsonError, requireUser, withErrors } from "@/lib/api";
-import { debitCoinsOrThrow, getCoinBalance, InsufficientCoinsError, reconcileCoins, refundCoins } from "@/lib/coins";
-import { EDITOR_MODEL, MAX_INPUT_TOKENS, MAX_OUTPUT_TOKENS, maxTurnUsd, OPENAI_PRICES, promptTokens, runEditorAgent, turnBudgetUsd, usageUsd, type ChatTurn } from "@/lib/editor/agent";
+import { debitCoinsOrThrow, getCoinBalance, InsufficientCoinsError, reconcileCoins } from "@/lib/coins";
+import { EDITOR_MODEL, failedTurnCharge, MAX_INPUT_TOKENS, MAX_OUTPUT_TOKENS, maxTurnUsd, OPENAI_PRICES, promptTokens, runEditorAgent, turnBudgetUsd, usageUsd, type ChatTurn } from "@/lib/editor/agent";
 import { appendChat, findOwnProject, ProjectInputError, readProject, saveProject } from "@/lib/editor/projects";
 import { log } from "@/lib/logger";
 import { openaiConfigured } from "@/lib/openai";
@@ -72,9 +72,12 @@ export const POST = withErrors(async (req: NextRequest, { params }: { params: Pr
   try {
     result = await runEditorAgent({ project, history, message, budgetUsd, userId: user.id });
   } catch (err) {
-    await refundCoins(user.id, hold, { modelSlug: EDITOR_MODEL, notes: "AI editor turn failed" });
-    log.error("editor agent failed", { userId: user.id, projectId: id, err: String(err) });
-    return jsonError(502, "The AI editor could not finish. Your computational credits were refunded. Try again.", "agent_failed");
+    // Keep what the rounds that ran cost (OpenAI billed them) and return the rest of the hold.
+    const spent = failedTurnCharge(hold, err, falUsdToCoins);
+    await reconcileCoins(user.id, hold, spent, { modelSlug: EDITOR_MODEL, notes: `AI editor turn failed, ${spent} of ${hold} held kept` });
+    log.error("editor agent failed", { userId: user.id, projectId: id, spent, err: String(err) });
+    const refunded = spent > 0 ? "Only the part already used was charged; the rest was refunded." : "Your computational credits were refunded.";
+    return jsonError(502, `The AI editor could not finish. ${refunded} Try again.`, "agent_failed", { charged: spent });
   }
 
   const charged = Math.min(hold, falUsdToCoins(result.usd));

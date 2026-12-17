@@ -1,6 +1,6 @@
 "use client";
 
-import { AtSign, Coins, LayoutTemplate, Sparkles } from "lucide-react";
+import { AtSign, LayoutTemplate } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { useSWRConfig } from "swr";
@@ -29,8 +29,8 @@ import {
   type ModelFamily,
 } from "@/lib/tools/generator";
 import { modelMaker } from "@/lib/model-logos";
-import { Button } from "@/ui/button";
-import { Notice, Progress, Spinner } from "@/ui/feedback";
+import { RunButton } from "@/ui/run-button";
+import { Notice, Progress } from "@/ui/feedback";
 import { Textarea } from "@/ui/field";
 import { ResultView } from "../tools/ResultView";
 import { RunnerExamples } from "../tools/RunnerExamples";
@@ -333,18 +333,20 @@ export function Generator({ kind, prices, library, start, examples }: GeneratorP
           </div>
         ) : null}
 
-        <div className="sticky bottom-4 grid gap-3 rounded-feature border border-line bg-surface/95 p-4 shadow-2 backdrop-blur">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-            <span className="flex items-center gap-2 text-ink-3">
-              <Coins className="size-4" aria-hidden="true" /> Cost
-            </span>
-            <span className="tabular font-medium">{estimate === null ? (member ? "Unavailable" : "Change the inputs") : `${estimate.toLocaleString("en-US")} computational credits`}</span>
-          </div>
-          <Button type="submit" variant="signal" size="lg" disabled={busy || uploading || broken || estimate === null}>
-            {busy ? <Spinner /> : <Sparkles />}
-            {uploading ? "Uploading..." : busy ? "Working..." : `Generate ${noun}`}
-          </Button>
-          <p className="text-center text-[12px] text-ink-3">Failed runs are refunded automatically.</p>
+        <div className="sticky bottom-4 grid gap-2 rounded-feature border border-line bg-surface/95 p-2.5 shadow-2 backdrop-blur">
+          <RunButton
+            type="submit"
+            size="lg"
+            block
+            label={uploading ? "Uploading..." : `Generate ${noun}`}
+            busy={busy}
+            busyLabel="Working..."
+            coins={estimate}
+            disabled={uploading || broken || estimate === null}
+          />
+          <p className="text-center text-[12px] text-ink-3">
+            {estimate === null ? (member ? "Unavailable right now. " : "Change the inputs to see the price. ") : ""}Failed runs are refunded automatically.
+          </p>
         </div>
       </form>
 

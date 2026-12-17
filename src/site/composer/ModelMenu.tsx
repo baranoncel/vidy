@@ -164,5 +164,5 @@ export function ModelMenu({ models, prices, value, onChange, tone }: ModelMenuPr
 }
 
 function Tag({ tone, children }: { tone: ComposerTone; children: string }) {
-  return <span className={cn("rounded-[5px] px-1.5 py-px font-mono text-[10px] uppercase tracking-wide", composerSkin(tone).tag)}>{children}</span>;
+  return <span className={cn("rounded-[5px] px-1.5 py-px font-mono text-[11px] uppercase tracking-wide", composerSkin(tone).tag)}>{children}</span>;
 }

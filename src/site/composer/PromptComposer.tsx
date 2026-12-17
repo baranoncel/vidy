@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowUp, Clapperboard, ImageIcon, ImagePlus } from "lucide-react";
+import { Clapperboard, ImageIcon, ImagePlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { defaultValues, getFalTool, getToolModel, type ToolField, type Values } from "@/lib/tools/fal-tools";
 import { prefillQuery } from "@/lib/tools/prefill";
 import { cn } from "@/lib/utils";
+import { RunButton } from "@/ui/run-button";
 import type { ComposerPrice } from "./model-facts";
 import { ModelMenu } from "./ModelMenu";
 import { SettingMenu, SoundChip } from "./SettingMenu";
@@ -20,7 +21,9 @@ export interface ComposerMode {
   slug: string;
   label: string;
   /** A second way in that starts from the user's own file, e.g. a photo to animate. */
-  attach?: { label: string; toolId: string; slug: string };
+  attach?: { label: string; toolId: string; slug: string; defaultModel?: string };
+  /** The model picked at first, when it is not the tool's first model. */
+  defaultModel?: string;
 }
 
 interface PromptComposerProps {
@@ -48,7 +51,7 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
   const [modeIndex, setModeIndex] = useState(0);
   const mode = modes[modeIndex];
   const tool = getFalTool(mode.toolId)!;
-  const [modelSlug, setModelSlug] = useState(initialModel && tool.models.some((m) => m.slug === initialModel) ? initialModel : tool.models[0].slug);
+  const [modelSlug, setModelSlug] = useState(() => startModel(tool.models, initialModel ?? mode.defaultModel));
   const model = tool.models.some((m) => m.slug === modelSlug) ? getToolModel(tool, modelSlug) : tool.models[0];
   const [settings, setSettings] = useState<Values>({});
   const [prompt, setPrompt] = useState("");
@@ -68,23 +71,25 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
 
   const switchMode = (i: number) => {
     setModeIndex(i);
-    setModelSlug(getFalTool(modes[i].toolId)!.models[0].slug);
+    setModelSlug(startModel(getFalTool(modes[i].toolId)!.models, modes[i].defaultModel));
     setSettings({});
   };
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
     if (busy) return;
-    if (!prompt.trim() && !promptOptional) {
-      // An empty box gets the example as a starting point instead of a dead button.
-      if (promptField?.kind === "prompt" && promptField.placeholder) setPrompt(promptField.placeholder);
+    // Nothing is charged here: the app opens with the prompt filled in and the
+    // price shown. An empty box carries the example it shows, so one click works.
+    const example = promptField?.kind === "prompt" ? promptField.placeholder : undefined;
+    const text = prompt.trim() || example || "";
+    if (!text && !promptOptional) {
       promptRef.current?.focus();
       return;
     }
     setBusy(true);
     const carried: Record<string, string | number | boolean> = {};
     for (const [k, v] of Object.entries(values)) if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") carried[k] = v;
-    router.push(`/app/tools/${mode.slug}?${prefillQuery(model.slug, { ...carried, prompt: prompt.trim() })}`);
+    router.push(`/app/tools/${mode.slug}?${prefillQuery(model.slug, { ...carried, prompt: text })}`);
   };
 
   const startFromFile = () => {
@@ -92,7 +97,7 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
     const target = attach ? getFalTool(attach.toolId) : undefined;
     if (!attach || !target) return;
     const carried: Record<string, string> = prompt.trim() ? { prompt: prompt.trim() } : {};
-    router.push(`/app/tools/${attach.slug}?${prefillQuery(target.models[0].slug, carried)}`);
+    router.push(`/app/tools/${attach.slug}?${prefillQuery(startModel(target.models, attach.defaultModel), carried)}`);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -155,8 +160,8 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
           )}
         />
 
-        <div className="flex items-end gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+        <div className="grid gap-2 @[30rem]:flex @[30rem]:items-end">
+          <div className="hide-scrollbar -mx-2 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap px-2 [&>*]:shrink-0 @[30rem]:mx-0 @[30rem]:flex-wrap @[30rem]:overflow-visible @[30rem]:px-0">
           {tool.models.length > 1 ? (
             <ModelMenu
               models={tool.models}
@@ -179,17 +184,18 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
           ))}
           {sound ? <SoundChip on={values.audio === true} onToggle={() => setSettings((s) => ({ ...s, audio: values.audio !== true }))} tone={tone} /> : null}
           </div>
-          <button
+          <RunButton
             type="submit"
-            disabled={busy}
-            className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-signal pl-5 pr-2 text-[15px] font-semibold text-signal-ink shadow-[0_8px_30px_-6px_color-mix(in_oklab,var(--signal)_60%,transparent)] transition-[background-color,transform,opacity] hover:bg-signal-hover active:scale-[0.97] disabled:opacity-40 disabled:shadow-none"
-          >
-            <span className="hidden @[40rem]:inline">{tool.action}</span>
-            <span className="@[40rem]:hidden">{tool.action.split(" ")[0]}</span>
-            <span className="grid size-7 place-items-center rounded-full bg-signal-ink/10">
-              <ArrowUp className="size-4" aria-hidden="true" />
-            </span>
-          </button>
+            size="md"
+            busy={busy}
+            className="h-12 w-full rounded-full pr-5 @[30rem]:w-auto [&>span:nth-child(2)]:flex-1 [&>span:nth-child(2)]:text-center @[30rem]:[&>span:nth-child(2)]:flex-none"
+            label={
+              <>
+                <span className="hidden @[40rem]:inline">{tool.action}</span>
+                <span className="@[40rem]:hidden">{tool.action.split(" ")[0]}</span>
+              </>
+            }
+          />
         </div>
       </form>
 
@@ -213,4 +219,8 @@ export function PromptComposer({ modes, prices, suggestions = [], tone = "dark",
       ) : null}
     </div>
   );
+}
+
+function startModel(models: { slug: string }[], wanted?: string): string {
+  return wanted && models.some((m) => m.slug === wanted) ? wanted : models[0].slug;
 }

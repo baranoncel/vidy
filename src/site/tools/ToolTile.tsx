@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   AudioLines,
+  BrainCircuit,
   Camera,
   Captions,
   Clapperboard,
@@ -18,7 +19,6 @@ import {
   RotateCw,
   Scaling,
   Scissors,
-  Sparkles,
   type LucideIcon,
   UserRoundCheck,
   UserRoundPen,
@@ -33,7 +33,7 @@ import type { ToolCategoryId, ToolPage } from "@/content/tools";
 import { LoopVideo } from "@/site/media/LoopVideo";
 
 const CATEGORY_ICON: Record<ToolCategoryId, LucideIcon> = {
-  agents: Sparkles,
+  agents: BrainCircuit,
   "ai-video": Clapperboard,
   "ai-image": ImageIcon,
   "ai-audio": AudioLines,
@@ -112,7 +112,7 @@ export function ToolTile({ tool, compact = false, vertical = false, href }: { to
             <Icon className="size-12 text-signal-text transition-transform duration-500 group-hover:scale-110" strokeWidth={1.5} aria-hidden="true" />
           </div>
         )}
-        {free ? <span className="absolute right-3 top-3 rounded-full bg-signal px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-wider text-signal-ink">Free</span> : null}
+        {free ? <span className="absolute right-3 top-3 rounded-full bg-signal px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-signal-ink">Free</span> : null}
       </div>
       <span className="flex items-center justify-between gap-2 font-semibold">
         {tool.name}

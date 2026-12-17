@@ -8,6 +8,8 @@ import { SignedOutActions } from "@/app-shell/SignedOutActions";
 import { AuthGateProvider } from "@/auth/AuthGate";
 import { LAUNCH_DISCOUNT_PERCENT, PLANS, formatPrice, planForUser } from "@/lib/plans";
 import { PromoBanner } from "@/site/PromoBanner";
+import { VerifyEmailBar } from "@/app-shell/VerifyEmailBar";
+import { signupBonusPending } from "@/lib/coins";
 import { getServerUser } from "@/lib/session";
 import { Logo, LogoMark } from "@/ui/logo";
 import { ThemeToggle } from "@/ui/theme";
@@ -56,6 +58,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               )}
             </div>
           </header>
+          <VerifyEmailBar bonusPending={user ? await signupBonusPending(user.id) : true} />
           <div className="border-b border-line px-3 py-2 lg:hidden">
             <AppNavRow />
           </div>

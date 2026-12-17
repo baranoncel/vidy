@@ -4,6 +4,7 @@ import { generatorPath } from "@/lib/tools/generator";
 import { prefillQuery } from "@/lib/tools/prefill";
 import { TEMPLATE_MEDIA } from "./template-media";
 import { CATALOG_MEDIA } from "./template-catalog";
+import { republished, SHOWCASE_CDN } from "./showcase-cdn";
 
 /**
  * Real generations made with vidy's own tools (2026-12-16), published to the
@@ -12,7 +13,7 @@ import { CATALOG_MEDIA } from "./template-catalog";
  * not made this way.
  */
 
-export const SHOWCASE_CDN = "https://cdn.vidy.ai/showcase";
+export { SHOWCASE_CDN } from "./showcase-cdn";
 export const SHOWCASE_DATE = "2026-12-16";
 
 export type Settings = Record<string, string | number | boolean>;
@@ -38,6 +39,25 @@ export interface ShowcaseItem {
   seconds?: number;
   /** The file has an audible soundtrack (checked with ffmpeg volumedetect, not assumed from the model). */
   sound?: boolean;
+  /**
+   * Files republished after the first publish. CDN keys are never overwritten, so a new poster
+   * frame, a cropped clip or a re-run goes to a new key and is named here; the rest keep their
+   * default showcase/<id>/ paths.
+   */
+  files?: Partial<ShowcaseFiles>;
+  /**
+   * The run started from a copy of another item made with ffmpeg (a downscaled, recompressed
+   * copy for an upscaler), not from that item itself. `still` is a frame of the exact file sent.
+   */
+  fromCopy?: { of: string; still: string; width: number; height: number };
+}
+
+export interface ShowcaseFiles {
+  video: string;
+  preview: string;
+  poster: string;
+  image: string;
+  thumb: string;
 }
 
 export const SHOWCASE: ShowcaseItem[] = [
@@ -259,19 +279,25 @@ export const SHOWCASE: ShowcaseItem[] = [
     height: 768,
   },
   {
+    // Re-run 2026-12-17 from a soft, recompressed 480x270 copy (ffmpeg, CRF 30) so the input really is low quality.
     id: "topaz-upscale-neon-street",
     kind: "video",
-    title: "A 480x270 copy of the neon street clip, upscaled to 960x540",
+    title: "A blurry 480x270 copy of the neon street clip, upscaled 2x to 960x540",
     toolId: "video-upscaler",
     toolSlug: "video-upscaler",
     model: "topaz/upscale/video/precision",
     prompt: "",
     settings: {},
-    from: "kling4-neon-street",
+    fromCopy: { of: "kling4-neon-street", still: republished("topaz-upscale-neon-street", "input-v2.jpg"), width: 480, height: 270 },
     width: 960,
     height: 540,
     seconds: 3,
     sound: false,
+    files: {
+      video: republished("topaz-upscale-neon-street", "video-v2.mp4"),
+      preview: republished("topaz-upscale-neon-street", "preview-v2.mp4"),
+      poster: republished("topaz-upscale-neon-street", "poster-v2.jpg"),
+    },
   },
   {
     id: "birefnet-cutout-maya",
@@ -402,9 +428,10 @@ export function toolExamples(runner: ToolRunner, pageSlug: string, limit = 6): S
 
 export function showcaseMedia(item: ShowcaseItem) {
   const base = `${SHOWCASE_CDN}/${item.id}`;
+  const own = item.files ?? {};
   return item.kind === "video"
-    ? { video: `${base}/video.mp4`, preview: `${base}/preview.mp4`, poster: `${base}/poster.jpg` }
-    : { image: `${base}/image.webp`, thumb: `${base}/thumb.webp` };
+    ? { video: own.video ?? `${base}/video.mp4`, preview: own.preview ?? `${base}/preview.mp4`, poster: own.poster ?? `${base}/poster.jpg` }
+    : { image: own.image ?? `${base}/image.webp`, thumb: own.thumb ?? `${base}/thumb.webp` };
 }
 
 /** A still picture of any item: the poster of a video, the thumbnail of an image. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { Clapperboard, CreditCard, Film, Grid3x3, Image as ImageIcon, LayoutTemplate, Library, Sparkles, Wand2, type LucideIcon } from "lucide-react";
+import { Blocks, BrainCircuit, Clapperboard, CreditCard, Film, Grid3x3, Image as ImageIcon, LayoutTemplate, Library, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -15,9 +15,9 @@ const CREATE: NavItem[] = [
   { href: "/app/editor", label: "AI video editor", icon: Clapperboard },
   { href: "/app/video", label: "AI video generator", icon: Film },
   { href: "/app/image", label: "AI image generator", icon: ImageIcon },
-  { href: "/app/creative", label: "Creative agent", icon: Sparkles },
+  { href: "/app/creative", label: "Creative agent", icon: BrainCircuit },
   { href: "/app/storyboard", label: "Storyboard 3x3", icon: Grid3x3 },
-  { href: "/app/tools", label: "AI tools", icon: Wand2 },
+  { href: "/app/tools", label: "AI tools", icon: Blocks },
 ];
 const YOURS: NavItem[] = [
   { href: "/app/templates", label: "Templates", icon: LayoutTemplate },
@@ -63,13 +63,13 @@ export function AppNav() {
   return (
     <nav aria-label="App" className="grid gap-6">
       <div className="grid gap-1">
-        <p className="px-2 pb-1 font-mono text-[10.5px] uppercase tracking-[0.16em] text-ink-3">Create</p>
+        <p className="px-2 pb-1 font-mono text-[11px] uppercase tracking-[0.16em] text-ink-3">Create</p>
         {CREATE.map((item) => (
           <NavLink key={item.href} item={item} active={active(item.href)} />
         ))}
       </div>
       <div className="grid gap-1">
-        <p className="px-2 pb-1 font-mono text-[10.5px] uppercase tracking-[0.16em] text-ink-3">Yours</p>
+        <p className="px-2 pb-1 font-mono text-[11px] uppercase tracking-[0.16em] text-ink-3">Yours</p>
         {YOURS.map((item) => (
           <NavLink key={item.href} item={item} active={active(item.href)} />
         ))}

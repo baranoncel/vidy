@@ -46,7 +46,7 @@ const PROMISES = [
 ];
 
 const FAQ = [
-  { q: "Can I use Vidy for free?", a: `Yes. You get ${SIGNUP_CREDITS} computational credits when you sign up, enough to try the AI tools, and every model is available on the Free plan. No card is needed.` },
+  { q: "Can I use Vidy for free?", a: `Yes. You get ${SIGNUP_CREDITS} computational credits when you sign up and confirm your email, enough to try the AI tools, and every model is available on the Free plan. No card is needed.` },
   { q: "What is the difference between a plan and computational credits?", a: "Computational credits pay for AI work such as generating video and images, voiceover, music and transcription, on every plan. A paid plan adds a monthly allowance of computational credits at a lower price per computational credit than top-ups, and lets you buy top-ups when you need more." },
   { q: "Which plan should I pick?", a: "Pick the plan whose monthly computational credits cover the work you do in a typical month; the counts on each plan show what they buy at today's prices. If you run out, buy a top-up or move up a plan at any time." },
   { q: "What happens to unused computational credits?", a: "Computational credits you receive stay in your balance. Monthly plan computational credits are added at the start of each billing period." },

@@ -3,6 +3,7 @@
 import { Lock, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/ui/button";
+import { RunButton } from "@/ui/run-button";
 import { Notice, Progress, Spinner } from "@/ui/feedback";
 import { DropZone } from "./DropZone";
 import { NO_WEBCODECS, ToolCanceledError, codecName, explainError, missingWebCodecs } from "./errors";
@@ -112,7 +113,7 @@ function Tool({ op }: { op: OpId }) {
   return (
     <section aria-label={spec.action} className="relative rounded-feature border border-white/10 bg-surface p-1.5 text-ink shadow-3" data-op={op} data-phase={phase}>
       <header className="flex items-center justify-between gap-3 px-3.5 pb-2 pt-1.5">
-        <span className="tabular flex items-center gap-2 text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
+        <span className="tabular flex items-center gap-2 text-[12px] uppercase tracking-[0.08em] text-ink-3">
           <span className="size-1.5 rounded-full bg-signal shadow-[0_0_10px_var(--signal)]" aria-hidden="true" />
           Runs on this device
         </span>
@@ -159,9 +160,7 @@ function Tool({ op }: { op: OpId }) {
                 <Progress value={progress} label="Progress" className="h-2 [&>div]:bg-signal" />
               </div>
             ) : (
-              <Button size="xl" variant="signal" onClick={run} disabled={unsupported} className="w-full">
-                {spec.action}
-              </Button>
+              <RunButton size="lg" block label={spec.action} onClick={run} disabled={unsupported} />
             )}
           </>
         ) : null}

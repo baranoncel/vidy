@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PLAN_ORDER, PLANS } from "./plans";
 
 export const SITE = {
   name: "Vidy",
@@ -14,6 +15,27 @@ export const url = (path: string) => {
   const base = SITE.domain.replace(/\/$/, "");
   return path.startsWith("http") ? path : `${base}${path.startsWith("/") ? path : `/${path}`}`;
 };
+
+/** Square PNG of the brand mark, served by src/app/logo.png/route.tsx. */
+export const LOGO = { path: "/logo.png", size: 512 } as const;
+
+/**
+ * LinkedIn, iMessage and some X clients show no preview for WebP or AVIF. The
+ * CDN keeps only WebP for image results, so those go through Next's image
+ * optimizer, which re-encodes WebP and AVIF as JPEG for any client that does
+ * not ask for WebP (preview crawlers send no Accept header or accept any
+ * type; checked on www.vidy.ai 2026-12-17). Width must be one of
+ * images.deviceSizes and quality one of images.qualities (default [75]); the
+ * host must be in images.remotePatterns (cdn.vidy.ai comes from R2_PUBLIC_URL).
+ */
+const SOCIAL_IMAGE = { width: 1200, quality: 75 } as const;
+const NO_PREVIEW_FORMATS = /\.(webp|avif)$/i;
+
+export function socialImageUrl(src: string): string {
+  const pathname = src.startsWith("http") ? new URL(src).pathname : src.split("?")[0];
+  if (!NO_PREVIEW_FORMATS.test(pathname)) return url(src);
+  return url(`/_next/image?url=${encodeURIComponent(src)}&w=${SOCIAL_IMAGE.width}&q=${SOCIAL_IMAGE.quality}`);
+}
 
 export type FeatureSeo = {
   path: string; // "/generate"
@@ -37,7 +59,7 @@ export type HowToStep = { name: string; text: string };
 export function buildMetadata(feature: FeatureSeo): Metadata {
   const canonical = url(feature.path);
   // Root src/app/opengraph-image.tsx is the shared fallback until pages get their own.
-  const ogImage = url(feature.ogImage ?? "/opengraph-image");
+  const ogImage = socialImageUrl(feature.ogImage ?? "/opengraph-image");
   const indexable = feature.indexable !== false;
   // The homepage title already leads with the brand; other pages get "… | Vidy".
   const titleFull = feature.path === "/" ? feature.title : `${feature.title} | ${SITE.name}`;
@@ -117,8 +139,27 @@ export function organizationLd() {
     "@type": "Organization",
     name: SITE.name,
     url: SITE.domain,
+    logo: { "@type": "ImageObject", url: url(LOGO.path), width: LOGO.size, height: LOGO.size },
     sameAs: ["https://twitter.com/vidyai"],
   };
+}
+
+/**
+ * The plans as schema.org offers, for pages whose tool or model costs
+ * computational credits. Prices come from PLANS; nothing else is claimed.
+ */
+export function planOffersLd() {
+  return PLAN_ORDER.map((id) => {
+    const p = PLANS[id];
+    return {
+      "@type": "Offer",
+      name: `${p.name} plan`,
+      price: (p.priceUsdCents / 100).toFixed(2),
+      priceCurrency: "USD",
+      description: p.summary,
+      url: url("/pricing"),
+    };
+  });
 }
 
 export function breadcrumbLd(items: { name: string; path: string }[]) {

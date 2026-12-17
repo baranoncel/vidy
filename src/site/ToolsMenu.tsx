@@ -108,7 +108,7 @@ export function ToolsMenu({ groups }: { groups: NavGroup[] }) {
                 )}
                 <span className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent" aria-hidden="true" />
                 <span className="absolute inset-x-0 bottom-0 grid gap-1.5 p-4 text-white">
-                  {active.id === "agents" ? <span className="w-fit rounded-full bg-signal px-2 py-0.5 text-[10.5px] font-semibold text-signal-ink">New</span> : null}
+                  {active.id === "agents" ? <span className="w-fit rounded-full bg-signal px-2 py-0.5 text-[11px] font-semibold text-signal-ink">New</span> : null}
                   <span className="text-lg font-semibold leading-tight">{visual.title}</span>
                   <span className="text-[13px] leading-snug text-white/75">{visual.text}</span>
                   <span className="mt-1 flex items-center gap-1 text-[13px] font-medium text-signal">

@@ -1,17 +1,16 @@
 "use client";
 
-import { ArrowUp, Coins, Sparkles, Wand2 } from "lucide-react";
+import { ArrowUp, CheckCheck, Layers, ListChecks } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuthGate } from "@/auth/AuthGate";
 import type { CreativeItem, CreativePlan } from "@/lib/creative/planner";
-import { Button } from "@/ui/button";
+import { RunButton } from "@/ui/run-button";
 import { Notice, Spinner } from "@/ui/feedback";
 import { Textarea } from "@/ui/field";
 import { useCoinBalance } from "../useCoins";
 import { MediaInput, type MediaItem } from "../tools/MediaInput";
 import { CreativeEmpty } from "./CreativeEmpty";
 import { ItemCard, type ItemResult } from "./ItemCard";
-import { formatCoins } from "./price";
 import { itemCoins, itemSignature, type CreativePrices } from "./run-spec";
 import { usePlanner } from "./usePlanner";
 
@@ -173,6 +172,10 @@ export function CreativeStudio({ prices, planCoins }: CreativeStudioProps) {
           className="grid gap-3 rounded-feature border border-line bg-surface p-3 shadow-2"
           onSubmit={(e) => {
             e.preventDefault();
+            if (draft.trim().length < 3) {
+              (e.currentTarget.querySelector("textarea") as HTMLTextAreaElement | null)?.focus();
+              return;
+            }
             void send(draft);
           }}
         >
@@ -192,13 +195,19 @@ export function CreativeStudio({ prices, planCoins }: CreativeStudioProps) {
             className="resize-none border-0 bg-transparent p-1 shadow-none focus-visible:ring-0"
           />
           {items.length === 0 ? <MediaInput label="Product, logo or character photos (optional)" accept={["image"]} max={6} items={refs} onChange={(update) => setRefs((prev) => update(prev))} /> : null}
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-[12px] text-ink-3">
-              <Coins className="size-3.5" aria-hidden="true" /> {formatCoins(planCoins)} computational credits a plan, refunded if it fails
-            </span>
-            <Button type="submit" size="icon" variant="signal" aria-label="Send" disabled={planner.busy || uploading || draft.trim().length < 3}>
-              {planner.busy ? <Spinner /> : <ArrowUp />}
-            </Button>
+          <div className="grid gap-1.5">
+            <RunButton
+              type="submit"
+              size="md"
+              block
+              icon={items.length ? ArrowUp : ListChecks}
+              label={items.length ? "Send the change" : "Plan the set"}
+              busy={planner.busy}
+              busyLabel="Planning..."
+              coins={planCoins}
+              disabled={uploading}
+            />
+            <p className="text-center text-[12px] text-ink-3">A plan is refunded if it fails. Each image and video shows its own price before you make it.</p>
           </div>
           {planner.error ? <Notice tone="danger">{planner.error}</Notice> : null}
         </form>
@@ -221,13 +230,10 @@ export function CreativeStudio({ prices, planCoins }: CreativeStudioProps) {
                   New brief
                 </button>
                 {pending.length ? (
-                  <Button type="button" variant="signal" size="lg" className="shine" onClick={() => void makeAll()} disabled={pendingCoins === null}>
-                    <Sparkles /> Make all
-                    {pendingCoins !== null ? <span className="tabular opacity-70">{formatCoins(pendingCoins)}</span> : null}
-                  </Button>
+                  <RunButton size="md" icon={Layers} label="Make all" coins={pendingCoins} onClick={() => void makeAll()} disabled={pendingCoins === null} />
                 ) : (
                   <span className="flex items-center gap-1.5 text-sm font-medium text-success">
-                    <Wand2 className="size-4" aria-hidden="true" /> Set complete
+                    <CheckCheck className="size-4" aria-hidden="true" /> Set complete
                   </span>
                 )}
               </div>

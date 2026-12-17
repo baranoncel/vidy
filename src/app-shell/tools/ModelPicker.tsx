@@ -47,13 +47,13 @@ export function ModelPicker({ models, prices, value, onChange, disabled }: Model
           <span className="text-sm font-semibold">{current.label}</span>
           <span className="truncate text-[13px] text-ink-3">{current.note}</span>
         </span>
-        <span className="tabular shrink-0 text-[11.5px] text-ink-3">{models.length} models</span>
+        <span className="tabular shrink-0 text-[12px] text-ink-3">{models.length} models</span>
         <ChevronDown className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} aria-hidden="true" />
       </button>
       {open ? (
         <fieldset id={listId} className="max-h-[26rem] overflow-y-auto rounded-panel border border-line bg-surface p-1.5">
           <legend className="sr-only">Choose a model</legend>
-          <p className="flex justify-between px-3 pb-1 pt-1.5 text-[11.5px] text-ink-3">
+          <p className="flex justify-between px-3 pb-1 pt-1.5 text-[12px] text-ink-3">
             <span>Model</span>
             <span>Starting price, computational credits</span>
           </p>
@@ -88,12 +88,12 @@ export function ModelPicker({ models, prices, value, onChange, disabled }: Model
                   <span className="text-[12.5px] text-ink-3">{m.note}</span>
                 </span>
                 {coins !== null && coins > 0 ? (
-                  <span className="tabular shrink-0 pt-0.5 text-right text-[11.5px] text-ink-3">
+                  <span className="tabular shrink-0 pt-0.5 text-right text-[12px] text-ink-3">
                     from <span className="text-ink">{coins.toLocaleString("en-US")}</span>
                   </span>
                 ) : coins === 0 ? (
                   // Priced per second of the file, which is not measured yet.
-                  <span className="shrink-0 pt-0.5 text-right text-[11.5px] text-ink-3">by length</span>
+                  <span className="shrink-0 pt-0.5 text-right text-[12px] text-ink-3">by length</span>
                 ) : null}
               </label>
             );

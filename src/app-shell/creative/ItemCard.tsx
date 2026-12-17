@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronDown, Download, Film, ImageIcon, Play, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Download, Film, ImageIcon, ImagePlus, Play, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { CreativeItem } from "@/lib/creative/planner";
 import { Spinner } from "@/ui/feedback";
+import { RunButton } from "@/ui/run-button";
 import { useToolRun } from "../tools/useToolRun";
 import { formatCoins } from "./price";
 import { creativeModel } from "@/lib/creative/models";
@@ -86,7 +87,7 @@ export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, star
             <Icon className="size-6 text-ink-3" aria-hidden="true" />
           </div>
         )}
-        <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white backdrop-blur">
+        <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-white backdrop-blur">
           <Icon className="size-3" aria-hidden="true" /> {item.kind} · {aspect}
         </span>
         {working ? (
@@ -113,7 +114,7 @@ export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, star
           <SlidersHorizontal className="size-3.5 shrink-0 text-ink-3" aria-hidden="true" />
           <span className="grid min-w-0 flex-1">
             <span className="truncate text-[13px] font-semibold">{specModel?.label ?? choice.label}</span>
-            <span className="truncate text-[11.5px] text-ink-3">{item.override ? "Your settings" : choice.bestFor}</span>
+            <span className="truncate text-[12px] text-ink-3">{item.override ? "Your settings" : choice.bestFor}</span>
           </span>
           <ChevronDown className={`size-4 shrink-0 text-ink-3 transition-transform ${settingsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
         </button>
@@ -134,15 +135,17 @@ export function ItemCard({ item, refs, coins, sourceUrl, sourceTitle, done, star
             </button>
           </>
         ) : (
-          <button
-            type="button"
+          <RunButton
+            size="sm"
+            block
+            icon={item.kind === "video" ? Play : ImagePlus}
+            label={waiting ? "Waits for its image" : item.kind === "video" ? "Animate" : "Make image"}
+            coins={waiting ? null : coins}
+            busy={working}
+            busyLabel={item.kind === "video" ? "Animating..." : "Generating..."}
             onClick={start}
-            disabled={working || waiting || coins === null}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-ink px-2.5 text-[12px] font-medium text-ink-inverse hover:bg-ink-2 disabled:opacity-45"
-          >
-            <Play className="size-3.5" aria-hidden="true" /> {waiting ? "Waits for its image" : "Make"}
-            {coins !== null && !waiting ? <span className="tabular opacity-60">{formatCoins(coins)}</span> : null}
-          </button>
+            disabled={waiting || coins === null}
+          />
         )}
       </div>
       {error?.kind === "coins" ? (

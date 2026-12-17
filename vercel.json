@@ -6,5 +6,11 @@
       "*": false,
       "**": false
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/sweep-jobs",
+      "schedule": "*/10 * * * *"
+    }
+  ]
 }

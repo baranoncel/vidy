@@ -81,6 +81,24 @@ export function turnBudgetUsd(maxTurn: number, oneRound: number, balanceUsd: num
   return Math.min(maxTurn, Math.max(oneRound, balanceUsd / 2));
 }
 
+/** A turn that failed before it finished, with the OpenAI usage of the rounds that did run. */
+export class EditorTurnError extends Error {
+  constructor(
+    readonly cause: unknown,
+    readonly usage: Usage,
+    readonly usd: number,
+  ) {
+    super(cause instanceof Error ? cause.message : String(cause));
+    this.name = "EditorTurnError";
+  }
+}
+
+/** What a failed turn keeps from its hold: the cost of the rounds that ran, never more than the hold. */
+export function failedTurnCharge(hold: number, err: unknown, toCoins: (usd: number) => number): number {
+  if (!(err instanceof EditorTurnError) || err.usd <= 0) return 0;
+  return Math.min(hold, toCoins(err.usd));
+}
+
 export interface ChatTurn {
   role: "user" | "assistant";
   text: string;
@@ -247,7 +265,8 @@ export async function runEditorAgent(input: { project: Project; history: ChatTur
   }
   } catch (err) {
     // Generations already started are running and billed: keep the timeline that holds them instead of losing it.
-    if (generation.started === 0) throw err;
+    // Otherwise fail, but say what the rounds that did answer cost: OpenAI bills those either way.
+    if (generation.started === 0) throw new EditorTurnError(err, { ...usage }, usageUsd(EDITOR_MODEL, usage));
     reply = "I started the generations listed above, then hit a problem before finishing. They will appear on the timeline when ready; say continue to finish the edit.";
   }
   if (!reply) reply = steps.some((s) => s.ok) ? "Done. The changes are listed above." : "I could not make that change. Try saying it another way.";

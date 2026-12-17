@@ -54,7 +54,7 @@ function Tile({ entry, wide }: { entry: Resolved; wide: boolean }) {
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
         {entry.inputs.length ? (
           <span className={`absolute left-3 top-3 grid gap-1.5 ${wide ? "w-[22%]" : "w-[30%]"}`}>
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/80">Before</span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/80">Before</span>
             <span className={`grid gap-1.5 ${entry.inputs.length > 1 ? "grid-cols-2" : ""}`}>
               {entry.inputs.slice(0, 2).map((input) => (
                 <Inset key={input.id} item={input} />

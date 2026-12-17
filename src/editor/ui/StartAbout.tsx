@@ -59,7 +59,7 @@ export const AGENT_FAQ: FaqItem[] = [
   },
   {
     q: "How long can my video be?",
-    a: "Files up to 2 GB. If a recording's transcript is too long for one AI turn, the agent says so and you can split it into shorter projects.",
+    a: "Files up to 500 MB on the Free plan and 2 GB on paid plans. If a recording's transcript is too long for one AI turn, the agent says so and you can split it into shorter projects.",
   },
   {
     q: "Where is the video rendered?",

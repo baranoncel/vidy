@@ -1,11 +1,9 @@
 "use client";
 
-import { Play } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/ui/button";
+import { RunButton } from "@/ui/run-button";
 import { Field, Textarea } from "@/ui/field";
 import { Dialog, DialogContent } from "@/ui/overlays";
-import { formatCoins } from "../creative/price";
 import { RunSettings, runChoiceCoins, runModel, switchRunModel, type RunChoice } from "../tools/RunSettings";
 import type { ModelPriceRow } from "../tools/ToolRunner";
 
@@ -47,9 +45,10 @@ export function AnimateDialog({ open, onOpenChange, index, frameUrl, aspect, mot
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
           <p className="mr-auto text-[13px] text-ink-3">Failed clips are refunded.</p>
-          <Button
-            variant="signal"
-            size="lg"
+          <RunButton
+            size="md"
+            label="Animate"
+            coins={coins}
             disabled={!ready}
             onClick={() => {
               // A model with its own shape setting gets the storyboard's shape when it offers it.
@@ -58,10 +57,7 @@ export function AnimateDialog({ open, onOpenChange, index, frameUrl, aspect, mot
               onAnimate({ model: choice.model, values: { ...choice.values, ...(fits ? { aspect } : {}), prompt: prompt.trim() } });
               onOpenChange(false);
             }}
-          >
-            <Play /> Animate
-            {coins !== null ? <span className="tabular opacity-70">{formatCoins(coins)}</span> : null}
-          </Button>
+          />
         </div>
       </DialogContent>
     </Dialog>

@@ -1,13 +1,12 @@
 "use client";
 
-import { Coins, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useSWRConfig } from "swr";
 import { estimateFalUsd, falUsdToCoins, type FalUnit } from "@/lib/pricing";
 import { defaultValues, getFalTool, getToolModel, validateValues, type Measured, type ToolField, type Values } from "@/lib/tools/fal-tools";
-import { Button } from "@/ui/button";
+import { RunButton } from "@/ui/run-button";
 import { Segmented, Slider, Switch } from "@/ui/controls";
-import { Notice, Progress, Spinner } from "@/ui/feedback";
+import { Notice, Progress } from "@/ui/feedback";
 import { Field, Label, Textarea } from "@/ui/field";
 import { MediaInput, type MediaItem } from "./MediaInput";
 import { ModelPicker } from "./ModelPicker";
@@ -191,18 +190,20 @@ export function ToolRunner({ toolId, prices, initial, examples = [] }: ToolRunne
           ),
         )}
 
-        <div className="sticky bottom-4 grid gap-3 rounded-feature border border-line bg-surface/95 p-4 shadow-2 backdrop-blur">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-            <span className="flex items-center gap-2 text-ink-3">
-              <Coins className="size-4" aria-hidden="true" /> Cost
-            </span>
-            <span className="tabular font-medium">{costLabel(estimate, awaitingMedia)}</span>
-          </div>
-          <Button type="submit" variant="signal" size="lg" disabled={busy || uploading || estimate === null}>
-            {busy ? <Spinner /> : <Sparkles />}
-            {uploading ? "Uploading..." : busy ? "Working..." : tool.action}
-          </Button>
-          <p className="text-center text-[12px] text-ink-3">Failed runs are refunded automatically.</p>
+        <div className="sticky bottom-4 grid gap-2 rounded-feature border border-line bg-surface/95 p-2.5 shadow-2 backdrop-blur">
+          <RunButton
+            type="submit"
+            size="lg"
+            block
+            label={uploading ? "Uploading..." : tool.action}
+            busy={busy}
+            busyLabel="Working..."
+            coins={awaitingMedia && estimate === 0 ? null : estimate}
+            disabled={uploading || estimate === null}
+          />
+          <p className="text-center text-[12px] text-ink-3">
+            {estimate === null ? "Unavailable right now. " : awaitingMedia ? `${costLabel(estimate, true)}, set by the length of your file. ` : ""}Failed runs are refunded automatically.
+          </p>
         </div>
       </form>
 

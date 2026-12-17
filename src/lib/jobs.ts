@@ -158,17 +158,12 @@ export async function completeJobFromFal(jobId: string, payload: unknown) {
   if (echoedUsd && echoedUsd > 0) {
     finalUsd = echoedUsd;
     finalCoins = falUsdToCoins(echoedUsd);
-    if (finalCoins !== job.estCoins) {
-      await reconcileCoins(job.userId, job.estCoins, finalCoins, {
-        jobId,
-        modelSlug: job.modelSlug,
-        falCostUsd: echoedUsd,
-      });
-    }
   }
 
-  const updated = await prisma.job.update({
-    where: { id: jobId },
+  // Conditional flip: the webhook, the sweeper and the status polls can all
+  // complete the same job at once. Only the caller that closes it reconciles.
+  const flipped = await prisma.job.updateMany({
+    where: { id: jobId, status: { in: ["queued", "running"] } },
     data: {
       status: "completed",
       outputUrl: storedUrl,
@@ -178,8 +173,12 @@ export async function completeJobFromFal(jobId: string, payload: unknown) {
       completedAt: new Date(),
     },
   });
+  if (flipped.count !== 1) return prisma.job.findUnique({ where: { id: jobId } });
+  if (finalCoins !== job.estCoins) {
+    await reconcileCoins(job.userId, job.estCoins, finalCoins, { jobId, modelSlug: job.modelSlug, falCostUsd: finalUsd ?? undefined });
+  }
   log.info("job completed", { jobId, slug: job.modelSlug, finalCoins });
-  return updated;
+  return prisma.job.findUnique({ where: { id: jobId } });
 }
 
 /** The kind of file a v2 tool shows, so a payload with both a video and an audio file yields the right one. */
@@ -206,12 +205,12 @@ async function completeJsonJob(job: { id: string; userId: string; estCoins: numb
     await refundCoins(job.userId, job.estCoins, { jobId: job.id, modelSlug: job.modelSlug, notes: "no transcript" });
     return null;
   }
-  const updated = await prisma.job.update({
-    where: { id: job.id },
+  const flipped = await prisma.job.updateMany({
+    where: { id: job.id, status: { in: ["queued", "running"] } },
     data: { status: "completed", outputJson: p as object, finalCoins: job.estCoins, finalFalUsd: job.estFalUsd, completedAt: new Date() },
   });
-  log.info("job completed", { jobId: job.id, slug: job.modelSlug, finalCoins: job.estCoins });
-  return updated;
+  if (flipped.count === 1) log.info("job completed", { jobId: job.id, slug: job.modelSlug, finalCoins: job.estCoins });
+  return prisma.job.findUnique({ where: { id: job.id } });
 }
 
 export async function failJob(jobId: string, message: string) {

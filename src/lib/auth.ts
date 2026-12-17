@@ -2,7 +2,9 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./db";
-import { grantSignupBonus } from "./coins";
+import { grantSignupBonusIfVerified, SIGNUP_BONUS_COINS } from "./coins";
+import { emailConfigured, sendEmail, verificationEmail } from "./email";
+import { log } from "./logger";
 import { cleanUpDeletedAccount } from "./account-deletion";
 
 const getBaseURL = () => {
@@ -17,7 +19,21 @@ export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET || "dev-secret-change-me",
   emailAndPassword: {
     enabled: true,
+    // Sign-in does not wait for verification (the sender may be unset); the
+    // welcome credits do: see databaseHooks below.
     requireEmailVerification: false,
+  },
+  emailVerification: {
+    // Sent only when Resend is configured (RESEND_API_KEY and EMAIL_FROM).
+    sendOnSignUp: emailConfigured(),
+    autoSignInAfterVerification: true,
+    expiresIn: 60 * 60,
+    sendVerificationEmail: async ({ user, url }) => {
+      // Logged, not thrown: a mail outage must not fail the sign-up; the user can ask for the link again.
+      await sendEmail(user.email, verificationEmail(user.name, url, SIGNUP_BONUS_COINS)).catch((err: unknown) =>
+        log.error("verification email failed", { userId: user.id, err: String(err) }),
+      );
+    },
   },
   socialProviders: {
     google: {
@@ -66,14 +82,17 @@ export const auth = betterAuth({
   },
   databaseHooks: {
     user: {
+      // The 500-credit welcome bonus goes to verified emails only (idempotent):
+      // Google sign-ups are verified at creation, email sign-ups when the link
+      // is opened or a Google account with the same address is linked.
       create: {
         after: async (user) => {
-          // 500-coin signup bonus, idempotent (no-op if already granted).
-          try {
-            await grantSignupBonus(user.id);
-          } catch (err) {
-            console.error("signup bonus failed", err);
-          }
+          await grantSignupBonusIfVerified(user).catch((err: unknown) => log.error("signup bonus failed", { userId: user.id, err: String(err) }));
+        },
+      },
+      update: {
+        after: async (user) => {
+          await grantSignupBonusIfVerified(user).catch((err: unknown) => log.error("signup bonus failed", { userId: user.id, err: String(err) }));
         },
       },
     },

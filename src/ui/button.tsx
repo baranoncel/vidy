@@ -19,9 +19,9 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-ink text-ink-inverse shadow-[inset_0_1px_0_oklch(100%_0_0/0.14),var(--shadow-1)] hover:bg-ink-2",
+          "bg-ink font-semibold text-ink-inverse shadow-[inset_0_1px_0_oklch(100%_0_0/0.14),var(--shadow-1)] hover:bg-ink-2",
         signal:
-          "bg-signal text-signal-ink shadow-[inset_0_-2px_0_oklch(0%_0_0/0.08),var(--shadow-1)] hover:bg-signal-hover",
+          "bg-signal font-bold tracking-[-0.01em] text-signal-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.45),inset_0_-2px_0_rgb(0_0_0/0.10),0_10px_28px_-12px_color-mix(in_oklab,var(--signal)_85%,transparent)] hover:bg-signal-hover disabled:bg-surface-3 disabled:text-ink-3 disabled:opacity-100 disabled:shadow-none",
         outline:
           "border border-line-strong bg-surface text-ink shadow-1 hover:border-ink-3 hover:bg-surface-2",
         ghost: "text-ink-2 hover:bg-surface-2 hover:text-ink",

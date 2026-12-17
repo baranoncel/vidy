@@ -87,7 +87,7 @@ export function LibraryPicker({ library, initialTab, onPick, disabled, children,
                   {/* eslint-disable-next-line @next/next/no-img-element -- CDN thumbnail */}
                   <img src={p.thumb} alt={p.label} loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
                 </span>
-                <span className="truncate text-[11.5px] font-medium text-ink-2">@{p.name}</span>
+                <span className="truncate text-[12px] font-medium text-ink-2">@{p.name}</span>
               </button>
             ))}
           </div>
@@ -165,7 +165,7 @@ export function PictureSlot({ label, kind, pic, library, onUpload, onLibrary, on
               <Upload className="size-4" aria-hidden="true" />
             </span>
             <span className="text-[12.5px] font-semibold leading-tight">{zone.over ? "Release to add" : "Drop image here"}</span>
-            <span className="text-[11.5px] leading-tight text-ink-3">{label}</span>
+            <span className="text-[12px] leading-tight text-ink-3">{label}</span>
           </div>
         ) : (
           <div className="grid size-full content-center justify-items-center gap-2 p-2 text-center">

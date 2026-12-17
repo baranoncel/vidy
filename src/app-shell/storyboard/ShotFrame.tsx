@@ -1,10 +1,11 @@
 "use client";
 
-import { Download, Maximize2, Play, RotateCcw } from "lucide-react";
+import { Download, Maximize2, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { StoryboardPlan } from "@/lib/creative/planner";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/ui/feedback";
+import { RunButton } from "@/ui/run-button";
 import { lightboxAttrs } from "@/ui/lightbox-attrs";
 import { VideoPlayer } from "@/ui/player/VideoPlayer";
 import type { RunChoice } from "../tools/RunSettings";
@@ -99,9 +100,7 @@ export function ShotFrame({ index, shot, aspect, panel, savedClip, prices, locke
             </div>
             {!clip ? (
               <div className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/70 to-transparent p-3 pt-10 opacity-0 transition-opacity duration-200 group-hover/shot:opacity-100 group-focus-within/shot:opacity-100 [@media(hover:none)]:opacity-100">
-                <button type="button" onClick={() => setDialog(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-signal px-4 text-[13px] font-semibold text-signal-ink shadow-2 transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-white">
-                  <Play className="size-3.5 fill-current" aria-hidden="true" /> Animate
-                </button>
+                <RunButton size="sm" label="Animate" aria-label={`Animate ${label}`} onClick={() => setDialog(true)} />
               </div>
             ) : null}
           </>

@@ -92,13 +92,31 @@ export async function grantBonus(userId: string, amount: number, notes?: string)
   return postLedger({ userId, delta: amount, reason: "bonus", notes });
 }
 
+/** The one-time welcome bonus. Idempotent and race-safe: the check and the grant hold the user's ledger lock. */
 export async function grantSignupBonus(userId: string) {
-  const existing = await prisma.coinLedger.findFirst({
-    where: { userId, reason: "signup" },
-    select: { id: true },
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))::text`;
+    const existing = await tx.coinLedger.findFirst({ where: { userId, reason: "signup" }, select: { id: true } });
+    if (existing) return null;
+    return tx.coinLedger.create({ data: { userId, delta: SIGNUP_BONUS_COINS, reason: "signup", notes: "welcome bonus" } });
   });
-  if (existing) return null;
-  return postLedger({ userId, delta: SIGNUP_BONUS_COINS, reason: "signup", notes: "welcome bonus" });
+}
+
+/**
+ * Grants the welcome bonus once the account's email is verified: by the
+ * emailed link, or by Google (which reports the address as verified). An
+ * unverified email signup gets nothing, so throwaway addresses cannot farm
+ * the trial credits.
+ */
+export async function grantSignupBonusIfVerified(user: { id: string; emailVerified?: boolean | null }) {
+  if (!user.emailVerified) return null;
+  return grantSignupBonus(user.id);
+}
+
+/** True while the account has not had its welcome bonus yet (the confirm-email bar promises it only then). */
+export async function signupBonusPending(userId: string): Promise<boolean> {
+  const row = await prisma.coinLedger.findFirst({ where: { userId, reason: "signup" }, select: { id: true } });
+  return !row;
 }
 
 export class InsufficientCoinsError extends Error {

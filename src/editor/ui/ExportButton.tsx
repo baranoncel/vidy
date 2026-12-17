@@ -103,7 +103,7 @@ export function ExportButton({ policy }: { policy: ExportPolicy }) {
     return (
       <div className="flex items-center gap-3">
         <div className="w-40">
-          <Progress value={Math.round(state.progress * 100)} label="Exporting" />
+          <Progress value={state.progress} label="Exporting" />
         </div>
         <span className="tabular w-10 text-sm text-ink-2">{Math.round(state.progress * 100)}%</span>
         <button type="button" aria-label="Cancel export" onClick={() => abort.current?.abort()} className="grid size-8 place-items-center rounded-control text-ink-3 hover:bg-surface-2 hover:text-ink">
@@ -155,7 +155,7 @@ export function ExportButton({ policy }: { policy: ExportPolicy }) {
                 >
                   <span>{resolutionLabel(s)}</span>
                   {locked ? (
-                    <span className="flex items-center gap-1 text-[11.5px] font-semibold text-signal-text">
+                    <span className="flex items-center gap-1 text-[12px] font-semibold text-signal-text">
                       <Lock className="size-3.5" aria-hidden="true" /> {SIZE_PLAN[s]}
                     </span>
                   ) : null}

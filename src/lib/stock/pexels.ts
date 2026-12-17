@@ -1,5 +1,5 @@
 import "server-only";
-import { existsInR2, putToR2, publicUrlFor } from "@/lib/r2";
+import { downloadToBuffer, DownloadTooLargeError, existsInR2, putToR2, publicUrlFor } from "@/lib/r2";
 
 /**
  * Stock video from Pexels (free to use, no attribution required by the
@@ -112,13 +112,11 @@ export async function importStockVideo(video: PexelsVideo): Promise<StockClip> {
   const key = `stock/pexels/${video.id}-${file.width}x${file.height}.mp4`;
   const src = publicUrlFor(key);
   if (!(await existsInR2(key))) {
-    const res = await fetch(file.link, { signal: AbortSignal.timeout(60_000) });
-    if (!res.ok) throw new Error(`Stock download failed (${res.status}).`);
-    const size = Number(res.headers.get("content-length") ?? 0);
-    if (size > MAX_BYTES) throw new Error("This stock clip is too large.");
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    if (bytes.byteLength > MAX_BYTES) throw new Error("This stock clip is too large.");
-    await putToR2(key, bytes, "video/mp4");
+    // Streams with the cap, so an oversized clip is cut off instead of buffered whole.
+    const { buffer } = await downloadToBuffer(file.link, { maxBytes: MAX_BYTES, timeoutMs: 60_000 }).catch((err: unknown) => {
+      throw err instanceof DownloadTooLargeError ? new Error("This stock clip is too large.") : new Error("Stock download failed.");
+    });
+    await putToR2(key, buffer, "video/mp4");
   }
   return {
     id: video.id,

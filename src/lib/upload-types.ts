@@ -39,3 +39,13 @@ export function uploadExtFor(file: { name: string; type: string }): UploadExt | 
   const fromName = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase() : "";
   return isUploadExt(fromName) ? fromName : null;
 }
+
+/** The largest upload a plan allows: its maxUploadMb (MiB), never above MAX_UPLOAD_BYTES. */
+export function uploadLimitBytes(maxUploadMb: number): number {
+  return Math.min(Math.max(0, maxUploadMb) * 1024 ** 2, MAX_UPLOAD_BYTES);
+}
+
+/** "500 MB", "2 GB": the limit as the upload error states it. */
+export function formatUploadLimit(bytes: number): string {
+  return bytes >= 1024 ** 3 ? `${+(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.round(bytes / 1024 ** 2)} MB`;
+}

@@ -1,7 +1,7 @@
 /**
  * Covers for tools whose results are sound or text, which a picture cannot show by itself.
  * Each is drawn from a real run of that tool on 2026-12-17 or earlier: the waveform of the real
- * output, the real word timings of a transcript, a crop of a real 2x upscale beside its input.
+ * output, the real word timings of a transcript, a crop of a real 4x upscale beside its input.
  * The sound files carry that real output as their soundtrack.
  *
  * The free browser tools get the same ffmpeg operation they run, applied to a real showcase clip
@@ -68,8 +68,9 @@ export const TOOL_COVERS: Readonly<Record<string, ToolCover>> = {
   "image-upscaler": {
     ...SIZE,
     quoted: false,
-    poster: `${CDN}/image-upscaler.jpg`,
-    caption: "A portrait upscaled 2x, from 768 x 1360 to 1536 x 2720. Left the input, right the result.",
+    // Re-made 2026-12-17: the old input was already sharp. This one was shrunk to 220 x 296 first.
+    poster: `${CDN}/image-upscaler-v2.jpg`,
+    caption: "A photo shrunk to 220 x 296, then upscaled 4x to 880 x 1184. Left the input, right the result.",
   },
   "trim-video": { ...SIZE, quoted: false, video: `${CDN}/free-trim-video.mp4`, poster: `${CDN}/free-trim-video.jpg`, caption: "A surfing clip with a start and an end set." },
   "mute-video": { ...SIZE, quoted: false, video: `${CDN}/free-mute-video.mp4`, poster: `${CDN}/free-mute-video.jpg`, caption: "A clip with its soundtrack taken out." },
