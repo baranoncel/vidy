@@ -130,6 +130,8 @@ export const SHOWCASE: ShowcaseItem[] = [
     height: 704,
     seconds: 5,
     sound: true,
+    // The first frame was nearly black; poster-v2 is a later frame of the same clip (2026-12-19).
+    files: { poster: `${SHOWCASE_CDN}/flux-ink-bloom/poster-v2.jpg` },
   },
   {
     id: "flux-perfume-bottle",

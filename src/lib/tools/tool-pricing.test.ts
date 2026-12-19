@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { estimateFalUsd } from "../pricing";
-import { FAL_TOOLS, UNTESTED_TOOL_MODELS, getToolModel, topazImageTiles, topazVideoRate, type Measured, type Values } from "./fal-tools";
+import { FAL_TOOLS, getToolModel, topazImageTiles, topazVideoRate, type Measured, type Values } from "./fal-tools";
 import { billedMegapixels, fitWithin } from "./models/image-shared";
 
 const frame = (width: number, height: number, fps: number | null = null) => ({ width, height, fps });
@@ -121,12 +121,12 @@ describe("audio and per-minute pricing matches fal's model pages", () => {
   });
 });
 
-describe("music models waiting for their first run: prices from fal's model pages", () => {
+describe("newer music models: prices from fal's model pages", () => {
   const none: Measured = { mediaSeconds: {}, mediaKinds: {} };
   const untested = (slug: string) => {
-    const found = UNTESTED_TOOL_MODELS.find((u) => u.model.slug === slug);
-    if (!found) throw new Error(`${slug} is not an untested model`);
-    return found.model;
+    const found = FAL_TOOLS["ai-music-generator"].models.find((m) => m.slug === slug);
+    if (!found) throw new Error(`${slug} is not a music model`);
+    return found;
   };
   const usd = (slug: string, unit: Parameters<typeof estimateFalUsd>[0], price: number, values: Values) => estimateFalUsd(unit, price, untested(slug).estimate(values, none));
 

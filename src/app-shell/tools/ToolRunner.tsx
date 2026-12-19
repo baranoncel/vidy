@@ -119,7 +119,8 @@ export function ToolRunner({ toolId, prices, initial, examples = [] }: ToolRunne
     const target = tool.models.find((m) => m.slug === example.model) ?? model;
     const promptName = target.fields.find((f) => f.kind === "prompt")?.name;
     if (!promptName) return;
-    const settable = new Set(target.fields.filter((f) => f.kind !== "media" && f.kind !== "prompt").map((f) => f.name));
+    // Every field but files and the main prompt, so a second text box (lyrics) is filled too.
+    const settable = new Set(target.fields.filter((f) => f.kind !== "media" && f.name !== promptName).map((f) => f.name));
     const carried = Object.fromEntries(Object.entries(example.settings).filter(([k]) => settable.has(k)));
     setModelSlug(target.slug);
     setValues({ ...defaultValues(target), ...carried, [promptName]: example.prompt });

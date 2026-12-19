@@ -1,10 +1,11 @@
 import { ALL_MEDIA, showcaseFor, showcaseItem, showcaseMedia, showcaseStill, type Settings, type ShowcaseItem } from "./showcase";
+import { audioExamplesFor, type AudioExample } from "./audio-examples";
 import { getTemplate } from "./templates";
 
 /** A finished run shown in a tool's empty result panel; plain data so it can cross to the client. */
 export interface RunnerExample {
   id: string;
-  kind: "video" | "image";
+  kind: "video" | "image" | "audio";
   title: string;
   prompt: string;
   model: string;
@@ -21,6 +22,8 @@ export interface RunnerExample {
   templateSlug?: string;
   /** The video has an audible soundtrack. */
   sound?: boolean;
+  /** Length of an audio example, in seconds. */
+  seconds?: number;
 }
 
 const EXAMPLE_LIMIT = 6;
@@ -46,8 +49,15 @@ export function toExample(item: ShowcaseItem): RunnerExample {
   };
 }
 
+/** A real audio run as plain example data: no picture, so no still or size. */
+function audioExample(a: AudioExample): RunnerExample {
+  return { id: a.id, kind: "audio", title: a.title, prompt: a.prompt, model: a.model, settings: a.settings, src: a.src, still: "", width: 0, height: 0, seconds: a.seconds };
+}
+
 /** Real runs of a fal tool: its hand-picked examples first, then template previews made with it. */
 export function runnerExamples(toolId: string, limit = EXAMPLE_LIMIT): RunnerExample[] {
+  const audio = audioExamplesFor(toolId);
+  if (audio.length) return audio.slice(0, limit).map(audioExample);
   const own = showcaseFor(toolId);
   const fromTemplates = ALL_MEDIA.filter((x) => x.id.startsWith("t-") && x.toolId === toolId && !own.includes(x));
   return [...own, ...fromTemplates].slice(0, limit).map(toExample);

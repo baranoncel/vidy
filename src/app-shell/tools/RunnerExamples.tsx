@@ -8,6 +8,7 @@ import type { RunnerExample } from "@/content/runner-examples";
 import { cn } from "@/lib/utils";
 import { LoopVideo } from "@/site/media/LoopVideo";
 import { SoundButton } from "@/site/media/SoundButton";
+import { AudioPlayer } from "@/ui/player/AudioPlayer";
 
 interface RunnerExamplesProps {
   examples: RunnerExample[];
@@ -22,6 +23,7 @@ interface RunnerExamplesProps {
 /** The result panel before the first run: real results made with this tool, one large and the rest to pick from. */
 export function RunnerExamples({ examples, noun, modelLabels, onUse }: RunnerExamplesProps) {
   const [index, setIndex] = useState(0);
+  if (examples.every((e) => e.kind === "audio")) return <AudioExamples examples={examples} noun={noun} modelLabels={modelLabels} onUse={onUse} />;
   const current = examples[Math.min(index, examples.length - 1)];
   const modelLabel = modelLabels[current.model];
 
@@ -90,6 +92,35 @@ export function RunnerExamples({ examples, noun, modelLabels, onUse }: RunnerExa
           ))}
         </ul>
       ) : null}
+    </div>
+  );
+}
+
+/** Audio has no picture to show large: every real track is a player, with its prompt and model. */
+function AudioExamples({ examples, noun, modelLabels, onUse }: RunnerExamplesProps) {
+  return (
+    <div className="grid gap-4 rounded-feature border border-line bg-surface p-3 sm:p-4">
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <p className="eyebrow">Made with this tool</p>
+        <p className="text-[12px] text-ink-3">Your {noun} appears here when you run it</p>
+      </div>
+      <ul className="grid gap-3">
+        {examples.map((e) => (
+          <li key={e.id} className="grid gap-2.5 rounded-panel border border-line bg-surface-2/60 p-3">
+            <AudioPlayer src={e.src} label={e.title} preload="metadata" />
+            <p className="line-clamp-2 px-1 text-[13.5px] leading-relaxed text-ink-2">&ldquo;{e.prompt}&rdquo;</p>
+            <div className="flex flex-wrap items-center gap-2 px-1">
+              {modelLabels[e.model] ? <span className="rounded-chip bg-surface px-2 py-1 text-[12px] font-medium text-ink-2">{modelLabels[e.model]}</span> : null}
+              <span className="flex-1" />
+              {onUse ? (
+                <button type="button" onClick={() => onUse(e)} className="flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-[13px] font-semibold text-ink-inverse transition-transform active:scale-[0.97]">
+                  <CornerDownLeft className="size-3.5" aria-hidden="true" /> Use this prompt
+                </button>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

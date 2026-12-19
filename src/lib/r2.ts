@@ -192,8 +192,15 @@ export function inferExtFromContentType(ct: string): string {
     "audio/mpeg": "mp3",
     "audio/wav": "wav",
     "audio/x-wav": "wav",
+    "audio/mp4": "m4a",
+    "audio/x-m4a": "m4a",
+    "audio/aac": "aac",
+    "audio/ogg": "ogg",
+    "audio/flac": "flac",
+    "video/quicktime": "mov",
     "model/gltf-binary": "glb",
     "application/octet-stream": "bin",
   };
-  return map[ct.toLowerCase()] || "bin";
+  // "audio/mp4; codecs=mp4a.40.2" names the same type as "audio/mp4".
+  return map[ct.split(";")[0].trim().toLowerCase()] || "bin";
 }

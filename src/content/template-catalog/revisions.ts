@@ -5,7 +5,7 @@ import { republished } from "../showcase-cdn";
  * Hand-made fixes to the generated batches, kept apart so a rebuild of a batch does not lose
  * them. Every file named here is a new CDN key (old keys are never overwritten):
  * - poster-v2.jpg: a frame of the same published clip where the effect is visible, instead of
- *   the first second, taken with ffmpeg from video.mp4 (2026-12-17).
+ *   the first second, taken with ffmpeg from video.mp4 (2026-12-17; the darkest first frames 2026-12-19).
  * - video-v2.mp4 and preview-v2.mp4 of t-balcony-betrayal-drama: the same clip with the
  *   letterbox bars Veo put above and below cropped off (720x1280 to 720x1076).
  * - Re-runs on 2026-12-17 with the same model and settings and a corrected prompt, because the
@@ -17,17 +17,23 @@ export const CATALOG_REVISIONS: Readonly<Record<string, Partial<ShowcaseItem>>> 
     "t-collectible-figurine-effect",
     "t-confetti-burst-effect",
     "t-day-to-night-timelapse",
+    "t-diamond-ring-sparkle",
+    "t-golden-touch-effect",
     "t-melt-into-puddle-effect",
     "t-money-rain-effect",
     "t-muscle-surge-effect",
+    "t-northern-lights-cabin",
+    "t-opera-stage-aria",
     "t-outfit-change-spin",
     "t-paper-crumple-effect",
     "t-pet-to-plush-effect",
+    "t-secret-twin-reveal",
     "t-secretly-cake-reveal",
     "t-sketch-to-photo-morph",
     "t-squish-anything-effect",
     "t-surprise-hug-effect",
     "t-turn-to-dust-effect",
+    "t-water-drop-macro-asmr",
   ]),
   // The first run put a Nike logo on a jacket. Thin side bars cropped off (1280 to 1252 wide).
   "t-vhs-camcorder-home-video": {

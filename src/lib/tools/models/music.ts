@@ -11,10 +11,11 @@
  *
  * A model is offered only after one real run on fal and once production has
  * its fal_model price row (a model without one shows in the picker but cannot
- * run). Real runs on 2026-12-17, measured: Lyria 3.5 made a 62 s song with
- * vocals, MiniMax Music 3 a 15 s song, Mureka V9.5 a 3 min 50 s song, Stable
- * Audio 3 and Sonilo 1.1 10 s tracks, all with sound. ElevenLabs Music 2.5 has
- * not been run. Move a model into MUSIC_MODELS when its price row is in.
+ * run). All six newer models ran end to end through the app on 2026-12-19
+ * (charge, fal run, stored result, all audible), each charged exactly its
+ * documented price: Sonilo 1.1 10 s (AAC), Stable Audio 3 10 s, MiniMax
+ * Music 3 15 s, Lyria 3.5 a 2 min 58 s song (62 s on an earlier run, so its
+ * length varies), Mureka V9.5 3 min 31 s, ElevenLabs Music 2.5 10 s.
  */
 import type { ToolModel } from "../fal-tools";
 import { b, n, prompt, s, select } from "../field-helpers";
@@ -48,11 +49,7 @@ function elevenLabsMusic(o: { slug: string; label: string; note: string; maxSeco
 
 const MUREKA_LENGTHS = ["auto", "120", "180", "240", "300"] as const;
 
-export const MUSIC_MODELS: ToolModel[] = [
-  elevenLabsMusic({ slug: "fal-ai/elevenlabs/music", label: "ElevenLabs Music", note: "Full songs or instrumentals from a description.", maxSeconds: 180, maxPrompt: 2500 }),
-];
-
-export const UNTESTED_MUSIC_MODELS: ToolModel[] = [
+const NEWER_MUSIC_MODELS: ToolModel[] = [
   elevenLabsMusic({
     slug: "elevenlabs/music/v2.5",
     label: "ElevenLabs Music 2.5",
@@ -63,7 +60,7 @@ export const UNTESTED_MUSIC_MODELS: ToolModel[] = [
   {
     slug: "google/lyria-3.5",
     label: "Lyria 3.5",
-    note: "Google's music model. Songs with vocals, about a minute long; put lyrics in the prompt.",
+    note: "Google's music model. Songs with vocals, one to three minutes long; put lyrics in the prompt.",
     fields: [
       prompt({
         maxLength: 5000,
@@ -127,3 +124,11 @@ export const UNTESTED_MUSIC_MODELS: ToolModel[] = [
     estimate: (v) => ({ durationSeconds: Math.max(SONILO_MIN_SECONDS, Math.ceil(n(v.length, 30))) }),
   },
 ];
+
+export const MUSIC_MODELS: ToolModel[] = [
+  elevenLabsMusic({ slug: "fal-ai/elevenlabs/music", label: "ElevenLabs Music", note: "Full songs or instrumentals from a description.", maxSeconds: 180, maxPrompt: 2500 }),
+  ...NEWER_MUSIC_MODELS,
+];
+
+/** Music models still waiting for their first real run (none at the moment). */
+export const UNTESTED_MUSIC_MODELS: ToolModel[] = [];
